@@ -1,0 +1,102 @@
+{
+  "schema": "commerce.local-first-delivery-handover/v1",
+  "sourceIntegration": {
+    "repository": "github.com/huijoohwee/agentic-commerce-os",
+    "ref": "agent/device-0232231d4a19/isolate-local-first-release-mirror",
+    "head": "6b2f22eb83b3cabea759ea1eb065a5c9134a1323",
+    "pullRequest": "https://github.com/huijoohwee/agentic-commerce-os/pull/324",
+    "paths": [
+      ".github/workflows/local-first-release.yml",
+      "config/sandbox.Dockerfile",
+      "test/local-first/mirror.test.mjs"
+    ],
+    "mergedAt": "2026-11-29T08:35:02Z",
+    "mergeRevision": "75004e805236b3e0acee3eb6b2f319ea9431828b",
+    "requiredPrCI": "https://github.com/huijoohwee/agentic-commerce-os/actions/runs/46242631516",
+    "protectedPushCI": [
+      {
+        "revision": "75004e805236b3e0acee3eb6b2f319ea9431828b",
+        "url": "https://github.com/huijoohwee/agentic-commerce-os/actions/runs/46243297567",
+        "attempt": 1,
+        "jobs": [
+          "Integration Gate"
+        ]
+      }
+    ]
+  },
+  "development": {
+    "ready": true,
+    "schema": "agentic-os/dev-release/v1",
+    "repository": "huijoohwee/agentic-commerce-os",
+    "pr": 324,
+    "mergeRevision": "75004e805236b3e0acee3eb6b2f319ea9431828b",
+    "revision": "75004e805236b3e0acee3eb6b2f319ea9431828b",
+    "evidence": [
+      {
+        "revision": "75004e805236b3e0acee3eb6b2f319ea9431828b",
+        "url": "https://github.com/huijoohwee/agentic-commerce-os/actions/runs/46243297567",
+        "attempt": 1,
+        "jobs": [
+          "Integration Gate"
+        ]
+      }
+    ],
+    "port": "http://127.0.0.1:65306/"
+  },
+  "artifactScope": {
+    ".github/workflows/local-first-release.yml": "Production release workflow and mirror checkout path, excluded from the product artifact.",
+    "config/sandbox.Dockerfile": "Sandbox runtime image recipe, excluded from the local-first Worker artifact.",
+    "test/local-first/mirror.test.mjs": "Local-first mirror verification test, excluded from the product artifact."
+  },
+  "mirror": {
+    "pullRequest": "https://github.com/huijoohwee/huijoohwee/pull/139",
+    "revision": "7a648f387753f8e9cb0effdc305f17ad74935086",
+    "protectedPushCI": "https://github.com/huijoohwee/huijoohwee/actions/runs/46245139450"
+  },
+  "production": {
+    "sourceRevision": "75004e805236b3e0acee3eb6b2f319ea9431828b",
+    "artifactDigest": "386765fb358f35c428b9727add8f66af39048877754c44d8960edea809513910",
+    "completionReceiptDigest": "70efa19a4d106869781e44050098136b439af0d4f44dda503ca7388653061074",
+    "rollbackProofDigest": null,
+    "checkout": "live",
+    "run": "https://github.com/huijoohwee/agentic-commerce-os/actions/runs/46246511830",
+    "completedAt": "2026-11-29T09:23:39.066Z",
+    "worker": "agentic-commerce-edge-production",
+    "route": "airvio.co/agentic-commerce-os*",
+    "deployment": {
+      "deploymentId": "ddc94e58-a1fe-4026-bdd4-b10fcebc5a4a",
+      "versionId": "28da8a61-87e9-428f-9d8d-8e3aaa09e088"
+    },
+    "rollbackEvidence": "The protected live checkout workflow verified the exact retained reader predecessor. Its live checkout profile does not execute the sandbox rollback rehearsal.",
+    "retainedReader": {
+      "run": "https://github.com/huijoohwee/agentic-commerce-os/actions/runs/46245653188",
+      "versionId": "37aeb62b-ba13-44cf-ac70-8ed49a533b07",
+      "receiptDigest": "2745e2562c5be8b79ac9f4f2d2633cc8855fb231026adeb522baf9852c001276"
+    }
+  },
+  "runtimeVerification": {
+    "observedAt": "2026-11-29T09:23:47Z",
+    "readiness": {
+      "ok": true,
+      "sourceRevision": "75004e805236b3e0acee3eb6b2f319ea9431828b",
+      "workerVersionId": "28da8a61-87e9-428f-9d8d-8e3aaa09e088",
+      "fulfillment": "ready",
+      "checkout": "live"
+    },
+    "htmlSourceRevision": "75004e805236b3e0acee3eb6b2f319ea9431828b",
+    "salesEnabled": true,
+    "browserProofDigest": "72b562dad48ca0efbc3f87f01dfaaeb91cfedc976df6b637ef916ebfe820cbae",
+    "browserScope": "live-read-only",
+    "browserChecks": [
+      "private listing create/edit/search/archive/restore, offline reload, strict validation, revision conflict and lossless v4 backup with GET-only transport",
+      "shared Design System audit confirms visible, semantic and hit-testable shopper annotation targets",
+      "exact candidate, live offer profile and explicit checkout mode",
+      "mobile and desktop education review with explicit price and private recovery controls",
+      "live-read-only: GET-only UI, readiness and checkout; no Session creation or hosted payment"
+    ],
+    "hostedPaymentSubmitted": false,
+    "liveSessionCreated": false,
+    "customerRevenueVerified": false
+  },
+  "evidenceArtifactExclusion": "The exact paths .agentic-os-delivery-dispositions.json and docs/reports/commerce-pr-324-production.json are excluded from the product artifact."
+}

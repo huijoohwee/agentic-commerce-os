@@ -90,6 +90,26 @@
     },
     {
       "schema": "agentic-os/delivery-disposition/v1",
+      "ref": "agent/device-0232231d4a19/isolate-local-first-release-mirror",
+      "laneHead": "6b2f22eb83b3cabea759ea1eb065a5c9134a1323",
+      "paths": [
+        ".github/workflows/local-first-release.yml",
+        "config/sandbox.Dockerfile",
+        "test/local-first/mirror.test.mjs"
+      ],
+      "disposition": "deployed",
+      "candidateRevision": "75004e805236b3e0acee3eb6b2f319ea9431828b",
+      "candidateDigest": "386765fb358f35c428b9727add8f66af39048877754c44d8960edea809513910",
+      "sourceReleaseReceiptDigest": "85c365efcf2674c1c89efc95d34dde0d4d1d41f68b202eec4a9c6fb85f7e190d",
+      "deploymentReceiptDigest": "70efa19a4d106869781e44050098136b439af0d4f44dda503ca7388653061074",
+      "runtimeVerificationReceiptDigest": "c33e7ea87843ea1bce27b22a807b5edb81aa56dd869df6f7feb3d978aa6f590b",
+      "evidencePath": "docs/reports/commerce-pr-324-production.json",
+      "evidenceDigest": "c66ba3c34cf3f06526597be1846dd8dac6c7368f4f23f416f7fd9b097fd90088",
+      "decisionRef": "https://github.com/huijoohwee/agentic-commerce-os/actions/runs/46246511830",
+      "reason": null
+    },
+    {
+      "schema": "agentic-os/delivery-disposition/v1",
       "ref": "agent/device-0232231d4a19/listing-delivery-evidence",
       "laneHead": "6153bee75e15db28c5ebbe8f67f9b1589ab4b27a",
       "paths": [
@@ -214,5 +234,5 @@
       "reason": "The exact follow-up paths docs/prd-tad-adr-mvp-gtm-storage-management-route-preserving-live.md and docs/reports/storage-management-static-route-release-43015411359.json are excluded from the Commerce Worker and static public product artifact; the follow-up changes no runtime input and requires no deployment."
     }
   ],
-  "receiptDigest": "bd797f88ae2b373c5de218a49dd82e65fe3624f7f025c9d4053ab0ce91be214b"
+  "receiptDigest": "a481997d176ef3c10fa277b183233e8122241ffa67d0dbe1353d42b4ac8a3d45"
 }
