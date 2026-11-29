@@ -12,6 +12,7 @@ import { LOCAL_FIRST_CSP, LOCAL_FIRST_DEV_CSP } from './content-security-policy.
 import { setContentSecurityPolicy } from 'agentic-os/content-security-policy'
 
 export type LocalFirstEnv = Readonly<CheckoutEnv & ListingRelayEnv & {
+  ADLC_DEV_REVISION?: string
   RELEASE_CANDIDATE_SHA: string
   DASHBOARD_LAYOUT_SERVICE?: import('./dashboard-layout.ts').LayoutBinding
   CF_VERSION_METADATA?: { id?: string }
@@ -33,7 +34,7 @@ const ASSET_PATHS = new Map<string,string>([['/', '/index.html'], [packDirectory
 for (const file of primaryFiles) ASSET_PATHS.set('/' + file, '/' + file)
 for (const file of [...sharedPackFiles, ...packEntries]) ASSET_PATHS.set(packDirectory + file, '/' + file)
 const LOCAL_DEV_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
-function secured(response: Response, source: string, head: boolean, localDevHost: boolean): Response {
+function secured(response: Response, source: string, head: boolean, localDevHost: boolean, devRevision?: string): Response {
   const headers = new Headers(response.headers)
   const devHtml = (source === 'local-unreleased' || localDevHost)
     && headers.get('content-type')?.startsWith('text/html')
@@ -47,6 +48,7 @@ function secured(response: Response, source: string, head: boolean, localDevHost
   headers.set('cache-control', 'no-store, no-transform')
   headers.set('x-commerce-profile', 'local-first')
   headers.set('x-commerce-source', source)
+  if (localDevHost && devRevision && /^[0-9a-f]{40}$/u.test(devRevision)) headers.set('X-Agentic-Dev-Revision', devRevision)
   headers.delete('etag')
   return new Response(head ? null : response.body, { status: response.status, headers })
 }
@@ -56,7 +58,7 @@ export async function fetchLocalFirst(request: Request, env: LocalFirstEnv, tran
     const url = new URL(request.url), prefix = PRODUCTION_STOREFRONT_PREFIX
     const revision = env.RELEASE_CANDIDATE_SHA
     const head = request.method === 'HEAD', read = head || request.method === 'GET'
-    const finish = (response: Response) => secured(response, revision, head, LOCAL_DEV_HOSTS.has(url.hostname))
+    const finish = (response: Response) => secured(response, revision, head, LOCAL_DEV_HOSTS.has(url.hostname), env.ADLC_DEV_REVISION)
     const notFound = () => finish(Response.json({ ok: false, code: 'not_found' }, { status: 404 }))
     if (url.pathname !== prefix && !url.pathname.startsWith(`${prefix}/`)) {
       return notFound()

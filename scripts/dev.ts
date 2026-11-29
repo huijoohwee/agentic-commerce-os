@@ -1,3 +1,4 @@
+import { previewRevisionHeaders } from 'agentic-os/dev-release'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { podmanRuntimeEnvironment } from './container-runtime.ts'
@@ -6,6 +7,7 @@ import { prepareLocalFirstAssets } from './local-first-release/artifact.mjs'
 
 const args = process.argv.slice(2), pack = args[0] === '--workspace-pack', local = args.length === 0 || args[0] === '--local-first'
 if (local && args.length > 1) throw Error('local_first_dev_arguments_invalid')
+const devRevision = local ? previewRevisionHeaders(process.cwd())['X-Agentic-Dev-Revision'] : undefined
 if (local) prepareLocalFirstAssets()
 if (pack) {
   if (args.length !== 1) throw Error('workspace_pack_dev_arguments_invalid')
@@ -26,7 +28,8 @@ if (local) console.log(`Open http://127.0.0.1:${localPort}/agentic-commerce-os/`
 const child = pack ? spawn(process.execPath, ['node_modules/.cache/workspace-pack/host.mjs'], {
   env: { ...process.env, COMMERCE_WORKSPACE_PACK_DEV: '1' }, stdio: 'inherit',
 }) : local ? spawn(process.execPath, ['./node_modules/wrangler/bin/wrangler.js', 'dev',
-  '-c', 'wrangler.local-first.jsonc', '--local', '--ip', '127.0.0.1', '--port', String(localPort), '--inspector-port', '0'],
+  '-c', 'wrangler.local-first.jsonc', '--local', '--ip', '127.0.0.1', '--port', String(localPort), '--inspector-port', '0',
+  ...(devRevision ? ['--var', 'ADLC_DEV_REVISION:' + devRevision] : [])],
 { env: { ...process.env, CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false', CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false', WRANGLER_SEND_METRICS: 'false' }, stdio: 'inherit' })
 : spawn(process.execPath, ['./node_modules/wrangler/bin/wrangler.js', 'dev',
   '-c', 'wrangler.edge.jsonc', '-c', 'wrangler.core.jsonc', '-c', 'wrangler.dev-provider.jsonc',
