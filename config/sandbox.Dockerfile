@@ -9,8 +9,17 @@ COPY --from=node-runtime /usr/local/ /usr/local/
 # Keep the browser outside uploaded source and npm state. Playwright resolves this exact
 # location during the two receipt lanes; credentials and signing material never enter it.
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-RUN npx --yes --package=playwright@1.62.1 playwright install --with-deps chromium \
-  && rm -rf /root/.npm /var/lib/apt/lists/*
+# Use the HTTPS Ubuntu Azure archive for the amd64 Jammy pockets. The upstream
+# HTTP archive and security hosts can be unreachable from the hosted runner.
+RUN sed -i \
+      -e 's|http://archive\.ubuntu\.com/ubuntu/|https://azure.archive.ubuntu.com/ubuntu/|g' \
+      -e 's|http://security\.ubuntu\.com/ubuntu/|https://azure.archive.ubuntu.com/ubuntu/|g' \
+      /etc/apt/sources.list \
+  && printf '%s\n' 'Acquire::Retries "1";' 'Acquire::https::Timeout "15";' \
+      'APT::Update::Error-Mode "any";' > /tmp/commerce-browser-apt.conf \
+  && APT_CONFIG=/tmp/commerce-browser-apt.conf \
+      npx --yes --package=playwright@1.62.1 playwright install --with-deps chromium \
+  && rm -rf /tmp/commerce-browser-apt.conf /root/.npm /var/lib/apt/lists/*
 
 # The Sandbox base owns the entrypoint; only the documented preview port is declared.
 EXPOSE 8080
