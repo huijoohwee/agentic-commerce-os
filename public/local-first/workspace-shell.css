@@ -136,3 +136,26 @@ body.console-mode main { max-width: none; margin: 0; padding: 0; }
   .workspace-shell>.sidebar .sidebar-actions a>.sidebar-item-label{min-width:0;flex:1 1 0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 }
 /* Shared app frame and content region. */.brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;font-size:1.7rem;font-weight:700;letter-spacing:-.06em}.brand span{font-size:.8125rem;font-weight:450;letter-spacing:.1em;text-transform:uppercase;color:var(--commerce-text-muted)}
+
+/* Map the active product theme to shared control inputs. */
+:root, :host {
+  --agentic-theme-accent: var(--kg-accent);
+  --agentic-theme-accent-soft-bg: var(--kg-accent-soft-bg);
+  --agentic-theme-border: var(--kg-border);
+  --agentic-theme-panel-bg: var(--kg-panel-bg);
+  --agentic-theme-shadow-overlay: var(--kg-shadow-overlay);
+  --agentic-theme-text-3xl: var(--kg-text-3xl);
+  --agentic-theme-text-3xl-line: var(--kg-text-3xl-line);
+  --agentic-theme-text-primary: var(--kg-text-primary);
+  --agentic-theme-text-secondary: var(--kg-text-secondary);
+  --agentic-theme-text-tertiary: var(--kg-text-tertiary);
+  --agentic-theme-text-xs: var(--kg-text-xs);
+  --agentic-theme-text-xs-line: var(--kg-text-xs-line);
+  --agentic-theme-control-border: var(--commerce-control-border);
+}
+.agentic-hover-panel {
+  --agentic-theme-panel-bg: var(--kg-panel-bg);
+  --agentic-theme-text-primary: var(--kg-text-primary);
+  --agentic-theme-text-secondary: var(--kg-text-secondary);
+  --agentic-theme-text-tertiary: var(--kg-text-tertiary);
+}
