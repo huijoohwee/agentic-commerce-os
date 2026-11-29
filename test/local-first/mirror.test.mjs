@@ -50,6 +50,8 @@ test('Commerce release requires one exact protected content mirror in verify and
   const workflow = fs.readFileSync('.github/workflows/local-first-release.yml', 'utf8');
   assert.match(workflow, /mirror_sha:[\s\S]*required: true/u);
   assert.equal((workflow.match(/repository: huijoohwee\/huijoohwee/gu) ?? []).length, 2);
+  assert.equal((workflow.match(/path: \.wrangler\/commerce-mirror\b/gu) ?? []).length, 2);
+  assert.equal((workflow.match(/COMMERCE_CONTENT_MIRROR_REPOSITORY_ROOT: .*\/\.wrangler\/commerce-mirror\b/gu) ?? []).length, 2);
   assert.equal((workflow.match(/node scripts\/local-first-release\/artifact\.mjs verify-mirror/gu) ?? []).length, 2);
   assert.match(workflow, /contentMirror\?\.mirrorSha!==process\.env\.MIRROR_SHA/u);
 });
