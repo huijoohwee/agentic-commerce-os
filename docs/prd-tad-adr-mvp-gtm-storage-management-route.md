@@ -6,16 +6,18 @@ revision: "0.1.0"
 date: "2026-11-11"
 updated_date: "2026-11-11"
 continuity_id: "COMMERCE-STORAGE-MANAGEMENT-ROUTE-001"
-prd_revision: "0.1.0"
-tad_revision: "0.1.0"
-adr_revision: "0.1.0"
-mvp_revision: "0.1.0"
-gtm_revision: "0.1.0"
+prd_revision: "0.4.0"
+tad_revision: "0.4.0"
+adr_revision: "0.4.0"
+mvp_revision: "0.4.0"
+gtm_revision: "0.4.0"
 owner: "agentic-commerce-os"
 lifecycle_status: "active"
 ---
 
 # E2E Storage Management Route
+
+The current five-role join is [`COMMERCE-STORAGE-MANAGEMENT-ROUTE-001@0.4.0`](prd-tad-adr-mvp-gtm-storage-management-route-preserving-live.md). The dated observations below retain their recorded revisions.
 
 ## Buyer and operator need
 
