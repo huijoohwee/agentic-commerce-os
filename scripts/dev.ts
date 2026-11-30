@@ -1,12 +1,21 @@
 import { previewRevisionHeaders } from 'agentic-os/dev-release'
+import { readFile } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { podmanRuntimeEnvironment } from './container-runtime.ts'
 import { build } from 'esbuild'
 import { prepareLocalFirstAssets } from './local-first-release/artifact.mjs'
 
-const args = process.argv.slice(2), pack = args[0] === '--workspace-pack', local = args.length === 0 || args[0] === '--local-first'
-if (local && args.length > 1) throw Error('local_first_dev_arguments_invalid')
+const args = process.argv.slice(2), pack = args[0] === '--workspace-pack'
+const demo = args[0] === '--reference-demo' || args[0] === '--local-first' && args[1] === '--reference-demo'
+const local = args.length === 0 || args[0] === '--local-first' || args[0] === '--reference-demo'
+const localFlags = args[0] === '--local-first' ? args.slice(1) : args
+if (local && localFlags.length !== Number(demo) || args.includes('--reference-demo') && !demo)
+  throw Error('local_first_dev_arguments_invalid')
+const demoOptions = demo
+  ? ['--var', 'MSME_REFERENCE_DEMO:' + JSON.stringify(JSON.parse(await readFile(
+    new URL('../packages/agentic-msme-mcp/demo.json', import.meta.url), 'utf8')))]
+  : []
 const devRevision = local ? previewRevisionHeaders(process.cwd())['X-Agentic-Dev-Revision'] : undefined
 if (local) prepareLocalFirstAssets()
 if (pack) {
@@ -29,7 +38,7 @@ const child = pack ? spawn(process.execPath, ['node_modules/.cache/workspace-pac
   env: { ...process.env, COMMERCE_WORKSPACE_PACK_DEV: '1' }, stdio: 'inherit',
 }) : local ? spawn(process.execPath, ['./node_modules/wrangler/bin/wrangler.js', 'dev',
   '-c', 'wrangler.local-first.jsonc', '--local', '--ip', '127.0.0.1', '--port', String(localPort), '--inspector-port', '0',
-  ...(devRevision ? ['--var', 'ADLC_DEV_REVISION:' + devRevision] : [])],
+  ...demoOptions, ...(devRevision ? ['--var', 'ADLC_DEV_REVISION:' + devRevision] : [])],
 { env: { ...process.env, CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false', CLOUDFLARE_INCLUDE_PROCESS_ENV: 'false', WRANGLER_SEND_METRICS: 'false' }, stdio: 'inherit' })
 : spawn(process.execPath, ['./node_modules/wrangler/bin/wrangler.js', 'dev',
   '-c', 'wrangler.edge.jsonc', '-c', 'wrangler.core.jsonc', '-c', 'wrangler.dev-provider.jsonc',

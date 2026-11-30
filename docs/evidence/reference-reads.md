@@ -56,3 +56,15 @@ The byte bound applies to the complete KNOWN answer encoded as UTF-8 JSON. A ref
 With four-character keys and the XA premises fixture row shape, 878 matches used 64,197 snapshot bytes, 64,829 answer bytes and 64,973 bytes in a JSON-RPC response with request id 1. At 879 matches the service returned UNKNOWN and matchedCount 879. This measurement applies to that row shape and the existing 65,536-byte service ceiling. Different fields, attribution or request ids change the available space.
 
 Real-source selection, publisher access, review of actual reuse terms and delivery require their own owner decisions. The first buyer test compares three sourced fixture answers with their undated versions and records whether an owner chooses at least two sourced answers and correctly explains the as-of date.
+
+## Packed executable verification
+
+Use `node --test test/domain/reference-package.test.mjs` or the existing `npm run test:domain` gate.
+
+| Condition | Executable evidence |
+|---|---|
+| MRD-V8 | The check packs the built executable, verifies the tarball file list and manifest, and runs the documented command from an empty directory with a fresh offline npm cache. A network guard rejects socket connections and fetches. The demonstration returns a dated synthetic record and normal startup returns an empty catalog. |
+| MRD-V9 | The same query and fixture clock produce the same answer and digest through the packed single-read command, packed MCP server, existing stdio adapter, and existing HTTP route. The check also verifies the recorded source commit and reader content revision. |
+| MRD-N9 | The command rejects mixed pack selection. The loopback demo is absent from a default boot, non-loopback requests, and a release build. |
+
+The package's [quickstart](../../packages/agentic-msme-mcp/README.md) uses a locally built tarball and the existing loopback Dev service. The registry gate stays closed. The first licence desk review still needs an owner-selected jurisdiction and domain.

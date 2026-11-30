@@ -1,25 +1,25 @@
 ---
 title: "Reference answers for small-business agents: sourced, dated, read-only records from published data"
 doc_type: "PRD-TAD-ADR-MVP-GTM"
-version: "0.1.0"
-revision: "0.1.0"
+version: "0.2.0"
+revision: "0.2.0"
 date: "2026-11-30"
 lang: "en-US"
 frontmatter_contract: "required"
 owner: "Commerce product function"
 continuity_id: "MSME-REFERENCE-DATA-001"
-prd_revision: "0.1.0"
-tad_revision: "0.1.0"
-adr_revision: "0.1.0"
-mvp_revision: "0.1.0"
-gtm_revision: "0.1.0"
+prd_revision: "0.2.0"
+tad_revision: "0.2.0"
+adr_revision: "0.2.0"
+mvp_revision: "0.2.0"
+gtm_revision: "0.2.0"
 local_rung: "dev-proven"
 delivered_rung: "undocumented"
 lifecycle_status: "proposed"
 demand_status: "unvalidated"
 lane: "authoring"
 universal_scope: true
-worktree_id: "device-0232231d4a19--msme-reference-reads"
+worktree_id: "device-0232231d4a19--msme-reference-package"
 agent_id: "cursor-agent"
 guideline_revision: "3.5.1"
 source_docs:
@@ -27,9 +27,9 @@ source_docs:
   - "huijoohwee.github.io@1325c9635b841be8f63d628ad9fffc1d731cf6cb:guidelines/prd-tad-adr-mvp-gtm-diagram-guidelines.companion.md"
   - "huijoohwee.github.io@1325c9635b841be8f63d628ad9fffc1d731cf6cb:guidelines/codebase-neutrality-guidelines.md"
   - "agentic-commerce-os@772f1905dcbd8623c991259881a789bf072aeb0f:public/local-first/sme-business-pack-core.js"
-  - "agentic-commerce-os@772f1905dcbd8623c991259881a789bf072aeb0f:src/local-first/sme-business-pack.ts"
+  - "agentic-commerce-os@9d8f5fc042513e235cd51bf1ca552ea3c18dea8d:src/local-first/sme-reference-tools.ts"
   - "agentic-commerce-os@772f1905dcbd8623c991259881a789bf072aeb0f:src/domain/playbook-pack.ts"
-  - "agentic-commerce-os@772f1905dcbd8623c991259881a789bf072aeb0f:config/capability-token-map.json"
+  - "agentic-commerce-os@9d8f5fc042513e235cd51bf1ca552ea3c18dea8d:scripts/sme-business-pack-local.mjs"
   - "agentic-gateway@c30bef19c05589ebe7b8dd7eb116f6a836db9a2b:resolver.mjs"
   - "agentic-gateway@c30bef19c05589ebe7b8dd7eb116f6a836db9a2b:references.mjs"
   - "agentic-os@912a254cedf843a7aaaabcde7e63d3189925a529:catalog/fleet-ownership.json"
@@ -42,7 +42,7 @@ source_docs:
 
 The owner of a micro, small or medium enterprise asks an assistant factual questions about the place they trade in: what a premises costs, how goods and people move, whether a counterparty is registered, what an economic indicator was, which public service applies, and which official financial figure is in force. An assistant that answers from memory gives no source and no date. This artifact specifies a reference answer: a record read from a published dataset, returned with its publisher, licence and as-of date, or returned as unknown.
 
-This artifact is one joined record at `MSME-REFERENCE-DATA-001@0.1.0`. The synthetic reader, service discovery and playbook fixture pass their local checks. Demand is unvalidated. [Implementation evidence](evidence/reference-reads.md) Product, repository, protocol, vendor and jurisdiction names appear only in the reference implementation.
+This artifact is one joined record at `MSME-REFERENCE-DATA-001@0.2.0`. The synthetic reader, service discovery and playbook fixture pass their local checks. Demand is unvalidated. [Implementation evidence](evidence/reference-reads.md) Revision 0.2.0 keeps the capability in the product's repository and adds a package runner and a single-request demonstration over the same reader. Product, repository, protocol, vendor and jurisdiction names appear only in the reference implementation.
 
 ## Scope and join
 
@@ -52,17 +52,17 @@ This artifact is one joined record at `MSME-REFERENCE-DATA-001@0.1.0`. The synth
 - **Original.** The design derives from the owners' existing contracts named in the reference-implementation sections. No external reference design is named, copied or added as a dependency.
 - **Companion split.** This is the stated companion of `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.3`. That artifact is at its line limit and serves a seller who gates agent operations. This one serves an owner who asks factual questions. The playbook governs operation classes, rule kinds and outcomes; this artifact adds none.
 - **Conflict rule.** Where a statement here disagrees with an owner's published contract, the owner governs and this artifact is revised.
-- **0.** A targeted read on 2026-11-30 found 0 of 16 contract items present, 9 partial and 7 absent in one product. Owner pain, admissible sources and willingness to pay are unknown.
-- **1.** The four `Must` conditions MRD-V1 to MRD-V4 hold on the product's protected branch with synthetic sources only, each with its own Evidence Reference.
-- **Not in scope.** Retrieval from any real publisher, interpretation of a figure, conversion between units or currencies, free-text search, and any production delivery.
+- **0.** The synthetic reader, the three reads and the playbook fixture pass their local checks, MRD-V1 to MRD-V7. No real source is admitted, no package exists and nothing is delivered. Owner pain, admissible sources and willingness to pay are unknown.
+- **1.** One official source has a recorded licence review that admits it, and one documented command on a clean machine prints a dated demonstration answer, MRD-V8 and MRD-V9.
+- **Not in scope.** Retrieval from any real publisher, interpretation of a figure, conversion between units or currencies, free-text search, a library export for other products, a dedicated repository, and any production delivery.
 
 ## Decision record (ranked next outcome)
 
 | Rank | Next outcome | Riskiest uncertainty | Cheapest sufficient test | Threshold / window | Stop / revisit | Bounds |
 |---|---|---|---|---|---|---|
-| 1 | Twelve owner questions, two per domain, are each written as one query in the contract's query shape | Three reads and three comparison operators may not express what an owner asks | Write the questions down and translate each by hand; no code | At least 9 of 12 need no new operation, no free text and no aggregation. One slice. | Fewer than 9: change the query shape before any code | 60 active minutes; paper only; $0 |
-| 2 | A synthetic source loads, and the reader returns a KNOWN answer and each UNKNOWN reason | A pure reader over pinned bytes may be too limited for the row counts real sources have | Build the reader against two synthetic sources of different sizes and measure the largest that fits the host's existing response bound | Every UNKNOWN reason has a passing case; zero network calls. One slice. | If a bounded extract cannot represent a source, record the source as out of scope instead of adding a query engine | 90 active minutes; no new dependency; fixtures only |
-| 3 | One owner sees the same three answers with and without source and date and says which they would act on | Owners may not value a dated answer enough to accept "unknown" | Show fixture answers on paper; no charge | Sourced form chosen for at least 2 of 3. After outcome 2. | No preference: do not build retrieval | 30 active minutes; $0 |
+| 1 | One official source in one jurisdiction has a recorded licence review that admits it | It may be that no candidate is keyless, free, reusable with attribution and free of personal fields | Desk review of the published reuse terms of one candidate per domain; no retrieval | At least 1 source admitted by a named reviewer, and candidates in at least 4 of 6 domains. One slice. | None admissible: change the jurisdiction or domain under MRD-Q6 | 90 active minutes; reading only; $0; operator instruction first |
+| 2 | One owner sees the same three answers with and without source and date and says which they would act on | Owners may not value a dated answer enough to accept "unknown" | Show fixture answers on paper; no charge | Sourced form chosen for at least 2 of 3. Before any retrieval. | No preference: do not retrieve the admitted source | 30 active minutes; $0 |
+| 3 | One documented command on a clean machine prints a dated demonstration answer and exits | The reader's source cannot run unbuilt from an installed package, so a built runner could drift from the service | Build the runner from the reader source, pack it, run the packed bytes in an empty directory, and compare its answer digest with the service's | Exit 0 from one command, and equal digests on both adapters. One slice; independent of outcomes 1 and 2. | Digests differ: fix the build before any publication | 90 active minutes; packed bytes only; no publication; $0 |
 
 ## PRD
 
@@ -76,7 +76,7 @@ A small business decides on a lease, a hire, a price or a takeover using facts a
 |---|---|---|
 | Business owner | Get a figure they can show to an adviser or lender | Ask and decide |
 | Source reviewer (the operator or their delegate) | Decide whether a published source may be used and how old it may be | Admit a source |
-| Integrator | Connect any assistant without learning each dataset | Discover and read |
+| Integrator | Connect any assistant with one command or one request, without a checkout and without learning each dataset | Try, discover and read |
 | Pack author (joined playbook) | Require a current official figure before a staged change | Write a rule |
 | Maintainer | Add a jurisdiction without adding code | Add descriptors |
 
@@ -92,6 +92,7 @@ No user research exists. Each pain is inferred from one product's code and docum
 | MRD-P4 A live source is slow, limited or down when asked (`unvalidated`) | "Why did the answer fail today?" | Each answer depends on a publisher's uptime | MRD-F4 | An answer is computed from pinned bytes with no network call | Reuse the resolver owner's pinned index and verified read |
 | MRD-P5 A tool per dataset makes a long list an assistant chooses badly from (`unvalidated`) | "Which of forty tools do I call?" | Tool count grows with sources | MRD-F6 | Three operations for every source | Reuse the existing service; no new server |
 | MRD-P6 A rule cannot require a current official figure (`unvalidated`) | "Was the rate checked before this price change?" | Rules see no reference read | MRD-F7 | An existing rule kind names a reference read | Reuse the joined playbook unchanged |
+| MRD-P7 Trying the reads needs a checkout, locked dependencies and a setting (`unvalidated`) | "Can I see an answer before I clone anything?" | The only local entry is a script inside the product's source tree | MRD-F9, MRD-F10 | One documented command, or one request, returns a dated answer | Reuse the existing local adapter and bundle build; new package directory |
 
 ### Question shapes by domain
 
@@ -117,6 +118,8 @@ Domains are tags in a descriptor. Code names none. The six below are the fixture
 | MRD-F5 | Should | As a maintainer I want the same code for any place so that a jurisdiction is data | Given synthetic packs for two jurisdictions and six domain tags, when each is read, then all answer with identical code | **MRD-V5** Verify twelve synthetic sources answer and reader code names zero jurisdictions, publishers and domains by the `jurisdiction-fixtures` check exiting 0, with no operation added |
 | MRD-F6 | Should | As an integrator I want three operations on an existing service so that discovery stays short | Given the hosting service, when its operations are listed, then exactly three reference reads appear and listing sources reads zero snapshot bytes | **MRD-V6** Verify three reads are listed and a source listing opens no snapshot by the `service-listing` check exiting 0, with the service's existing limits unchanged |
 | MRD-F7 | Should | As a pack author I want to require a current reference read so that a staged change rests on a checked figure | Given a pack whose `prior-read` rule names a reference read, when a change is staged, then a KNOWN answer within the age passes and an UNKNOWN answer does not | **MRD-V7** Verify a KNOWN read passes, an UNKNOWN read yields UNKNOWN, and a reference answer never satisfies `source-join` by the `playbook-join` check exiting 0, with the evaluator and its eight kinds unchanged |
+| MRD-F9 | Should | As an integrator I want one command that needs no checkout so that I see a dated answer before I adopt anything | Given a machine with only the runtime, when the documented command runs with the demonstration choice, then it prints one KNOWN answer with its source, licence and as-of date, states that the answer is synthetic, and exits 0; with no choice it lists zero sources | **MRD-V8** Verify the packed runner, run in an empty directory with no checkout, prints one dated demonstration answer and exits 0 by the `clean-machine` check exiting 0, with no declared runtime dependency, no network call at run time and no source admitted by default |
+| MRD-F10 | Should | As an integrator I want every entry point to give the same answer so that the way in never matters | Given one query and one pack, when it is read through the package runner, the local adapter and the service's single-request route, then the answer digests are equal | **MRD-V9** Verify the runner's answer digest equals the service's for the same query and pack, and that the runner records the reader revision it was built from, by the `adapter-parity` check exiting 0, with no second reader implementation |
 | MRD-F8 | Could | As a source reviewer I want a person-started retrieval so that a real source can be pinned | Given a recorded licence review, when the operator runs retrieval, then one snapshot and one pin are written and nothing else changes | Stated at the revision that admits MRD-G3 and MRD-G4 |
 
 ### Success metrics
@@ -131,9 +134,9 @@ Baselines come from [Baseline observations](#baseline-observations--reference-im
 | Network calls in the answer path | 0; no answer path exists | 0 | Every phase |
 | Files that name a jurisdiction | 2, both in user-facing text; no reader exists | 0 | Phase 3 |
 | New runtime dependencies | 0 | 0 | Every phase |
-| Readiness rung (local / delivered) | spec-complete / undocumented | dev-proven / undocumented | After Phase 2 |
-| Time-to-value (TTV steps) | Unmeasured | At most 3 steps from a synthetic source to a first answer | Phase 2 |
-| Time-to-value (TTV elapsed) | Unmeasured | At most 10 minutes on a prepared checkout | Phase 2 |
+| Readiness rung (local / delivered) | dev-proven / undocumented for the synthetic reads; spec-complete / undocumented for the runner | dev-proven / undocumented for the runner | After Phase 9 |
+| Time-to-value (TTV steps) | 3 documented steps, from a prepared checkout | 1 command on a clean machine | Phase 9 |
+| Time-to-value (TTV elapsed) | Unmeasured | Measured once on a clean machine; no target before that measurement | Phase 9 |
 | Token cost / month | 0; the reader makes no model call | 0 | Every phase |
 | Monthly TCO | 0 | 0 through Phase 5; snapshot storage and review labour unknown after | Every phase |
 | ROI score | Unscored | Unscored until the economics owner's template is applied | Before baseline |
@@ -141,15 +144,15 @@ Baselines come from [Baseline observations](#baseline-observations--reference-im
 ### MoSCoW priority and min-viable scope
 
 - **Must:** MRD-F1 to MRD-F4. Together they make an answer sourced, dated, offline and honest about what it does not know.
-- **Should:** MRD-F5 to MRD-F7. Each needs fixtures for a second jurisdiction or a change on an existing surface.
-- **Could:** MRD-F8; an instruction package that teaches list, describe, find and cite; a planning worksheet that cites an answer digest as evidence; a shared source connector for a second product.
-- **Won't (this increment):** a tool per dataset; a free-text "ask" operation; a model in the answer path; live calls to a publisher; aggregation, ranking, conversion or advice; a source that needs a key, an account or a fee; a source with personal data; a new server, registry or controller; default sources.
+- **Should:** MRD-F5 to MRD-F7, MRD-F9 and MRD-F10. Each needs fixtures for a second jurisdiction, a change on an existing surface, or a second adapter over the same reader.
+- **Could:** MRD-F8; an instruction package that teaches list, describe, find and cite; a planning worksheet that cites an answer digest as evidence; a shared source connector for a second product; a public address for the single-request entry, once a real source is admitted and delivery is instructed.
+- **Won't (this increment):** a tool per dataset; a free-text "ask" operation; a model in the answer path; live calls to a publisher; aggregation, ranking, conversion or advice; a source that needs a key, an account or a fee; a source with personal data; a new server, registry or controller; default sources; a dedicated repository; a library export from the package; a second implementation of the reader; real data inside the package.
 - **Min-viable scope:** the four `Must` conditions on synthetic sources.
 
 ### Out of scope, dependencies and open questions
 
 - **Out of scope:** turning a natural-language question into a query. The caller's assistant does that. This contract is the query and the answer.
-- **Dependencies:** the joined playbook's operation classes and rule kinds; the product's existing service, limits and digest utility; the resolver owner's pinned index and manifest contract; the lifecycle owner's lane and check tooling.
+- **Dependencies:** the joined playbook's operation classes and rule kinds; the product's existing service, limits, digest utility, local adapter and bundle build; the resolver owner's pinned index and manifest contract; the lifecycle owner's lane and check tooling.
 - **Ecosystem outcome:** an owner shows a dated source instead of an assistant's recollection. Publishers keep their licences and attribution. Value exchanged is avoided search effort; payer evidence is absent.
 
 | ID | Open question | Decision owner |
@@ -162,12 +165,13 @@ Baselines come from [Baseline observations](#baseline-observations--reference-im
 | MRD-Q6 | Which jurisdiction and which domain come first? | First interviewed owner, recorded by the product function |
 | MRD-Q7 | Is there a second consumer for economy or financial reference figures? | Lifecycle governance |
 | MRD-Q8 | May the existing planning worksheet cite an answer digest as evidence? | Owner of the small-business workflow |
+| MRD-Q9 | Which registry carries the package, under which name, and who holds the publishing credential? | Commerce product function, with the lifecycle owner for the release path |
 
 ## TAD
 
 ### Overview
 
-Four parts: a source descriptor (data), a pinned snapshot (bytes), a reader (one pure function) and an answer (data). A host supplies a query and a clock; the reader returns an answer. Retrieval from a publisher is a separate step that a person starts and that no agent can call.
+Four parts: a source descriptor (data), a pinned snapshot (bytes), a reader (one pure function) and an answer (data). A host supplies a query and a clock; the reader returns an answer. Retrieval from a publisher is a separate step that a person starts and that no agent can call. Every entry point is an adapter over the one reader.
 
 ### Reference answer contract
 
@@ -185,6 +189,7 @@ Four parts: a source descriptor (data), a pinned snapshot (bytes), a reader (one
 | MRD-N6 | Jurisdiction, domain, publisher and field names are data. Reader and loader code name none. |
 | MRD-N7 | A field that identifies a natural person is not admitted. A descriptor declares each field as not personal, and a field marked personal refuses the descriptor. |
 | MRD-N8 | Model tokens are 0 and spend is 0. A source that needs a key, an account or a fee is not admitted. |
+| MRD-N9 | A demonstration pack is synthetic. A host admits it only by an explicit choice, on the pack's own stated clock, and never in the same process as an admitted source. The runner says so beside every demonstration answer. |
 
 **Descriptor shape.** One document per source, schema `[source-schema]/v1`. Each bound is `{value, source}` or null, and null is UNKNOWN.
 
@@ -212,7 +217,7 @@ Four parts: a source descriptor (data), a pinned snapshot (bytes), a reader (one
 | UNKNOWN | `query-invalid` | An undeclared field, a wrong type or too many conditions |
 | UNKNOWN | `result-over-bound` | Matches exceed the row or byte bound. The matched count is returned so that the caller narrows the query. |
 
-**Operations.** Three, all class `read`: *list sources* returns descriptor metadata and reads no snapshot; *describe source* returns one descriptor's fields, units, licence, as-of date and limits; *find records* takes a query and returns an answer.
+**Operations.** Three, all class `read`: *list sources* returns descriptor metadata and reads no snapshot; *describe source* returns one descriptor's fields, units, licence, as-of date and limits; *find records* takes a query and returns an answer. **Entry points.** The service answers a single request or a protocol session. The package runner has two modes: *serve* answers the three reads over standard streams until the caller closes them, and *read once* runs one read, prints the answer and exits. A host choice admits packs, sets the review age and selects the demonstration; a request argument never does. With no choice the catalog is empty.
 
 **Playbook join.** The joined playbook is unchanged. A pack's `prior-read` rule may name *find records*; the host reports the read time only for a KNOWN answer. A pack parameter's source may cite an answer digest, and the value remains the author's. A reference answer is not the seller's record and never satisfies `source-join`. No ninth kind is added.
 
@@ -232,14 +237,15 @@ Paths and revisions are in [Role bindings](#role-bindings--reference-implementat
 | MRD-C6 Reference pack fixtures | Fixtures cover two jurisdictions and six domain tags | New; synthetic rows under reserved jurisdiction codes; never loaded as defaults | Test data | MRD-V5 | [Local checks](evidence/reference-reads.md#verification) | dev-proven / undocumented |
 | MRD-C7 Retrieval step | Step writes one snapshot and one pin | Deferred; host-only and person-started; owner per ADR MRD-A5 | Operator machine | Stated with MRD-F8 | None yet | undocumented / undocumented |
 | MRD-C8 Instruction package | Package teaches list, describe, find and cite | Reuse the skills-catalog owner; not specified here | Other owner | That owner's check | None yet | undocumented / undocumented |
+| MRD-C9 Package runner | Package owns one executable, its version, its quickstart and one demonstration pack | New directory in the product's repository; built from the reader source by the existing bundle build; exports an executable and no library entry | Caller's machine; standard streams | MRD-V8, MRD-V9 | [Packed executable checks](evidence/reference-reads.md#packed-executable-verification) | dev-proven / undocumented |
 
-**Dependency order.** Descriptor, then reader and envelope, then fixtures, then the service listing, then the playbook fixture. The reader imports no handler, no resolver, no service and no user-interface module. Sharing is by declared export or exact pin, never by sibling source import.
+**Dependency order.** Descriptor, then reader and envelope, then fixtures, then the service listing, then the playbook fixture, then the package runner. The reader imports no handler, no resolver, no service and no user-interface module. Sharing is by declared export or exact pin, never by sibling source import.
 
-**Invocation join.** No route is added. MRD-C5 adds three names to an existing tool list. Any command or binding token is assigned by the invocation-dictionary owner; none is invented here.
+**Invocation join.** No route is added. MRD-C5 adds three names to an existing tool list. MRD-C9 adds one executable name. Any command or binding token is assigned by the invocation-dictionary owner; none is invented here.
 
-**Compatibility cases.** A source with a null maximum age. A snapshot whose bytes changed after pinning. A query on the key that matches nothing. A query matching one row more than the bound. A descriptor revised while a snapshot is pinned to the earlier revision. Two jurisdictions with the same source id. A text field whose content reads like an instruction.
+**Compatibility cases.** A source with a null maximum age. A snapshot whose bytes changed after pinning. A query on the key that matches nothing. A query matching one row more than the bound. A descriptor revised while a snapshot is pinned to the earlier revision. Two jurisdictions with the same source id. A text field whose content reads like an instruction. A runner built from a different reader revision than the service. A demonstration choice combined with a pack path, which the runner refuses before it serves. A runtime older than the runner's stated minimum.
 
-**Migration and recovery.** Nothing existing changes in the minimum scope. Removing the three names from the tool list restores prior behavior exactly. Deleting a snapshot and its pin makes that source answer UNKNOWN. No persisted seller data is read or written.
+**Migration and recovery.** Nothing existing changes in the minimum scope. Removing the three names from the tool list restores prior behavior exactly. Deleting a snapshot and its pin makes that source answer UNKNOWN. No persisted seller data is read or written. Withdrawing a package version leaves the service untouched.
 
 ### Applicable flows
 
@@ -249,7 +255,7 @@ Paths and revisions are in [Role bindings](#role-bindings--reference-implementat
 | Workflow | yes | MRD-D2 |
 | Data flow | yes | MRD-D3 |
 | Orchestration / harness | not applicable | This capability adds no dispatcher, loop, retry or fallback. The agent loop that calls it is bounded in the joined playbook at CPB-D4, and an UNKNOWN answer returns to that caller. |
-| Topology | yes | MRD-D4. Retrieval, the snapshot store and the service are three runtime components once MRD-F8 is admitted. |
+| Topology | yes | MRD-D4, version 2. Retrieval, the snapshot store, the service and the package runner are four runtime components once MRD-F8 and MRD-F9 are admitted. |
 
 Convention for all diagrams: a solid edge is a runtime call. A node whose label ends in "(planned)" is not built. These diagrams record the proposed topology. The implementation table below records the current synthetic scope.
 
@@ -294,8 +300,8 @@ flowchart LR
   D5 -->|"read-only"| D6["Assistant, rule fact or cited evidence<br/>Consumer · any surface"]
 ```
 
-**Diagram MRD-D4** · Class: Runtime topology · Notation: flowchart TB · Version: 1 — 2026-11-30
-**Caption**: The only outbound connection belongs to a person-started retrieval on the operator's machine; the service that answers has no route to a publisher.
+**Diagram MRD-D4** · Class: Runtime topology · Notation: flowchart TB · Version: 2 — 2026-11-30
+**Caption**: The only outbound connection belongs to a person-started retrieval on the operator's machine; neither the service nor the package runner has a route to a publisher. Version note: 2 adds the package runner on the caller's machine.
 
 ```mermaid
 flowchart TB
@@ -307,15 +313,17 @@ flowchart TB
   end
   subgraph SVC["Service host · existing lanes"]
     T3["Snapshot store<br/>Store · residency decided by MRD-Q4 (planned)"]
-    T4["Existing service with reader<br/>Executor · read operations (planned)"]
+    T4["Existing service with reader<br/>Executor · read operations"]
   end
-  subgraph CAL["Caller · outside the contract"]
+  subgraph CAL["Caller's machine · assistant outside the contract"]
     T5["Assistant<br/>Consumer · any model or client"]
+    T6["Package runner with reader<br/>Executor · read operations"]
   end
   T2 -->|"sync request · the only outbound connection"| T1
   T2 -->|"batch · snapshot and pin"| T3
   T4 -->|"read-only"| T3
   T5 -->|"sync request"| T4
+  T5 -->|"sync request · standard streams"| T6
 ```
 
 | Diagram | Node | Role · type | Status | Spec join |
@@ -340,6 +348,7 @@ flowchart TB
 | MRD-D4 | T3 Snapshot store | Store · residency undecided | planned | MRD-C2, MRD-Q4 |
 | MRD-D4 | T4 Existing service with reader | Executor · read operations | service existing; reader planned | MRD-C3, MRD-C5 |
 | MRD-D4 | T5 Assistant | Consumer · any model or client | outside the contract | MRD-N1 |
+| MRD-D4 | T6 Package runner with reader | Executor · read operations | dev-proven | MRD-C9 |
 
 ### Failure behavior, budgets and quality attributes
 
@@ -353,7 +362,7 @@ flowchart TB
 | A publisher is unreachable | No effect on answers. Only retrieval fails, and the earlier pin stays until it expires. |
 | A text field contains instructions | Returned as bounded labelled data. Nothing in the reader or host follows it. |
 
-**Budgets.** Model tokens: 0. Spend: 0. Network calls in the answer path: 0. One pass over one snapshot per query. Snapshot size, rows and bytes per answer, conditions per query, maximum age and review age are host-configured bounds or descriptor values, not constants in code. Request size, response size and deadline are the hosting service's existing limits. Latency is unmeasured, and no target is set before a first measurement. Each authored file stays under the owner's line limit and each bundle under its byte limit.
+**Budgets.** Model tokens: 0. Spend: 0. Network calls in the answer path: 0. One pass over one snapshot per query. Snapshot size, rows and bytes per answer, conditions per query, maximum age and review age are host-configured bounds or descriptor values, not constants in code. Request size, response size and deadline are the hosting service's existing limits. Latency is unmeasured, and no target is set before a first measurement. Package size is unmeasured, and its bound is set after the first build. Each authored file stays under the owner's line limit and each bundle under its byte limit.
 
 **Neutrality.** Reader and loader code name no jurisdiction, publisher, domain, currency, product or transport. Validation uses synthetic sources for two jurisdictions and six domain tags. A new operator or operation needs an ADR and a fixture in both jurisdictions.
 
@@ -372,6 +381,7 @@ flowchart TB
 | MRD-G2 Owner decisions | MRD-Q1 and MRD-Q2 are decided before the service listing; MRD-Q3 before the playbook fixture | operator selected all three synthetic bindings on 2026-11-30 |
 | MRD-G3 Licence review | A named reviewer records the reuse terms of one real source | closed |
 | MRD-G4 Retrieval | The operator instructs one person-started retrieval of that source | closed |
+| MRD-G5 Publication | MRD-V8 and MRD-V9 hold, MRD-Q9 is decided, and the operator instructs one publication | closed |
 
 | Boundary | From lane | To lane | Evidence Reference | Operator instruction | Rollback statement | State |
 |---|---|---|---|---|---|---|
@@ -379,6 +389,7 @@ flowchart TB
 | Source to protected branch | Authoring | Mirror | Matching protected PR and Integration Gate | Operator selected the implementation and release workflow | Revert and rerun the bound checks | governed by protected checks |
 | Publisher to snapshot store | External | Authoring | None; needs MRD-G3 | None yet | Delete the snapshot and its pin; the source answers UNKNOWN | closed |
 | Protected branch to delivery | Mirror | Delivery | None | None yet | Governed by the product's existing release contract | closed |
+| Protected branch to package registry | Mirror | Delivery | None; needs MRD-G5 | None yet | Withdraw the version; the service is unaffected | closed |
 
 ## ADR
 
@@ -400,9 +411,12 @@ flowchart TB
 ### ADR MRD-A6: A source is admitted only with a recorded licence review
 **Status**: Proposed · **Context**: open data carries reuse terms, and terms change. · **Decision**: a descriptor holds the licence identifier, the attribution text, the reviewer role and the review date. A null or expired review is UNKNOWN. A source needing a key, an account or a fee, or holding personal fields, is not admitted. · **Alternatives**: trust a publisher's "open" label (rejected: terms differ per dataset); review once (rejected: terms change). · **Rationale**: the publisher's terms are the only authority for reuse. · **Reuse compatibility**: follows the planning guideline's rule to preserve reference-use restrictions. · **TCO**: review labour, unmeasured. · **Consequences**: fewer sources, each defensible. · **Revisit**: on MRD-Q5.
 
+### ADR MRD-A7: The capability stays in the product's repository; the runner is a package directory inside it
+**Status**: Proposed · **Context**: an integrator wants one command and one request, and the only local entry is a script inside the product's source tree. One product owns the reader, hosts the three reads and uses their answers in its playbook. No second consumer is confirmed (MRD-Q7). · **Decision**: descriptors, reader, answer and service stay in the product's repository. One package directory there owns an executable, a version, a quickstart and a demonstration pack, and is built from the same reader source. It exports an executable and no library entry. · **Alternatives**: a dedicated repository now (rejected: release coordination before a second product or a second maintainer exists); publishing the product's own package (rejected: it is private and carries unrelated dependencies); shipping the reader's source unbuilt (rejected: the runtime refuses it from an installed package, MRD-B11); a second reader written for the package (rejected: duplicate owner and drift); a library export (rejected: ADR MRD-A5 defers sharing until a second consumer). · **Rationale**: a package changes how the reader is reached, not who owns it. · **Reuse compatibility**: follows the product's existing local adapter and its bundle build with a build receipt. · **TCO**: $0 to build; one more version to maintain; registry terms unknown (MRD-Q9). · **Consequences**: the package and the product carry separate versions, so every package build records the reader revision it came from. · **Revisit**: when another product depends on the reader and coordinating releases through this product causes a recorded problem, or when a separate team takes responsibility for the capability.
+
 ## MVP
 
-**Projects** · PRD `Must` features MRD-F1 to MRD-F4 · TAD components MRD-C1, MRD-C3, MRD-C4 and a synthetic part of MRD-C6 · ADR MRD-A1 to MRD-A4 at `MSME-REFERENCE-DATA-001@0.1.0`.
+**Projects** · PRD `Must` features MRD-F1 to MRD-F4 · TAD components MRD-C1, MRD-C3, MRD-C4 and a synthetic part of MRD-C6 · ADR MRD-A1 to MRD-A4 at `MSME-REFERENCE-DATA-001@0.2.0`.
 
 | Feature | VCC | Evidence Reference | Local rung | Delivered rung |
 |---|---|---|---|---|
@@ -411,6 +425,7 @@ flowchart TB
 | MRD-F3 | MRD-V3 | [MRD-V3 local check](evidence/reference-reads.md#verification) | dev-proven | undocumented |
 | MRD-F4 | MRD-V4 | [MRD-V4 local check](evidence/reference-reads.md#verification) | dev-proven | undocumented |
 | MRD-F5 to MRD-F7 | MRD-V5 to MRD-V7 | [Fixture, service and playbook checks](evidence/reference-reads.md#verification) | dev-proven | undocumented |
+| MRD-F9 and MRD-F10 | MRD-V8 and MRD-V9 | [Packed executable checks](evidence/reference-reads.md#packed-executable-verification) | dev-proven | undocumented |
 
 **Demo Skeleton** — budget 600 seconds. "Read one record" is the product's own domain action. No device, channel or provider is assumed.
 
@@ -423,22 +438,17 @@ flowchart TB
 | Close | 60 s | Read the second jurisdiction's fixture with the same code and name the open question MRD-Q6 |
 
 ### Roadmap
-
-**Owner and join** · Commerce product function · `MSME-REFERENCE-DATA-001@0.1.0`. The product-owned roadmap is in `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.3`, row "6a Reference reads"; the phases below detail that row. Time figures are unmeasured estimates. Spend and model tokens are capped at zero in every phase.
+**Owner and join** · Commerce product function · `MSME-REFERENCE-DATA-001@0.2.0`. The product-owned roadmap is in `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.3`, row "6a Reference reads"; the phases below detail that row. Time figures are unmeasured estimates. Spend and model tokens are capped at zero in every phase.
 
 | Phase / outcome | Pain evidence / rank | Reuse / new delta / owner | Prerequisite / exit VCC | Bounds / wait condition | Stop, recovery / next check |
 |---|---|---|---|---|---|
-| 0 Harness and lane | Preflight | Lifecycle owner's lane; no source change | Owner instruction / doctor exits 0 | One command / waits on the owner | Stop if findings remain |
-| 1 Question fit | MRD-P5 `unvalidated` / first: paper only | The query shape / twelve written questions / Commerce product function | Phase 0 / 9 of 12 fit | 60 active minutes; no code | Stop if fewer fit; change the shape first |
-| 2 Descriptor, reader, answer | MRD-P1, MRD-P2, MRD-P4 `unvalidated` / second | Existing digest utility and test runner / three pure modules and two synthetic sources | Phase 1 / MRD-V1 to MRD-V4 | 90 active minutes per module; fixtures only | Stop if a fourth operator is needed; write an ADR first |
-| 3 Two jurisdictions, six tags | MRD-P3 `unvalidated` / third | Reader unchanged / ten more synthetic sources | Phase 2 / MRD-V5 | 60 active minutes; fixtures only | Stop if a jurisdiction needs code; generalize or exclude |
-| 4 Service listing | MRD-P5 `unvalidated` / fourth | Existing service / three names in its tool list | Phase 2; MRD-Q1 / MRD-V6 | 60 active minutes / waits on MRD-Q1 | Stop if an existing limit or tool changes; remove the names |
-| 5 Playbook fixture | MRD-P6 `unvalidated` / fifth | Joined playbook unchanged / one fixture pack and one host fact | Phase 2; MRD-Q3 / MRD-V7 | 60 active minutes / waits on MRD-Q3 | Stop if the evaluator must change; keep the join advisory |
-| 6 Licence desk review | MRD-H3 / before any retrieval | Published terms only / one table of candidate sources | MRD-Q5, MRD-Q6; operator instruction / at least 4 of 6 domains admissible | 90 active minutes; reading only / waits on the operator | Stop if fewer; narrow the domains |
+| 0 to 5 Synthetic reads, service listing and playbook fixture | MRD-P1 to MRD-P6 `unvalidated` / completed 2026-11-30 | As planned at revision 0.1.0 of this artifact / Commerce product function | Done / MRD-V1 to MRD-V7 pass locally; ten of twelve questions fit | Closed | Reopen only on a failing check |
+| 6 Licence desk review | MRD-H3 / next, and before any retrieval | Published terms only / one table of candidate sources | MRD-Q5, MRD-Q6; operator instruction / at least 4 of 6 domains admissible | 90 active minutes; reading only / waits on the operator | Stop if fewer; narrow the domains |
 | 7 First real snapshot | MRD-H1 passed / after 6 | MRD-C2, MRD-C7 / one retrieval step | MRD-G3, MRD-G4, MRD-Q2, MRD-Q4 / stated with MRD-F8 | Unknown / waits on owners | Delete the snapshot and pin |
+| 9 Package runner | MRD-P7 `unvalidated` / independent of 6 and 7; synthetic only | Existing local adapter and bundle build / one package directory and one demonstration pack / Commerce product function | Phases 0 to 5 / MRD-V8, MRD-V9 | 90 active minutes; packed bytes only; publication waits on MRD-G5 | Stop if digests differ; remove the directory |
 | 8 Shared pieces | Second consumer / last | Resolver owner, skills-catalog owner | MRD-Q7 / each owner's check | Unknown / waits on owners | Retain local |
 
-**Deferred ideas.** Scheduled retrieval; a visual source browser; signed snapshots; a hosted reference service; last-known values after expiry. Reason: no evidenced need. Owner: Commerce product function. Revisit when an owner asks.
+**Deferred ideas.** A dedicated repository, under the triggers in ADR MRD-A7; scheduled retrieval; a visual source browser; signed snapshots; a hosted reference service; last-known values after expiry. Reason: no evidenced need. Owner: Commerce product function. Revisit when an owner asks.
 
 ### Planning record
 
@@ -446,6 +456,7 @@ flowchart TB
 |---|---|---|---|
 | `MSME-REFERENCE-DATA-001@0.1.0` | C: it is unknown whether three reads express an owner's questions · I: no code before the query shape fits · D: write twelve questions and translate each by hand | R: Commerce product function · A: owner writes and translates the questions · O: at least 9 of 12 fit · check: question-fit, by inspection | 2026-11-30 |
 | `MSME-REFERENCE-DATA-001@0.1.0` | C: no descriptor, reader or answer exists · I: every answer is sourced, dated, offline and honest about unknowns · D: add three pure modules and two synthetic sources | R: Commerce product function · A: owner adds pure modules · O: MRD-V1 to MRD-V4 hold · check: source-contract | 2026-11-30 |
+| `MSME-REFERENCE-DATA-001@0.2.0` | C: no real source is admitted, the only local entry needs a checkout, and one product consumes the reader · I: one reader behind every entry point; no library export; no repository split · D: review one official source's terms first; add a package directory built from the reader source | R: Commerce product function · A: owner names the jurisdiction, reviews one source, then builds and packs the runner · O: MRD-G3 recorded; MRD-V8 and MRD-V9 hold · check: clean-machine | 2026-11-30 |
 
 ## GTM
 
@@ -453,11 +464,12 @@ All hypotheses are unvalidated. The only evidenced user is the product's own ope
 
 | ID | Hypothesis | Cheapest test | Threshold | Window | Stop / revisit |
 |---|---|---|---|---|---|
-| MRD-H1 | An owner acts on a dated, sourced figure in preference to a fluent undated one, and accepts "unknown" | Show one owner three fixture answers in both forms | Sourced form chosen for at least 2 of 3, and "as of" explained correctly | After Phase 2 | No preference: stop before Phase 6 |
+| MRD-H1 | An owner acts on a dated, sourced figure in preference to a fluent undated one, and accepts "unknown" | Show one owner three fixture answers in both forms | Sourced form chosen for at least 2 of 3, and "as of" explained correctly | Before Phase 7 | No preference: stop before Phase 7 |
 | MRD-H2 | Three reads and three operators express what owners ask | Twelve written questions translated by hand | At least 9 of 12 | Phase 1 | Fewer: change the query shape |
 | MRD-H3 | Admissible sources exist for most domains in one jurisdiction | Desk review of published reuse terms; no retrieval | At least 4 of 6 domains | Phase 6 | Fewer: narrow the domains |
 | MRD-H4 | A second product needs reference figures | Name one consumer with a compatible need | One named consumer | Not scheduled | None: the contract stays local |
 | MRD-H5 | A business would pay for a maintained reference pack | Interview; no charge | An explicit signal | After MRD-H1 | No signal: monetization stays deferred |
+| MRD-H6 | An integrator reaches a first dated answer from the documented command without help | Give the command to one person who has not seen the repository and watch | A dated answer on the first attempt | After Phase 9 | Failure: fix the quickstart before any publication |
 
 **Monetization.** `mechanism-proven`: not applicable, since no payment mechanism exists. `demand-validated`: unvalidated. Monetization is deferred. Recognized revenue and collected cash are $0 and unclaimed.
 
@@ -467,30 +479,30 @@ All hypotheses are unvalidated. The only evidenced user is the product's own ope
 
 | As of · stage | Customer / payer · offer / channel | Last outcome · evidence | Delivery owner · next business outcome | Riskiest H-id · threshold / window | Cash / time bound · source | Next decision · trigger |
 |---|---|---|---|---|---|---|
-| 2026-11-30 · discover | Small-business owner, payer unknown · dated reference answers | Ten of twelve queries fit and the synthetic reader passes its checks · [evidence](evidence/reference-reads.md) | Commerce product function · observe one owner compare three answers | MRD-H1 · sourced answers chosen for at least two of three | $0 and 30 active minutes | Decide MRD-Q6 if MRD-H1 passes. |
+| 2026-11-30 · discover | Small-business owner, payer unknown · dated reference answers / package registry, unproven | Synthetic reads integrated on the protected branch; ten of twelve queries fit · [evidence](evidence/reference-reads.md) | Commerce product function · one official source admitted with a recorded licence review | MRD-H3 · at least 1 source admitted and candidates in 4 of 6 domains, Phase 6 | $0 and 90 active minutes of reading | MRD-Q6 now: the desk review needs one jurisdiction. MRD-Q9 before any publication. |
 
 ## Coverage record
 
-**Join** · `MSME-REFERENCE-DATA-001@0.1.0` · **As of** · 2026-11-30 · **Owner** · Commerce product function · **0**: 0 of 16 contract items present; owner pain and demand unknown · **1**: `Must` conditions MRD-V1 to MRD-V4 hold on synthetic sources, one slice each
+**Join** · `MSME-REFERENCE-DATA-001@0.2.0` · **As of** · 2026-11-30 · **Owner** · Commerce product function · **0**: synthetic reads pass MRD-V1 to MRD-V7 locally; no real source, no package, no delivery · **1**: one licence-reviewed source admitted; MRD-V8 and MRD-V9 hold
 
 | Domain ID | Decision | Source section@revision | Evidence / gap | Owner | Next check / trigger |
 |---|---|---|---|---|---|
-| C01 Purpose, customer, pain | covered | PRD@0.1.0 | Pains `unvalidated`; one evidenced user | Product | MRD-H1 |
-| C02 Market and timing | deferred | GTM@0.1.0 | No sizing | GTM | MRD-H4 |
-| C03 Offer and alternatives | covered | ADR MRD-A1, MRD-A2@0.1.0 | Alternatives recorded | Product, ADR | Phase 1 |
-| C04 Product and experience | covered | Stories, metrics, MRD-D1@0.1.0 | Time to first answer unmeasured | Product | Phase 2 |
-| C05 Architecture and data | covered | TAD@0.1.0 | Contract, components, flows | TAD | Phase 2 |
-| C06 Quality, security, AI | covered | Failure table, invariants@0.1.0 | No model call; MRD-N1 to MRD-N8 | TAD | MRD-V3 |
-| C07 Decisions and tradeoffs | covered | ADR MRD-A1 to MRD-A6@0.1.0 | All Proposed | ADR | Owner review |
-| C08 Smallest validated slice | covered | MVP@0.1.0 | [Synthetic acceptance evidence](evidence/reference-reads.md#verification) | MVP | MRD-V1 to MRD-V4 |
-| C09 Acquisition–retention | deferred | GTM@0.1.0 | No channel | GTM | MRD-H1 |
+| C01 Purpose, customer, pain | covered | PRD@0.2.0 | Pains `unvalidated`; one evidenced user | Product | MRD-H1 |
+| C02 Market and timing | deferred | GTM@0.2.0 | No sizing | GTM | MRD-H4 |
+| C03 Offer and alternatives | covered | ADR MRD-A1, MRD-A2@0.2.0 | Alternatives recorded | Product, ADR | Phase 1 |
+| C04 Product and experience | covered | Stories, metrics, MRD-D1@0.2.0 | Clean-machine time to first answer unmeasured | Product | Phase 9 |
+| C05 Architecture and data | covered | TAD@0.2.0 | Contract, components, flows | TAD | Phase 2 |
+| C06 Quality, security, AI | covered | Failure table, invariants@0.2.0 | No model call; MRD-N1 to MRD-N8 | TAD | MRD-V3 |
+| C07 Decisions and tradeoffs | covered | ADR MRD-A1 to MRD-A7@0.2.0 | All Proposed | ADR | Owner review |
+| C08 Smallest validated slice | covered | MVP@0.2.0 | [Synthetic acceptance evidence](evidence/reference-reads.md#verification) | MVP | MRD-V1 to MRD-V4 |
+| C09 Acquisition–retention | deferred | GTM@0.2.0 | A package registry is a candidate channel, unproven | GTM | MRD-H6 |
 | C10 Business operations | deferred | — | Refresh and review process undefined before Phase 6 | TAD, GTM | Phase 6 |
-| C11 Organization and obligations | covered | ADR MRD-A5, MRD-A6, role bindings@0.1.0 | One owner per concern; publisher terms govern reuse; no review recorded yet | TAD, ADR | MRD-G3 |
-| C12 Financial viability | deferred | Economics@0.1.0 | Unknown; $0 scope | GTM | MRD-H5 |
+| C11 Organization and obligations | covered | ADR MRD-A5, MRD-A6, role bindings@0.2.0 | One owner per concern; publisher terms govern reuse; no review recorded yet | TAD, ADR | MRD-G3 |
+| C12 Financial viability | deferred | Economics@0.2.0 | Unknown; $0 scope | GTM | MRD-H5 |
 | C13 Capital and milestones | not-applicable | — | $0; no funding sought; reviewer: Commerce product function | GTM | If funding is sought |
-| C14 ADLC execution | covered | Gates, handoff@0.1.0 | Synthetic lane admitted; real publisher and delivery boundaries closed | ADLC | MRD-G1 |
+| C14 ADLC execution | covered | Gates, handoff@0.2.0 | Synthetic lane integrated; publisher, registry and delivery boundaries closed | ADLC | MRD-G3, MRD-G5 |
 | C15 Audience projections | deferred | — | No deck or model needed for an owner decision | Venture | Audience handoff |
-| C16 Learning and next increment | covered | Decision record, roadmap@0.1.0 | Ranked outcomes with stop conditions | MVP, GTM | Each phase exit |
+| C16 Learning and next increment | covered | Decision record, roadmap@0.2.0 | Ranked outcomes with stop conditions | MVP, GTM | Each phase exit |
 
 **Coverage**: 16/16 dispositioned; 10/15 covered; 5 deferred; 1 not applicable.
 
@@ -500,13 +512,13 @@ Revisions are each repository's protected `main` on 2026-11-30. The file name of
 
 | Role | Repository | Revision | What this capability consumes | What it must not do |
 |---|---|---|---|---|
-| Commerce product | `agentic-commerce-os` | `772f190` | The small-business service, its limits, the digest utility and the test runner | Start a second server; name a jurisdiction in code |
-| Resolver, reference-index and connector owner | `agentic-gateway` | `c30bef1`; Commerce consumes pin `cdb0009` | `openReferenceIndex` for MRD-C2; `{manifest, bindings}` if a reference read is ever resolved as a capability | Be called from the reader; receive a connector before a second consumer exists |
-| Lifecycle, invocation-dictionary and skills-catalog owner | `agentic-os` | `912a254`; Commerce pins `ca562fc` | Lanes and checks; any `/`, `#`, `@` token for the three reads; portable skill packaging for MRD-C8 | Gain a register row before a consumer exists |
-| Planning-guideline owner | `huijoohwee.github.io` | `1325c96` | Guidelines 3.5.1 and the diagram companion | — |
-| Possible second consumer | `agentic-trading-platform` | `20822c4` | Nothing; MRD-Q7 is open and no need was verified | Have its source imported |
+| Commerce product | `agentic-commerce-os` | `9d8f5fc` | The small-business service, its limits, the digest utility, the local stdio adapter, the bundle build and the test runner | Start a second server; name a jurisdiction in code; export the reader as a library |
+| Resolver, reference-index and connector owner | `agentic-gateway` | `dffaebf`; Commerce consumes pin `cdb0009` | `openReferenceIndex` for MRD-C2; `{manifest, bindings}` if a reference read is ever resolved as a capability | Be called from the reader; receive a connector before a second consumer exists |
+| Lifecycle, invocation-dictionary and skills-catalog owner | `agentic-os` | `99f7fe3`; Commerce pins `ca562fc` | Lanes and checks; any `/`, `#`, `@` token for the three reads; portable skill packaging for MRD-C8 | Gain a register row before a consumer exists |
+| Planning-guideline owner | `huijoohwee.github.io` | `45b9384` | Guidelines 3.5.1 and the diagram companion | — |
+| Possible second consumer | `agentic-trading-platform` | `438b623` | Nothing; MRD-Q7 is open and no need was verified | Have its source imported |
 
-**Protocol and service binding.** The existing SME business-pack service lists `reference.sources.list`, `reference.source.describe` and `reference.records.find` over API, MCP and local stdio. Each is a read-only, closed-world tool. [Fixture demonstration and wire contract](evidence/reference-reads.md#reading-a-fixture)
+**Protocol and service binding.** The existing SME business-pack service lists `reference.sources.list`, `reference.source.describe` and `reference.records.find` over API, MCP and local stdio. Each is a read-only, closed-world tool. [Fixture demonstration and wire contract](evidence/reference-reads.md#reading-a-fixture) **Package binding.** The package lives in `packages/agentic-msme-mcp/`, with its own `package.json`, version, `bin` entry and README. The root package stays private and declares no workspace. The [quickstart](../packages/agentic-msme-mcp/README.md) runs the tarball with `npx` and queries the explicitly enabled loopback demonstration with one `curl` POST to the existing `/api` route. The deployed service passes no reference host, so its catalog is empty until a source is admitted there.
 
 | Component | Proposed path | Reused owner |
 |---|---|---|
@@ -517,6 +529,7 @@ Revisions are each repository's protected `main` on 2026-11-30. The file name of
 | MRD-C5 | `src/local-first/sme-reference-tools.ts` | Extends the existing pack tool list for both Worker and stdio. |
 | MRD-C6 | `test/fixtures/reference/[code]-[tag].json` | Two user-assigned jurisdiction codes, `XA` and `XB`; synthetic rows only |
 | MRD-C7 | Undecided; product-local script first | `agentic-gateway/connectors/` only under ADR MRD-A5 |
+| MRD-C9 | `packages/agentic-msme-mcp/` | `scripts/sme-business-pack-local.mjs` for the adapter and pack loading; `scripts/local-host/build.ts` for the bundle and its build receipt |
 
 **Check bindings**
 
@@ -525,11 +538,12 @@ Revisions are each repository's protected `main` on 2026-11-30. The file name of
 | `source-contract`, `answer-envelope`, `unknown-states`, `offline-read`, `jurisdiction-fixtures` | `npm run test:domain`, new files `test/domain/reference-*.test.ts` | `check:implementation` |
 | `service-listing` | `test/shared/sme-business-pack.test.ts`, extended | `npm run test:unit` |
 | `playbook-join` | `node --test test/domain/playbook-*.test.ts`, one new case and one fixture pack | `npm run test:domain` |
+| `clean-machine`, `adapter-parity` | `npm run test:domain` packs the executable, runs it from an empty directory and compares it with the stdio and HTTP adapters | `check:implementation` |
 | File and bundle limits | `npm run check:authored-limits`, `npm run check:bundle-size` | Existing |
 
 ## Baseline observations — reference implementation
 
-All observations were read-only, made on 2026-11-30 against `agentic-commerce-os` protected `main` at `772f190` and `agentic-gateway` at `c30bef1`, surface: authoring. They are baseline measurements, not Evidence References for any VCC. Statuses come from a targeted read of the named files, not a full audit.
+All observations were read-only, made on 2026-11-30 against `agentic-commerce-os` protected `main` at `772f190` and `agentic-gateway` at `c30bef1`, surface: authoring. They are baseline measurements, not Evidence References for any VCC. Statuses come from a targeted read of the named files, not a full audit. The table records the state before implementation: 0 present, 9 partial and 7 absent of 16. MRD-B10 to MRD-B12 were observed at `9d8f5fc`.
 
 | Contract item | Status | Observation |
 |---|---|---|
@@ -550,8 +564,6 @@ All observations were read-only, made on 2026-11-30 against `agentic-commerce-os
 | Retrieval step | Absent | The 27 files under `agentic-gateway/connectors/` serve three provider families; none reads published reference data. |
 | Instruction package | Absent | None. |
 
-Count: 0 present, 9 partial, 7 absent of 16.
-
 | ID | Named check | Recorded result | Date |
 |---|---|---|---|
 | MRD-B1 | `git rev-parse HEAD origin/main` in Commerce after `git fetch origin main` | Local `fbbb2b3`, protected `772f190`; the canonical checkout is one revision behind | 2026-11-30 |
@@ -563,6 +575,9 @@ Count: 0 present, 9 partial, 7 absent of 16.
 | MRD-B7 | `npm run check`, `npm run test` | Not run. | — |
 | MRD-B8 | `wc -l -c` on this file | Under 600 lines and under 128,000 bytes. Diagrams MRD-D1 to MRD-D4 were not rendered; no diagram tool is installed. | 2026-11-30 |
 | MRD-B9 | Review of any real publisher's dataset or reuse terms | Not done. No real source, jurisdiction or licence was examined. | — |
+| MRD-B10 | Read of the root `package.json`, `src/local-first/worker.ts` and the three sibling pins | The root package is private with no `workspaces`, `bin` or `packages/` directory, and requires Node 22.22.0 or later. The Worker calls the service handler without a reference host. Sibling owners are pinned by commit archive, not by a registry version. | 2026-11-30 |
+| MRD-B11 | Import of a `.ts` module from `node_modules` in a throwaway directory, Node 22.22.3 | Refused with `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`. The reader's three modules are `.ts`, so a package must ship built JavaScript. | 2026-11-30 |
+| MRD-B12 | `npm view agentic-msme-mcp` | Not found in the public registry. Nothing was reserved or published. | 2026-11-30 |
 
 **Risk register.**
 
@@ -577,6 +592,8 @@ Count: 0 present, 9 partial, 7 absent of 16.
 | A real source is too large for a pure reader | medium | the source cannot be admitted | Bounded extract defined in the descriptor; MRD-Q4; no query engine is added | TAD |
 | Operations multiply per dataset | medium | the tool list becomes the catalog | Three operations fixed by ADR MRD-A2 | TAD |
 | A second server appears | low | parallel controller | ADR MRD-A2; MRD-Q1 names one existing host | TAD |
+| The package runner and the service give different answers | medium | two truths for one query | One reader source; `adapter-parity`; each build records its reader revision | TAD |
+| A demonstration answer is taken for real data, or a package name or version carries bytes nobody checked | medium | misuse; supply-chain exposure | MRD-N9; publish only packed bytes that passed `clean-machine`; MRD-G5 stays closed until MRD-Q9 | Product |
 | This join goes stale when the playbook is revised | medium | broken reference | Refresh the join at the next revision | Product |
 
-**Git handoff.** Native START bound the supplied local draft to protected base `772f190` in `msme-reference-reads`. This lane tracks the joined playbook 0.1.3 and the reference contract together. The protected review and push checks own integration evidence. No product deployment is selected. [Local verification](evidence/reference-reads.md#verification)
+**Git handoff.** Native START admitted the 0.2.0 draft against `9d8f5fc`. The packed demonstration and parity checks are recorded locally. The joined playbook retains its 0.1.0 pin until its next revision. Registry publication, publisher retrieval and production delivery await their own gates. [Packed executable verification](evidence/reference-reads.md#packed-executable-verification)

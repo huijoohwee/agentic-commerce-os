@@ -13,6 +13,7 @@ import { setContentSecurityPolicy } from 'agentic-os/content-security-policy'
 
 export type LocalFirstEnv = Readonly<CheckoutEnv & ListingRelayEnv & {
   ADLC_DEV_REVISION?: string
+  MSME_REFERENCE_DEMO?: string
   RELEASE_CANDIDATE_SHA: string
   DASHBOARD_LAYOUT_SERVICE?: import('./dashboard-layout.ts').LayoutBinding
   CF_VERSION_METADATA?: { id?: string }
@@ -83,7 +84,11 @@ export async function fetchLocalFirst(request: Request, env: LocalFirstEnv, tran
         const route = url.pathname.slice(smePackRoute.length)
         if (['/service.json', '/api', '/mcp'].includes(route)) {
           const { handleSmeBusinessPackRequest } = await import('./sme-business-pack.ts')
-          const response = await handleSmeBusinessPackRequest(request, revision)
+          const demo = revision === 'local-unreleased' && LOCAL_DEV_HOSTS.has(url.hostname) ? env.MSME_REFERENCE_DEMO : undefined
+          const host = demo
+            ? await (await import('./sme-reference-tools.ts')).openReferenceDemonstration(JSON.parse(demo))
+            : undefined
+          const response = await handleSmeBusinessPackRequest(request, revision, host)
           if (response) return finish(response)
         }
       }
