@@ -19,7 +19,7 @@ const liveCheckout = ['live', 'live-reader'].includes(checkoutMode); if (liveChe
   $('#shop-checkout-action').textContent = checkoutMode === 'live-reader' ? 'Restore a purchase ↗' : 'Review education materials ↗';
   $('#shop-checkout-note').textContent = checkoutMode === 'live-reader' ? 'Restore a purchase · Save your recovery file' : 'One-time payment · Save your recovery file before payment';
 }
-const views = new Set(['shop', 'transfers', 'checkout', 'vendor', 'vendor-editor', 'vendor-preview', 'vendor-planning', 'admin', 'admin-reviews', 'admin-data', 'admin-runtime', 'admin-project', 'admin-tools', 'admin-catalogue', 'sme', 'housing']), resolveRoute = hash => { const requested = hash.split('?')[0], view = views.has(requested) ? requested : requested.startsWith('sme-') ? 'sme' : requested.startsWith('housing-') ? 'housing' : 'shop'; return { requested, view, role: view === 'transfers' ? 'shop' : view.split('-')[0] }; }, setRolePanels = role => document.querySelectorAll('[data-role-panel]').forEach(panel => { panel.hidden = panel.dataset.rolePanel !== role; }), initialRole = resolveRoute(location.hash.slice(1)).role; document.body.dataset.workspaceRole = initialRole; setRolePanels(initialRole === 'sme' ? '' : initialRole);
+const views = new Set(['shop', 'transfers', 'checkout', 'vendor', 'vendor-editor', 'vendor-preview', 'vendor-planning', 'admin', 'admin-reviews', 'admin-data', 'admin-runtime', 'admin-project', 'admin-tools', 'sme', 'housing']), resolveRoute = hash => { const requested = hash.split('?')[0], view = requested === 'admin-catalogue' ? 'transfers' : views.has(requested) ? requested : requested.startsWith('sme-') ? 'sme' : requested.startsWith('housing-') ? 'housing' : 'shop'; return { requested, view, role: view === 'transfers' ? (requested === 'admin-catalogue' || hash === 'transfers?manage' ? 'admin' : 'shop') : view.split('-')[0] }; }, setRolePanels = role => document.querySelectorAll('[data-role-panel]').forEach(panel => { panel.hidden = panel.dataset.rolePanel !== role; }), initialRole = resolveRoute(location.hash.slice(1)).role; document.body.dataset.workspaceRole = initialRole; setRolePanels(initialRole === 'sme' ? '' : initialRole);
 const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('commerce-local-drafts') : null;
 let routeVisit, drafts = [], draftsLoaded = false, launch, editor, editorPromise, generation = 0, shopPage = 0, detailId = null, searchRequested = null, smeRoute = null, housingRoute = null, workspaceSwitchPending = null, draftLoading = true, draftError = '', graphView, tableGeneration = 0;
 const tablePages = { vendor: 0, admin: 0 };
@@ -200,14 +200,14 @@ async function route() {
   packRoute.leave(); document.body.classList.add('console-mode'); document.body.dataset.workspaceRole = role;
   renderNavigation(role); if (role === 'sme') smeRoute?.updateSectionNavigation(); if (role !== 'sme') $('#' + role + ' .workspace-content').prepend($('#draft-storage-state'));
   const activeDestination = selectWorkspaceDestination(role === 'checkout' ? 'shop' : role);
-  setRolePanels(role);
+  setRolePanels(role); if (view === 'transfers') $('#' + role + ' .workspace-content').append($('#transfer-catalogue'));
   document.querySelectorAll('[data-view-panel]').forEach(panel => { panel.hidden = panel.dataset.viewPanel !== view; });
   if (!switchedWorkspace && !sectionRoute && hash !== 'main') window.scrollTo({ top: 0, behavior: 'instant' });
   for (const mount of document.querySelectorAll('[data-graph-mount]')) if (mount.closest('[hidden]')) { mount.parentElement.dataset.graphGeneration = String(++tableGeneration); graphView?.disposeTable(mount); mount.remove(); }
   document.querySelectorAll('[data-view]').forEach(link => { if (link.dataset.view === view || (view === 'admin-project' && link.dataset.view === 'admin')) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
   $('#workspace-context').hidden = role !== 'vendor';
   document.title = `${view === 'transfers' ? 'Business transfers' : role === 'checkout' ? 'Checkout' : WORKSPACE_ROLES[role].title} · Airvio`;
-  if (view === 'transfers' || view === 'admin-catalogue') { const catalogue = await import('./transfer-catalogue.js'); if (!signal.aborted) await (view === 'transfers' ? catalogue.mountTransfers($('#transfer-catalogue'), signal, hash.endsWith('?list')) : catalogue.mountTransferAdmin($('#admin-catalogue'), signal)); }
+  if (view === 'transfers') { const catalogue = await import('./transfer-catalogue.js'); if (!signal.aborted) await catalogue.mountTransfers($('#transfer-catalogue'), signal, role === 'admin' ? 'manage' : hash.endsWith('?list') ? 'list' : 'view'); }
   if (view === 'admin-tools') await loadTools();
   if (signal.aborted) return;
   if (view === 'checkout') await (await import('./checkout.js')).openCheckout();
@@ -222,7 +222,7 @@ async function route() {
     const target = searchRequested; searchRequested = null;
     if (view === role && target.startsWith('#' + (role === 'admin' ? 'project' : role) + '-')) { $(target).focus(); return; }
   }
-  if (!['transfers', 'admin-catalogue'].includes(view) && hash !== 'collection' && hash !== 'main' && !subsection) {
+  if (view !== 'transfers' && hash !== 'collection' && hash !== 'main' && !subsection) {
     const heading = checksView ? $('#environment-history-heading') : hash === 'shop-sandbox' ? $('#live-offer-heading') : document.querySelector(`#${role} [data-view-panel="${view}"] h1, #${role}-heading`);
     if (heading && !switchedWorkspace) { const x = window.scrollX, y = window.scrollY; heading.focus({ preventScroll: true }); const restore = () => !signal.aborted && (window.scrollX !== x || window.scrollY !== y) && window.scrollTo({ left: x, top: y, behavior: 'instant' }); restore(); requestAnimationFrame(restore); }
   }

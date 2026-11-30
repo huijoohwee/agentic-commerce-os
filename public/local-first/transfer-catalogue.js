@@ -5,7 +5,7 @@ import { PACK_PATH } from './sme-business-pack-core.js'
 import { SOURCE_ID, PUBLIC_FACTS, LISTING_LABELS, prepareSubmission, visibleTransfers, checkTransfer,
   prepareEnquiry, takeoverProtocol, catalogueFields, ENQUIRY_FIELDS } from './transfer-records.js'
 import { SELLER_FACTS, readAdditionalInput } from './transfer-facts.js'
-import { mountSourceView } from './transfer-source-view.js'
+import { mountCatalogueGrid } from './transfer-source-view.js'
 
 const unknown = 'Not provided'
 const link = (text, href) => Object.assign(el('a', text, 'button secondary'), { href })
@@ -219,151 +219,176 @@ async function readCatalogue(signal) {
   return { answer, source, remaining }
 }
 
-export async function mountTransferAdmin(root, signal) {
-  const heading = el('h1', 'Catalogue source settings'), info = status(), host = el('div')
-  heading.tabIndex = -1
-  root.replaceChildren(heading, el('p', 'Activate a field row or card to show or hide it for shoppers on this browser.'),
-    link('Open shopper catalogue', '#transfers'), info, host)
-  heading.focus({ preventScroll: true })
-  let catalogue
-  let readError = ''
-  try { catalogue = await readCatalogue(signal) } catch (error) { readError = error.message }
-  if (signal.aborted) return
-  const base = await import('./agentic-base-data-view.js')
-  if (signal.aborted) return
-  const { answer, source, remaining } = catalogue ?? {}
-  const deadline = Date.now() + (remaining ?? -1)
-  const fresh = () => Date.now() <= deadline && !signal.aborted && navigator.onLine
-  const fields = new Map(catalogueFields().map(item => [item.name, item]))
-  for (const item of source?.fields ?? []) fields.set(item.name, item)
-  const view = mountSourceView(host, base, [...fields.values()], { admin: true, signal })
-  const rows = fresh() ? answer?.rows ?? [] : []
-  const picker = select([], 'Choose a listing')
-  for (const row of rows) picker.add(new Option(row.title, row.ref))
-  function show() {
-    if (!fresh()) picker.disabled = true
-    const row = fresh() ? rows.find(item => item.ref === picker.value) : undefined
-    view.show(row)
-    info.textContent = row ? 'Source values dated ' + row.asOf
-      : readError || refusal[answer?.reason] || 'Choose a current listing to inspect its values.'
-  }
-  if (rows.length) {
-    const pickerHost = el('div')
-    field(pickerHost, 'Listing to inspect', picker)
-    host.before(pickerHost)
-    picker.addEventListener('change', show, { signal })
-  }
-  let timer
-  function checkExpiry() {
-    if (!fresh()) { show(); return }
-    timer = setTimeout(checkExpiry, Math.min(2147483647, deadline - Date.now() + 1))
-  }
-  signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
-  window.addEventListener('offline', () => { picker.disabled = true; view.show(); info.textContent = 'Listing values are unavailable offline.' }, { signal })
-  show()
-  if (rows.length) checkExpiry()
-}
-
-export async function mountTransfers(root, signal, listMode) {
-  const heading = el('h1', listMode ? 'Prepare a business listing' : 'Singapore businesses for sale')
+export async function mountTransfers(root, signal, mode) {
+  const seller = mode === 'list', canManage = mode === 'manage'
+  const heading = el('h1', seller ? 'Prepare a business listing' : 'Singapore businesses for sale')
   heading.tabIndex = -1
   const navigation = el('nav', undefined, 'actions')
-  navigation.append(link(listMode ? 'Browse businesses' : 'List a business', listMode ? '#transfers' : '#transfers?list'))
+  navigation.setAttribute('aria-label', 'Catalogue')
+  navigation.append(link(seller ? 'Browse businesses' : 'List a business', seller ? '#transfers' : '#transfers?list'))
   const section = el('section', undefined, 'agentic-dashboard-card')
   root.replaceChildren(heading, navigation, section); heading.focus({ preventScroll: true })
-  if (listMode) { await mountSeller(section, signal); return }
-  const info = status(), count = status(), filters = el('form', undefined, 'table-tools'), grid = el('div'), detail = el('section')
-  filters.style.display = 'grid'; filters.style.gridTemplateColumns = 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))'
-  const citation = el('details'), hashes = el('p', '', 'footnote'), factsHost = el('div')
+  if (seller) { await mountSeller(section, signal); return }
+
+  const info = status(), controls = el('div', undefined, 'actions'), filters = el('form', undefined, 'table-tools')
+  const title = el('header'), host = el('div'), detail = el('section'), savedWork = el('section')
+  host.dataset.catalogueGrid = ''
+  const citation = el('details'), hashes = el('p', '', 'footnote')
   hashes.style.overflowWrap = 'anywhere'
-  citation.append(el('summary', 'Catalogue source'), hashes, factsHost)
-  const savedWork = el('section')
-  section.append(info, filters, count, grid, citation, detail, savedWork)
-  const shadow = grid.attachShadow({ mode: 'open' }), body = el('div')
-  const style = Object.assign(el('link'), { rel: 'stylesheet', href: new URL('./agentic-base-data-view.css', import.meta.url).href })
-  shadow.append(style, body)
-  let table, sourceView, resize, generation = 0, expiryTimer, currentRows = [], selected, verified
-  function reset(message) {
+  citation.append(el('summary', 'Snapshot evidence'), hashes)
+  filters.style.display = 'grid'; filters.style.gridTemplateColumns = 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))'
+  const category = field(filters, 'Category', select([], 'All categories'))
+  const region = field(filters, 'Area', select([], 'All areas'))
+  const ceiling = field(filters, 'Maximum asking price (SGD)', input('number', { min: '0', step: '0.01' }))
+  const filterStatus = status(), manageNote = el('p', 'Activate a field row or card to change its visibility on this browser.', 'footnote')
+  const sourceButton = action('Catalogue source', () => openSource())
+  const back = action('Back to listings', () => { showListings(); heading.focus() })
+  controls.append(sourceButton, back)
+  section.append(info, controls, filters, filterStatus, title, manageNote, host, citation, detail, savedWork)
+
+  let snapshot, generation = 0, expiryTimer, grid, record, inspecting = false, shown = []
+  let managing = canManage, compact = section.clientWidth < 650
+  const localFields = catalogueFields()
+  if (canManage) {
+    const modes = el('div', undefined, 'actions')
+    modes.setAttribute('role', 'group'); modes.setAttribute('aria-label', 'Catalogue mode')
+    const manage = action('Manage', () => setMode(true)), view = action('View', () => setMode(false))
+    function setMode(value) {
+      managing = value
+      manage.setAttribute('aria-pressed', String(value)); view.setAttribute('aria-pressed', String(!value))
+      if (inspecting) renderSource()
+    }
+    modes.append(manage, view); navigation.prepend(modes); setMode(true)
+  }
+
+  function setNavigation() {
+    sourceButton.hidden = inspecting || (!snapshot && !canManage)
+    back.hidden = !inspecting || !snapshot
+    filters.hidden = inspecting || !snapshot
+    filterStatus.hidden = filters.hidden
+    manageNote.hidden = !inspecting || !managing
+    host.hidden = !snapshot && !canManage
+    citation.hidden = !snapshot
+  }
+  function fresh() {
+    if (signal.aborted || !snapshot) return false
+    if (Date.now() <= snapshot.deadline) return true
+    clearSnapshot(refusal['snapshot-expired'])
+    return false
+  }
+  function renderSource() {
+    if (record && !fresh()) return
+    setNavigation()
+    grid?.fields(snapshot?.source.fields ?? localFields, record, managing)
+  }
+  function openSource(listing) {
+    if (listing ? !fresh() : !snapshot && !canManage) return
+    inspecting = true; record = listing
+    const name = el('h2', listing?.title ?? 'Catalogue source')
+    name.tabIndex = -1
+    title.replaceChildren(name)
+    detail.replaceChildren()
+    if (listing) {
+      savedWork.replaceChildren()
+      const { answer, protocol } = snapshot, work = el('section'), check = el('section')
+      work.dataset.privateWork = ''; work.append(check)
+      title.append(el('p', listing.ref + ' · Seller-declared facts as of ' + listing.asOf + ' · Moderated ' + listing.moderatedOn),
+        action('Start private takeover check', () => {
+          if (fresh()) void mountCheck(check, answer, listing, protocol).catch(error => { check.textContent = error.message })
+        }))
+      mountEnquiry(work, answer, listing, protocol); detail.append(work)
+    }
+    renderSource(); name.focus()
+  }
+  function applyFilters() {
+    if (!fresh() || inspecting) return
+    let limit = null
+    try {
+      if (ceiling.validity.badInput || !ceiling.validity.valid) throw Error()
+      if (ceiling.value) limit = parseMoney(ceiling.value, 'SGD')
+      shown = visibleTransfers(snapshot.answer.rows, { category: category.value, region: region.value, ceiling: limit })
+      filterStatus.textContent = shown.length ? '' : 'No listings match these filters.'
+    } catch {
+      shown = []; filterStatus.textContent = 'Enter a valid SGD ceiling with up to two decimal places.'
+    }
+    grid.listings(shown, compact, ref => {
+      const listing = shown.find(row => row.ref === ref)
+      if (listing) openSource(listing)
+    })
+  }
+  function showListings() {
+    inspecting = false; record = undefined
+    title.replaceChildren(); detail.replaceChildren(); setNavigation()
+    applyFilters()
+  }
+  function clearSnapshot(message) {
     const privateWork = detail.querySelector('[data-private-work]')
     if (privateWork) savedWork.replaceChildren(el('p', 'Private draft from the previous catalogue read. Reopen the business to check current availability.'), privateWork)
-    verified = null; currentRows = []; selected = null
-    sourceView?.dispose(); sourceView = undefined; factsHost.replaceChildren(); citation.open = false
-    clearTimeout(expiryTimer); resize?.disconnect(); table?.destroy(); table = undefined
-    info.textContent = message; count.textContent = ''; filters.replaceChildren(); detail.replaceChildren(); detail.before(citation); hashes.textContent = ''
-    citation.hidden = true
+    clearTimeout(expiryTimer)
+    snapshot = undefined; record = undefined; shown = []
+    info.textContent = message; hashes.textContent = ''; citation.open = false
     delete root.dataset.answerDigest
+    title.replaceChildren(); detail.replaceChildren()
+    if (canManage && grid) openSource()
+    else {
+      inspecting = false; setNavigation()
+      grid?.listings([], compact)
+    }
   }
-  const offline = () => { generation++; reset('Catalogue unavailable offline. Reconnect to read the latest listings.') }
-  signal.addEventListener('abort', () => { generation++; reset(''); root.replaceChildren() }, { once: true })
+
+  const resize = new ResizeObserver(() => {
+    const next = section.clientWidth < 650
+    if (next === compact || signal.aborted) return
+    compact = next; applyFilters()
+  })
+  resize.observe(section)
+  filters.onsubmit = event => event.preventDefault()
+  filters.oninput = applyFilters; filters.onchange = applyFilters
+  const offline = () => { generation++; clearSnapshot('Catalogue unavailable offline. Reconnect to read the latest listings.') }
+  signal.addEventListener('abort', () => {
+    generation++; clearTimeout(expiryTimer); resize.disconnect(); root.replaceChildren()
+    delete root.dataset.answerDigest
+  }, { once: true })
   window.addEventListener('offline', offline, { signal })
+
   async function load() {
     const visit = ++generation
-    reset('Reading the dated catalogue…')
-    if (!navigator.onLine) { offline(); return }
+    clearSnapshot('Reading the dated catalogue…')
     try {
-      const { answer, source, remaining } = await readCatalogue(signal)
+      let readError = ''
+      const reading = navigator.onLine ? await readCatalogue(signal).catch(error => { readError = error.message }) : undefined
       if (signal.aborted || visit !== generation) return
-      if (answer.state !== 'KNOWN') { reset(refusal[answer.reason] ?? 'Catalogue unavailable until its source is verified.'); return }
-      const [adapter, protocol] = await Promise.all([import('./agentic-base-data-view.js'), takeoverProtocol()])
-      if (signal.aborted || visit !== generation) return
-      if (remaining < 0) { reset(refusal['snapshot-expired']); return }
+      if ((reading?.answer.state === 'KNOWN' || canManage) && !grid) {
+        const base = await import('./agentic-base-data-view.js')
+        if (signal.aborted || visit !== generation) return
+        grid = mountCatalogueGrid(host, base, signal)
+      }
+      if (readError) { clearSnapshot(readError); return }
+      if (!reading) { offline(); return }
+      const { answer, source, remaining } = reading
+      if (answer.state !== 'KNOWN') { clearSnapshot(refusal[answer.reason] ?? 'Catalogue unavailable until its source is verified.'); return }
+      if (remaining < 0) { clearSnapshot(refusal['snapshot-expired']); return }
       const deadline = Date.now() + remaining
-      const fresh = () => { if (Date.now() <= deadline && verified && !signal.aborted) return true; reset(refusal['snapshot-expired']); return false }
-      const checkExpiry = () => { if (fresh()) expiryTimer = setTimeout(checkExpiry, Math.min(2147483647, Math.max(1, deadline - Date.now() + 1))) }
-      verified = answer
+      const protocol = await takeoverProtocol()
+      if (signal.aborted || visit !== generation) return
+      snapshot = { answer, source, protocol, deadline }
+      if (!fresh()) return
+      function checkExpiry() {
+        if (fresh()) expiryTimer = setTimeout(checkExpiry, Math.min(2147483647, Math.max(1, deadline - Date.now() + 1)))
+      }
       checkExpiry()
       info.textContent = (answer.demonstration?.synthetic ? 'Synthetic rehearsal · ' : '') + 'Catalogue as of ' + answer.asOf
       root.dataset.answerDigest = answer.answerDigest
       hashes.textContent = 'Snapshot ' + answer.snapshotDigest + ' · Answer ' + answer.answerDigest
-      citation.hidden = false
-      const sourceRoot = el('div')
-      factsHost.append(el('p', 'Seller declarations, evidence review and calculated comparisons have separate groups.'), sourceRoot)
-      sourceView = mountSourceView(sourceRoot, adapter, source.fields, { signal })
-      citation.ontoggle = () => { if (citation.open) sourceView?.show(selected) }
-      const options = key => [...new Set(answer.rows.map(row => row[key]))].sort()
-      const category = field(filters, 'Category', select(options('category'), 'All categories'))
-      const region = field(filters, 'Area', select(options('region'), 'All areas'))
-      const ceiling = field(filters, 'Maximum asking price (SGD)', input('number', { min: '0', step: '0.01' }))
-      filters.onsubmit = event => event.preventDefault()
-      function openRow(ref) {
-        if (!fresh()) return
-        selected = currentRows.find(row => row.ref === ref)
-        if (!selected) return
-        savedWork.replaceChildren()
-        const row = selected, title = el('h2', row.title), check = el('section'), work = el('section')
-        work.dataset.privateWork = ''; work.append(check)
-        title.tabIndex = -1
-        if (citation.open) sourceView.show(row)
-        else citation.open = true
-        const start = action('Start private takeover check', () => {
-          if (fresh()) void mountCheck(check, answer, row, protocol).catch(error => { check.textContent = error.message })
-        })
-        detail.replaceChildren(title, el('p', row.ref + ' · Seller-declared facts as of ' + row.asOf + ' · Moderated ' + row.moderatedOn), start, citation, work)
-        mountEnquiry(work, answer, row, protocol); title.focus()
+      for (const [key, control] of [['category', category], ['region', region]]) {
+        const previous = control.value, options = [...new Set(answer.rows.map(row => row[key]))].sort()
+        control.replaceChildren(new Option(control.options[0].text, ''), ...options.map(value => new Option(value, value)))
+        control.value = options.includes(previous) ? previous : ''
       }
-      function update() {
-        if (!fresh()) return
-        let limit = null
-        try { if (ceiling.validity.badInput || !ceiling.validity.valid) throw Error(); if (ceiling.value) limit = parseMoney(ceiling.value, 'SGD') }
-        catch { count.textContent = 'Enter a valid SGD ceiling with up to two decimal places.'; clearSelection(); table?.destroy(); table = undefined; return }
-        currentRows = visibleTransfers(answer.rows, { category: category.value, region: region.value, ceiling: limit })
-        if (selected && !currentRows.includes(selected)) clearSelection()
-        count.textContent = currentRows.length + (currentRows.length === 1 ? ' listing' : ' listings')
-        const compact = root.clientWidth < 650
-        const names = compact ? ['Business and terms'] : ['Business', 'Category', 'Area', 'Asking price', 'Facts as of']
-        const view = { ariaLabel: 'Businesses for sale', wrapText: true, columns: names.map((name, i) => ({ id: 'field-' + i, name })),
-          rows: currentRows.map(row => { const cells = [row.title, row.category, row.region, showFact('askingPriceMinor', row.askingPriceMinor, row.currency), row.asOf]
-            return { id: row.ref, cells: compact ? [[row.title, row.category + ' · ' + row.region, 'Asking: ' + cells[3], 'Facts as of ' + row.asOf].join('\n')] : cells } }), selectedRowId: selected?.ref, onActivateRow: openRow }
-        if (table) table.update(view); else table = adapter.mountDataView(body, view)
-      }
-      function clearSelection() {
-        selected = null; detail.replaceChildren(); detail.before(citation); citation.open = false
-      }
-      filters.oninput = update; filters.onchange = update
-      resize = new ResizeObserver(() => { if (visit === generation && !signal.aborted && verified) update() })
-      resize.observe(root)
-      update()
-    } catch { if (!signal.aborted && visit === generation) reset('Catalogue unavailable. Reopen this view to retry.') }
+      showListings()
+    } catch {
+      if (!signal.aborted && visit === generation) clearSnapshot('Catalogue unavailable. Reopen this view to retry.')
+    }
   }
   window.addEventListener('online', load, { signal })
   await load()
