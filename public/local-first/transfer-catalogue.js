@@ -14,6 +14,7 @@ function action(text, handler) {
 }
 function field(parent, label, control) {
   const wrapper = el('label', label)
+  wrapper.style.minWidth = '0'; control.style.maxWidth = '100%'
   wrapper.append(control); parent.append(wrapper)
   return control
 }
@@ -169,6 +170,7 @@ export async function mountTransfers(root, signal, listMode) {
   root.replaceChildren(heading, navigation, section); heading.focus({ preventScroll: true })
   if (listMode) { await mountSeller(section, signal); return }
   const info = status(), count = status(), filters = el('form', undefined, 'table-tools'), grid = el('div'), detail = el('section')
+  filters.style.display = 'grid'; filters.style.gridTemplateColumns = 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))'
   const citation = el('details'), hashes = el('p', '', 'footnote')
   hashes.style.overflowWrap = 'anywhere'
   citation.append(el('summary', 'Catalogue source'), hashes)

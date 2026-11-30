@@ -41,15 +41,15 @@
           <nav class="service-nav" aria-label="Housing workspace"><p class="sidebar-label">Housing</p><a href="#housing" data-view="housing" aria-label="Multi-dimensional Table"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#icon-offers"/></svg> Multi-dimensional Table</a></nav>
         </template>
         <section id="shop" data-role-panel="shop" aria-labelledby="shop-heading" data-selection-target="storefront" data-selection-label="Storefront preview">
-          <section data-commerce-dashboard data-view-panel="shop" class="workspace-content" aria-labelledby="shop-heading">
-            <header class="agentic-dashboard-header" data-selection-target="storefront-heading">
+          <section data-commerce-dashboard class="workspace-content" aria-labelledby="shop-heading">
+            <header data-view-panel="shop" class="agentic-dashboard-header" data-selection-target="storefront-heading">
               <div>
                 <h1 data-dashboard-primitive="heading" id="shop-heading" tabindex="-1">Storefront preview</h1>
                 <a class="button secondary" href="#transfers">Browse businesses for sale</a>
                 <p id="shop-count" class="agentic-dashboard-observation" role="status" aria-live="polite"><strong id="shop-count-value">3</strong> <span id="shop-count-label">demo offers</span></p>
               </div>
             </header>
-            <section id="collection" class="agentic-dashboard-region" aria-labelledby="collection-heading">
+            <section id="collection" data-view-panel="shop" class="agentic-dashboard-region" aria-labelledby="collection-heading">
               <h2 id="collection-heading">Your offers</h2>
               <div id="shop-demo-filters" class="agentic-toggle-group" role="group" aria-label="Filter example offers by type">
                 <button type="button" value="all" aria-pressed="true">All</button>
@@ -79,11 +79,11 @@
                     <section id="shop-empty" class="empty-state" aria-labelledby="shop-empty-heading" hidden><span class="empty-mark" aria-hidden="true"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M28 16v24M16 28h24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><h3 id="shop-empty-heading">No offers match your search.</h3><p>Try another search or choose a different store.</p><button id="shop-reset-filters" class="secondary empty-reset" type="button" hidden>Clear search and filters</button></section>
                   <nav class="pagination" id="shop-pagination" aria-label="Offer pages" hidden><button id="shop-previous" type="button" class="secondary">Previous</button><span id="shop-page"></span><button id="shop-next" type="button" class="secondary">Next</button></nav>
                 </section>
-                    <section id="shop-sandbox" class="agentic-dashboard-card" aria-labelledby="live-offer-heading">
+                    <section id="shop-sandbox" data-view-panel="shop" class="agentic-dashboard-card" aria-labelledby="live-offer-heading">
                       <figure class="live-offer-art" aria-hidden="true"><svg viewBox="0 0 128 160"><use href="#sample-offer-cover"></use></svg></figure><header><h2 id="live-offer-heading" tabindex="-1">A sample offer</h2><h3>__OFFER_TITLE__</h3><p>Guides and worksheets for a first offer.</p><p id="shop-offer-note" class="footnote">Markdown · Download after checkout</p></header><aside aria-label="Sandbox offer details"><span id="shop-checkout-badge" class="agentic-dashboard-observation">Sandbox · No real money</span><p id="shop-checkout-price" class="preview-price">__OFFER_PRICE__</p><div class="agentic-dashboard-actions"><button id="shop-offer-details" class="live-offer-details" type="button" aria-haspopup="dialog" aria-controls="offer-detail">Details ↗</button><a id="shop-checkout-action" class="button" href="#checkout" aria-label="Try sandbox checkout">Checkout ↗</a></div><p id="shop-checkout-note" class="footnote">Seven-day session · Stored on this device</p></aside>
                     </section>
-                  </section>
-          <section id="transfer-catalogue" data-view-panel="transfers" class="workspace-content" hidden></section>
+            <section id="transfer-catalogue" data-view-panel="transfers" hidden></section>
+          </section>
         </section>
         <section id="checkout" data-role-panel="checkout" hidden aria-labelledby="checkout-heading">
           <section class="workspace-content">

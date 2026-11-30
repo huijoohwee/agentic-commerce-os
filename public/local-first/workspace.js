@@ -182,7 +182,7 @@ async function refresh() {
 }
 function renderCurrent() {
   renderDraftStatus();
-  if (!$('#shop').hidden) renderShop(); if (!$('#vendor').hidden) renderTable('vendor');
+  if (!$('#shop').hidden && $('#transfer-catalogue').hidden) renderShop(); if (!$('#vendor').hidden) renderTable('vendor');
   if (!$('#admin').hidden) { renderTable('admin'); renderProjects(); }
   renderEnvironment();
 }
