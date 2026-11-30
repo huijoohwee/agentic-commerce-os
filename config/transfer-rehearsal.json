@@ -1,0 +1,158 @@
+{
+  "descriptor": {
+    "schema": "reference.source/v1",
+    "identity": {
+      "id": "business-transfer-listings",
+      "jurisdiction": "SG",
+      "revision": "rehearsal-1",
+      "domain": "business-transfers"
+    },
+    "publisher": {
+      "name": "Commerce synthetic catalogue",
+      "role": "fixture publisher"
+    },
+    "licence": {
+      "id": "CC0-1.0",
+      "attribution": "Invented rehearsal records",
+      "reviewerRole": "fixture reviewer",
+      "reviewedOn": "2026-11-30"
+    },
+    "access": {
+      "requiresKey": false,
+      "requiresAccount": false,
+      "requiresFee": false
+    },
+    "key": "ref",
+    "fields": [
+      {
+        "name": "ref",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "title",
+        "type": "text",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "category",
+        "type": "text",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "region",
+        "type": "text",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "currency",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "askingPriceMinor",
+        "type": "integer",
+        "unit": "currency minor units",
+        "personal": false,
+        "optional": true
+      },
+      {
+        "name": "monthlyRevenueMinor",
+        "type": "integer",
+        "unit": "currency minor units",
+        "personal": false,
+        "optional": true
+      },
+      {
+        "name": "monthlyProfitMinor",
+        "type": "integer",
+        "unit": "currency minor units",
+        "personal": false,
+        "optional": true
+      },
+      {
+        "name": "monthlyRentMinor",
+        "type": "integer",
+        "unit": "currency minor units",
+        "personal": false,
+        "optional": true
+      },
+      {
+        "name": "establishedYear",
+        "type": "integer",
+        "unit": null,
+        "personal": false,
+        "optional": true
+      },
+      {
+        "name": "leaseEndsOn",
+        "type": "date",
+        "unit": null,
+        "personal": false,
+        "optional": true
+      },
+      {
+        "name": "areaSqFt",
+        "type": "decimal",
+        "unit": "sq ft",
+        "personal": false,
+        "optional": true
+      },
+      {
+        "name": "employees",
+        "type": "integer",
+        "unit": null,
+        "personal": false,
+        "optional": true
+      },
+      {
+        "name": "asOf",
+        "type": "date",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "moderatedOn",
+        "type": "date",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "basis",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      }
+    ],
+    "limits": {
+      "maxAgeMs": {
+        "value": 604800000,
+        "source": "transfer-rehearsal/v1"
+      },
+      "maxRows": {
+        "value": 100,
+        "source": "transfer-rehearsal/v1"
+      },
+      "maxBytes": {
+        "value": 65536,
+        "source": "transfer-rehearsal/v1"
+      },
+      "maxConditions": {
+        "value": 4,
+        "source": "transfer-rehearsal/v1"
+      }
+    },
+    "snapshot": {
+      "digest": "b46204f731b7aecdb8205993b3ed3312048acc8eec02053fffafade3755eee2c",
+      "byteLength": 1210,
+      "asOf": "2026-11-30",
+      "retrievedAt": "2026-11-30T00:00:00.000Z"
+    }
+  },
+  "snapshotText": "{\"schema\":\"reference.snapshot/v1\",\"sourceId\":\"SG/business-transfer-listings\",\"revision\":\"rehearsal-1\",\"asOf\":\"2026-11-30\",\"rows\":[{\"ref\":\"EX-101\",\"title\":\"Prototype workshop\",\"category\":\"Prototyping\",\"region\":\"North\",\"currency\":\"SGD\",\"askingPriceMinor\":4612500,\"monthlyRevenueMinor\":null,\"monthlyProfitMinor\":-5700,\"monthlyRentMinor\":138000,\"establishedYear\":2018,\"leaseEndsOn\":null,\"areaSqFt\":\"420.5\",\"employees\":0,\"asOf\":\"2026-11-25\",\"moderatedOn\":\"2026-11-29\",\"basis\":\"self_reported\"},{\"ref\":\"EX-102\",\"title\":\"Learning materials studio\",\"category\":\"Education\",\"region\":\"West\",\"currency\":\"SGD\",\"askingPriceMinor\":null,\"monthlyRevenueMinor\":820000,\"monthlyProfitMinor\":-5700,\"monthlyRentMinor\":null,\"establishedYear\":2018,\"leaseEndsOn\":null,\"areaSqFt\":null,\"employees\":0,\"asOf\":\"2026-11-25\",\"moderatedOn\":\"2026-11-29\",\"basis\":\"self_reported\"},{\"ref\":\"EX-103\",\"title\":\"Instrument repair bench\",\"category\":\"Repair\",\"region\":\"East\",\"currency\":\"SGD\",\"askingPriceMinor\":2760000,\"monthlyRevenueMinor\":null,\"monthlyProfitMinor\":null,\"monthlyRentMinor\":138000,\"establishedYear\":2018,\"leaseEndsOn\":\"2028-06-30\",\"areaSqFt\":\"420.5\",\"employees\":2,\"asOf\":\"2026-11-25\",\"moderatedOn\":\"2026-11-29\",\"basis\":\"self_reported\"}]}\n"
+}

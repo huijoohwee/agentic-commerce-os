@@ -32,6 +32,11 @@
       "openingConditions": ["exact-candidate human authorization within 24 hours", "rollback disposition"]
     },
     {
+      "id": "catalogue-publication",
+      "state": "closed",
+      "openingConditions": ["accepted obligations review and intake policy", "consented submissions and versioned publish decisions", "approved freshness and reconfirmation windows", "verified public-only snapshot, quota and rollback digest", "exact-candidate operator instruction"]
+    },
+    {
       "id": "agent-registration-to-routable",
       "state": "closed",
       "openingConditions": ["admission receipt bound to the exact registry entry"]

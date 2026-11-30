@@ -96,7 +96,7 @@ function boundedResponse(value) {
 }
 function validMoney(value) {
   const valid = amount => typeof amount === 'number' && Number.isFinite(amount) && amount >= 0 && amount <= MAX_MONEY
-    && Math.abs(amount * 10000 - Math.round(amount * 10000)) < 1e-7
+    && (amount === Number(amount.toFixed(4)) || Math.abs(amount * 10000 - Math.round(amount * 10000)) < 1e-7)
   if (valid(value)) return true
   return isRecord(value) && Object.keys(value).sort().join(',') === 'high,low'
     && valid(value.low) && valid(value.high) && value.low <= value.high
