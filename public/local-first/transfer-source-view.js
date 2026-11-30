@@ -2,8 +2,8 @@ import { createElement as el } from './commerce-toolbar.js'
 import { compareFacts, describeFacts, formatCatalogueValue } from './transfer-facts.js'
 
 export const catalogueVisibilityKey = 'commerce.transfer.source.hidden/'
-const keyColumn = { id: 'key', name: 'Key' }
 const fieldColumn = { id: 'field', name: 'Field' }
+const keyColumn = { id: 'key', name: 'Key' }
 const typeColumn = { id: 'type', name: 'Type' }
 const groupColumn = { id: 'group', name: 'Group', kind: 'select' }
 const visibility = { id: 'visibility', name: 'Shopper visibility' }
@@ -32,7 +32,7 @@ function comparisonRow(field, businesses, manage, shown) {
     if (!manage) return formatCatalogueValue(field, value, listing.currency)
     return value == null ? 'Not provided' : String(value)
   })
-  const cells = [manage ? label === name ? name : label + ' · ' + name : label, ...values]
+  const cells = manage ? [label, name, ...values] : [label, ...values]
   if (manage) cells.push(unit ? type + ' · ' + unit : type)
   cells.push(group)
   if (manage) cells.push(shown ? 'Shown' : 'Hidden')
@@ -51,7 +51,7 @@ export function mountCatalogueGrid(host, base, signal) {
   board.setAttribute('role', 'group'); board.setAttribute('aria-label', 'Catalogue table scroll area')
   shadow.append(css, controls, board, feedback)
 
-  let layout = 'table', orientation = 'rows', current, grid, toolbar
+  let layout = 'multiDimensional', orientation = 'columns', current, grid, toolbar
   function changeField(key) {
     if (!current.manage) return
     const field = current.dictionary.find(item => item.name === key)
@@ -68,7 +68,7 @@ export function mountCatalogueGrid(host, base, signal) {
     const { dictionary, businesses, manage } = current
     const shown = new Set(dictionary.filter(field => isShown(field.name)).map(field => field.name))
     const fields = manage ? dictionary : dictionary.filter(field => shown.has(field.name))
-    const columns = [manage ? keyColumn : fieldColumn,
+    const columns = [fieldColumn, ...(manage ? [keyColumn] : []),
       ...businesses.map(({ listing, name }) => ({ id: 'business-' + listing.ref, name }))]
     if (manage) columns.push(typeColumn)
     columns.push(groupColumn)
@@ -78,7 +78,13 @@ export function mountCatalogueGrid(host, base, signal) {
       ariaLabel: 'Business catalogue', wrapText: true, layout,
       ...(manage ? { onActivateRow: changeField } : {}),
       ...(layout === 'kanban' ? { groupByColumnId: 'group' } : {}),
-      ...(layout === 'multiDimensional' ? { orientation, onOrientationChange(value) { orientation = value; render() } } : {}),
+      ...(layout === 'multiDimensional' ? { orientation, onOrientationChange(value) {
+        orientation = value
+        if (manage) feedback.textContent = value === 'columns'
+          ? 'Fields are columns. Use Pivot to switch to rows as records, then activate a field row to change its Shopper visibility.'
+          : ''
+        render()
+      } } : {}),
     }
     const toolbarState = { label: 'Catalogue layouts', layout, actions: [],
       status: manage ? shown.size + ' of ' + fields.length + ' fields shown' : fields.length + ' fields',
@@ -96,7 +102,10 @@ export function mountCatalogueGrid(host, base, signal) {
       dictionary.sort((a, b) => order(a.name) - order(b.name))
       const businesses = listings.map((listing, index) => ({ listing, name: names[index], derived: compareFacts(listing) }))
       current = { dictionary, businesses, manage }
-      feedback.textContent = ''; render()
+      feedback.textContent = manage
+        ? 'Fields are columns. Use Pivot to switch to rows as records, then activate a field row to change its Shopper visibility.'
+        : ''
+      render()
     },
   }
 }
