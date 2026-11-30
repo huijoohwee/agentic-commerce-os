@@ -1,4 +1,5 @@
 import type { AgentRegistry } from './agent-registry.js'
+import type { RecordOnlyObserver } from '../domain/playbook-record.ts'
 import type { ThemeDeployment, ActivatedTheme } from './theme-deployment-store.js'
 import type { ClaimMutationPermit } from '../domain/authoring-claim-policy.js'
 import type { FencedMutationRefusal } from './authoring-mutation-fence.js'
@@ -93,6 +94,21 @@ export async function prepareThemeDeployment(
 }
 
 export async function activatePreparedTheme(
+  env: CoreEnv,
+  prepared: Extract<PreparedThemeDeployment, { ok: true }>,
+  permit: ClaimMutationPermit,
+  observer?: RecordOnlyObserver,
+): Promise<DeploymentResult> {
+  const activate = () => applyPreparedTheme(env, prepared, permit)
+  if (!observer) return activate()
+  const { observeNative } = await import('../domain/playbook-record.ts')
+  return observeNative(observer, 'commerce.theme.deploy', 'apply', {
+    merchantId: prepared.record.merchantId, manifestDigest: prepared.record.manifestDigest,
+    ...(prepared.expectedPreviousManifestDigest === undefined ? {} : {expectedPreviousManifestDigest: prepared.expectedPreviousManifestDigest}),
+  }, activate)
+}
+
+async function applyPreparedTheme(
   env: CoreEnv,
   prepared: Extract<PreparedThemeDeployment, { ok: true }>,
   permit: ClaimMutationPermit,

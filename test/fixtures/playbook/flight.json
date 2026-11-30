@@ -1,0 +1,24 @@
+{
+  "schema": "commerce.playbook/v1",
+  "identity": {"id": "flight-fixture", "revision": "1", "asOf": "2026-11-30", "authorRole": "fixture-author"},
+  "sides": {"buyer": {"enabled": true, "capabilities": {"offers": true}}, "seller": {"enabled": true, "capabilities": {"theme": true}}},
+  "plays": [
+    {"id": "select", "side": "buyer", "operations": ["commerce.catalog.search", "commerce.offer.select", "commerce.checkout.initiate"]},
+    {"id": "stage", "side": "seller", "operations": ["commerce.merchant.catalog", "commerce.merchant.theme.stage"]}
+  ],
+  "rules": [
+    {"id": "provenance", "kind": "provenance", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"fields": {"value": ["offer"], "source": "flight-fixture"}, "reads": {"value": ["catalog"], "source": "flight-fixture"}}},
+    {"id": "prior-read", "kind": "prior-read", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"read": {"value": "catalog", "source": "flight-fixture"}, "maxAgeMs": {"value": 100, "source": "flight-fixture"}}},
+    {"id": "bound", "kind": "bound", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"field": {"value": "seats", "source": "flight-fixture"}, "minimum": {"value": 1, "source": "flight-fixture"}, "maximum": {"value": 3, "source": "flight-fixture"}}},
+    {"id": "protected-field", "kind": "protected-field", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"fields": {"value": ["owner"], "source": "flight-fixture"}}},
+    {"id": "source-join", "kind": "source-join", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"record": {"value": "fare", "source": "flight-fixture"}}},
+    {"id": "single-flight", "kind": "single-flight", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"scope": {"value": "target", "source": "flight-fixture"}}},
+    {"id": "base-match", "kind": "base-match", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {}},
+    {"id": "approval", "kind": "approval", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"role": {"value": "reviewer", "source": "flight-fixture"}, "expiryMs": {"value": 100, "source": "flight-fixture"}}}
+  ],
+  "approvals": [
+    {"operation": "commerce.theme.deploy", "role": {"value": "reviewer", "source": "flight-fixture"}, "expiryMs": {"value": 100, "source": "flight-fixture"}}
+  ],
+  "halts": ["suspended"],
+  "retention": null
+}
