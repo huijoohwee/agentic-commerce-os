@@ -36,7 +36,7 @@ source_docs:
   - "agentic-commerce-os@86de1437ed5e074242e985b8bff3de662926a25e:src/core/theme-deployment-store.ts"
   - "agentic-commerce-os@86de1437ed5e074242e985b8bff3de662926a25e:public/local-first/sme-business-pack-core.js"
   - "agentic-gateway@e20105ee7fb501526298409f43a0cff020872c2b:resolver.mjs"
-  - "agentic-os@476d02d21e8d17c425e3e0b301f99457929a6450:catalog/fleet-ownership.json"
+  - "agentic-os@99f7fe39b17915f56e9a191a8edec514a2c8fd5c:catalog/fleet-ownership.json"
   - "COMMERCE-CONTROL-PLANE-001@0.4.3"
   - "AGENTIC-TRADING-PLAYBOOK-001@0.1.0"
   - "MSME-REFERENCE-DATA-001@0.1.0"
@@ -495,7 +495,7 @@ Revisions are each repository's protected `main` on 2026-11-30.
 | Role | Repository | Revision | What the playbook consumes | What it must not do |
 |---|---|---|---|---|
 | Commerce product | `agentic-commerce-os` | `86de143` | Existing operations, guards, receipts and capability map | Duplicate a native guard |
-| Lifecycle, invocation dictionaries and skills-catalog owner | `agentic-os` | `476d02d`; Commerce now pins `ca562fc` for the verified hook migration | Lanes and checks; `/`, `#`, `@` dictionaries; portable skill packaging for CPB-C7 | Add a registry or a route; ship instruction text inside the product |
+| Lifecycle, invocation dictionaries and skills-catalog owner | `agentic-os` | `99f7fe3`; Commerce pins the same revision for `docs/adlc-runtime-rules.md` (renamed from `docs/adlc-guidelines.md`; schema unchanged) | Lanes and checks; `/`, `#`, `@` dictionaries; portable skill packaging for CPB-C7 | Add a registry or a route; ship instruction text inside the product |
 | Resolver and provider-profile owner | `agentic-gateway` | `e20105e`; Commerce consumes resolver pin `cdb0009`; Gateway adopted the lifecycle fix in #54 | `{manifest, bindings}`, host facts and `discover()` for CPB-C8 | Be called by the evaluator; have endpoints embedded in a pack |
 | Shared UI owner | `agentic-design-system` | the product pins `d3e2b02` | Nothing in the minimum scope; later views read records | Receive playbook-specific components |
 | Planning-guideline owner | `huijoohwee.github.io` | `1325c96` | Guidelines 3.5.1 and templates | — |
