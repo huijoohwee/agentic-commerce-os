@@ -452,7 +452,13 @@ Use a prepared checkout with Node 22.22 or later and allow up to 30 minutes. The
 2. Ask for the maximum number of hours that would pass without extra review. Let the seller choose the value and rerun the same request with `--maximum-hours` set to their answer. Ask what the result means and what they would do next. A request above the maximum gives `FAIL` as a recorded observation.
 3. After they set the limit, ask whether they would pay $1 for setup and one month of maintenance of this rule. Record yes, no, or unsure and their reason. End the interview without a charge.
 
-Keep an anonymized session note with the booking scenario, unset fields filled out of fields shown (this pilot shows one), steps and elapsed time from seeing the unset rule to the first record with their value, decision digest, seller explanation, friction, repeat-use intent, and their $1 answer. Compare with H-1 and the three-step, ten-minute target. If the target is missed, simplify the pack or instructions and run another session. If repeat use is requested, resolve CPB-Q2 before activation. If blocking is requested, resolve CPB-Q3 and CPB-Q6 and rehearse CPB-V6 on one staged theme change.
+**Seller session note** · Pending. Fill in locally after the session and omit customer details.
+
+| Booking scenario | Requested hours | Seller maximum | Unset fields filled / shown | Steps and time to configured record | Local decision digest | Seller explanation and friction | Repeat use or blocking | $1 answer and reason |
+|---|---|---|---|---|---|---|---|---|
+| — | — | — | — / 1 | — | — | — | — | — |
+
+Measure from the first view of the unset rule to the first record using the seller's value. Compare with H-1 and the three-step, ten-minute target. If the target is missed, simplify the pack or instructions and run another session. If repeat use is requested, resolve CPB-Q2 before activation. If blocking is requested, resolve CPB-Q3 and CPB-Q6 and rehearse CPB-V6 on one staged theme change.
 
 **Internal rehearsal.** The two-hour request gave `REVIEW` with the maximum unset, `PASS` at a three-hour maximum, and `FAIL` at a one-hour maximum. The Commerce product owner can review H-1 and H-4 when a seller completes the session. The rehearsal is engineering evidence.
 
