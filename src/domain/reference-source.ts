@@ -1,6 +1,6 @@
 export type Bound = Readonly<{ value: number; source: string }> | null
 type FieldType = 'text' | 'code' | 'integer' | 'decimal' | 'date'
-export type Field = Readonly<{ name: string; type: FieldType; unit: string | null; personal: false; optional?: true }>
+export type Field = Readonly<{ name: string; type: FieldType; unit: string | null; personal: false; optional?: true; omittable?: true }>
 export type Source = Readonly<{
   schema: 'reference.source/v1'
   identity: { id: string; revision: string; jurisdiction: string; domain: string }
@@ -39,7 +39,8 @@ function fail(section: string): never { throw new TypeError('reference_source_in
 const fieldTypes = ['text', 'code', 'integer', 'decimal', 'date']
 function field(value: unknown): value is Field {
   const keys = ['name', 'type', 'unit', 'personal']
-  return (exact(value, keys) || exact(value, [...keys, 'optional']) && value.optional === true) && id(value.name)
+  return (exact(value, keys) || exact(value, [...keys, 'optional']) && value.optional === true
+    || exact(value, [...keys, 'optional', 'omittable']) && value.optional === true && value.omittable === true) && id(value.name)
     && typeof value.type === 'string' && fieldTypes.includes(value.type)
     && (value.unit === null || text(value.unit)) && value.personal === false
 }
