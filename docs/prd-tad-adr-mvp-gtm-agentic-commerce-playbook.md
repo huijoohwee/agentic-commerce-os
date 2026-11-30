@@ -23,7 +23,7 @@ worktree_id: "device-0232231d4a19--commerce-rule-playbook"
 agent_id: "codex"
 guideline_revision: "3.5.1"
 source_docs:
-  - "huijoohwee.github.io@1325c9635b841be8f63d628ad9fffc1d731cf6cb:guidelines/prd-tad-adr-mvp-gtm-guidelines.md"
+  - "guideline/prd-tad-adr-mvp-gtm"
   - "huijoohwee.github.io@1325c9635b841be8f63d628ad9fffc1d731cf6cb:guidelines/prd-tad-adr-mvp-gtm-templates.md"
   - "huijoohwee.github.io@1325c9635b841be8f63d628ad9fffc1d731cf6cb:guidelines/prd-tad-adr-mvp-gtm-verification.md"
   - "huijoohwee.github.io@1325c9635b841be8f63d628ad9fffc1d731cf6cb:guidelines/prd-tad-adr-mvp-gtm-diagram-guidelines.companion.md"
