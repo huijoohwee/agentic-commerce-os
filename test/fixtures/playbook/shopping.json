@@ -1,0 +1,24 @@
+{
+  "schema": "commerce.playbook/v1",
+  "identity": {"id": "shopping-fixture", "revision": "1", "asOf": "2026-11-30", "authorRole": "fixture-author"},
+  "sides": {"buyer": {"enabled": true, "capabilities": {"offers": true}}, "seller": {"enabled": true, "capabilities": {"theme": true}}},
+  "plays": [
+    {"id": "select", "side": "buyer", "operations": ["commerce.catalog.search", "commerce.offer.select", "commerce.checkout.initiate"]},
+    {"id": "stage", "side": "seller", "operations": ["commerce.merchant.catalog", "commerce.merchant.theme.stage"]}
+  ],
+  "rules": [
+    {"id": "provenance", "kind": "provenance", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"fields": {"value": ["offer"], "source": "shopping-fixture"}, "reads": {"value": ["catalog"], "source": "shopping-fixture"}}},
+    {"id": "prior-read", "kind": "prior-read", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"read": {"value": "catalog", "source": "shopping-fixture"}, "maxAgeMs": {"value": 100, "source": "shopping-fixture"}}},
+    {"id": "bound", "kind": "bound", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"field": {"value": "units", "source": "shopping-fixture"}, "minimum": {"value": 1, "source": "shopping-fixture"}, "maximum": {"value": 4, "source": "shopping-fixture"}}},
+    {"id": "protected-field", "kind": "protected-field", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"fields": {"value": ["owner"], "source": "shopping-fixture"}}},
+    {"id": "source-join", "kind": "source-join", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"record": {"value": "catalog", "source": "shopping-fixture"}}},
+    {"id": "single-flight", "kind": "single-flight", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"scope": {"value": "target", "source": "shopping-fixture"}}},
+    {"id": "base-match", "kind": "base-match", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {}},
+    {"id": "approval", "kind": "approval", "operations": ["commerce.offer.select", "commerce.theme.deploy"], "phase": "both", "parameters": {"role": {"value": "reviewer", "source": "shopping-fixture"}, "expiryMs": {"value": 100, "source": "shopping-fixture"}}}
+  ],
+  "approvals": [
+    {"operation": "commerce.theme.deploy", "role": {"value": "reviewer", "source": "shopping-fixture"}, "expiryMs": {"value": 100, "source": "shopping-fixture"}}
+  ],
+  "halts": ["suspended"],
+  "retention": null
+}

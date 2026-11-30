@@ -1,4 +1,5 @@
 import { isRecord } from '../../shared/http'
+import type { RecordOnlyObserver } from '../../domain/playbook-record.ts'
 import { recordChange, recordCompletedSync, settlementBlockedOffline, type LocalStore } from './local-store'
 
 const MAXIMUM_QUERY_LENGTH = 280
@@ -61,6 +62,7 @@ export type StorefrontActions = Readonly<{
 }>
 
 export type StorefrontDeps = Readonly<{
+  playbookObserver?: RecordOnlyObserver
   fetcher?: typeof fetch
   catalogPath?: string
   sessionPath?: string
@@ -88,7 +90,7 @@ export function createStorefrontActions(deps: StorefrontDeps = {}): StorefrontAc
   let selected: CatalogOffer | null = null
   let selectedListingId: string | null = null
 
-  return Object.freeze({
+  const actions: StorefrontActions = Object.freeze({
     async searchCatalog({ query, limit }) {
       const normalizedQuery = boundedQuery(query)
       if (!Number.isInteger(limit) || limit < 1 || limit > MAXIMUM_SEARCH_LIMIT) {
@@ -186,6 +188,17 @@ export function createStorefrontActions(deps: StorefrontDeps = {}): StorefrontAc
       // Confirmation material stays outside this action surface. A human-authorized operator flow owns settlement.
       return Object.freeze({ ok: true, checkoutId, state: 'awaiting-human-confirmation' })
     },
+  })
+  const observer = deps.playbookObserver
+  if (!observer) return actions
+  async function observe<T>(operation: string, input: unknown, action: () => Promise<T>) {
+    const { observeNative } = await import('../../domain/playbook-record.ts')
+    return observeNative(observer!, operation, 'stage', input, action)
+  }
+  return Object.freeze<StorefrontActions>({
+    searchCatalog: input => observe('commerce.catalog.search', input, () => actions.searchCatalog(input)),
+    selectOffer: input => observe('commerce.offer.select', input, () => actions.selectOffer(input)),
+    initiateCheckout: input => observe('commerce.checkout.initiate', input, () => actions.initiateCheckout(input)),
   })
 }
 

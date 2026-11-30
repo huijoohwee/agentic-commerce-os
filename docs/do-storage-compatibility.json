@@ -136,7 +136,7 @@
     {
       "sourceFile": "src/core/theme-deployment.ts",
       "purpose": "Theme activation record construction persisted by ThemeDeployment.",
-      "sourceSha256": "28134eab7cd532f7928c508fb4510656df7a5581b4b8ac19be2c327e566f7223"
+      "sourceSha256": "d8056ceffd5e5d396d8240e0bd2036188dd0180a0c79fc88149e17e87c80c61f"
     },
     {
       "sourceFile": "src/domain/exclusive-category-router.ts",
@@ -370,5 +370,5 @@
       ]
     }
   ],
-  "revision": "fc0f09f3c01e06ba0141aab9e2b4aeadda71c32d8594e87248d048a93208cbe3"
+  "revision": "1a25f1b347f7731577e0ac4bf00eda5ebbc794ca1705ac9f8768cf88d451fddc"
 }

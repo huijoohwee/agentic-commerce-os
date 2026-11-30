@@ -1,6 +1,7 @@
 [
   {
     "capabilityAction": "runtime.status.read",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -9,6 +10,7 @@
   },
   {
     "capabilityAction": "invocation.resolve",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -17,6 +19,7 @@
   },
   {
     "capabilityAction": "registry.read",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -25,6 +28,7 @@
   },
   {
     "capabilityAction": "revenue.period.read",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -33,6 +37,7 @@
   },
   {
     "capabilityAction": "revenue.demand-evidence.read",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -41,6 +46,7 @@
   },
   {
     "capabilityAction": "catalog.public.read",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -49,6 +55,7 @@
   },
   {
     "capabilityAction": "catalog.merchant.read",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -57,6 +64,7 @@
   },
   {
     "capabilityAction": "intent.route",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -65,6 +73,7 @@
   },
   {
     "capabilityAction": "sync.merge",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -73,6 +82,7 @@
   },
   {
     "capabilityAction": "checkout.prepare",
+    "operationClass": "hand-off",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -81,6 +91,7 @@
   },
   {
     "capabilityAction": "checkout.confirm",
+    "operationClass": "hand-off",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -89,6 +100,7 @@
   },
   {
     "capabilityAction": "vendor.read",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -97,6 +109,7 @@
   },
   {
     "capabilityAction": "settlement.read",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -105,6 +118,7 @@
   },
   {
     "capabilityAction": "agent.register",
+    "operationClass": "apply",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -113,6 +127,7 @@
   },
   {
     "capabilityAction": "agent.deregister",
+    "operationClass": "apply",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -121,6 +136,7 @@
   },
   {
     "capabilityAction": "registry.events.read",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -129,6 +145,7 @@
   },
   {
     "capabilityAction": "vendor.transition",
+    "operationClass": "apply",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -137,6 +154,7 @@
   },
   {
     "capabilityAction": "theme.deploy",
+    "operationClass": "apply",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -145,6 +163,7 @@
   },
   {
     "capabilityAction": "authoring.claim.acquire",
+    "operationClass": "apply",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -153,6 +172,7 @@
   },
   {
     "capabilityAction": "authoring.claim.release",
+    "operationClass": "apply",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -161,6 +181,7 @@
   },
   {
     "capabilityAction": "authoring.claim.admit",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],
@@ -169,6 +190,7 @@
   },
   {
     "capabilityAction": "release.boundary.read",
+    "operationClass": "read",
     "commandToken": "/tool.route",
     "semanticTokens": ["#mcp"],
     "bindingTokens": ["@mcp-gateway"],

@@ -1,7 +1,28 @@
-import type { InvocationCatalogSnapshot } from './catalog'
+import type { InvocationCatalogSnapshot } from './catalog.ts'
+
+export const OPERATION_CLASSES = ['read', 'prepare', 'stage', 'hand-off', 'apply'] as const
+export type OperationClass = typeof OPERATION_CLASSES[number]
+export const browserOperationClasses = Object.freeze({
+  'commerce.catalog.search': 'read',
+  'commerce.offer.select': 'prepare',
+  'commerce.checkout.initiate': 'hand-off',
+  'commerce.merchant.catalog': 'read',
+  'commerce.merchant.theme.stage': 'stage',
+  'commerce.merchant.proposals.read': 'read',
+} as const satisfies Record<string, OperationClass>)
+
+export function playbookOperations(map: readonly CapabilityTokens[]): ReadonlyMap<string, OperationClass> {
+  const operations = new Map<string, OperationClass>(Object.entries(browserOperationClasses))
+  for (const entry of map) {
+    if (!entry.operationClass || operations.has(entry.mcpTool)) throw new Error('operation_class_invalid')
+    operations.set(entry.mcpTool, entry.operationClass)
+  }
+  return operations
+}
 
 export type CapabilityTokens = Readonly<{
   capabilityAction: string
+  operationClass?: OperationClass
   commandToken: string
   semanticTokens: readonly string[]
   bindingTokens: readonly string[]
@@ -84,9 +105,10 @@ function readEntry(value: unknown): CapabilityTokens | null {
   const entry = value as Record<string, unknown>
   const keys = Object.keys(entry)
   if (keys.some((key) => ![
-    'capabilityAction', 'commandToken', 'semanticTokens', 'bindingTokens', 'mcpTool', 'httpRoute',
+    'capabilityAction', 'operationClass', 'commandToken', 'semanticTokens', 'bindingTokens', 'mcpTool', 'httpRoute',
   ].includes(key))) return null
   if (typeof entry.capabilityAction !== 'string' || !ACTION_PATTERN.test(entry.capabilityAction)
+    || (entry.operationClass !== undefined && !OPERATION_CLASSES.includes(entry.operationClass as OperationClass))
     || typeof entry.commandToken !== 'string' || !validToken(entry.commandToken, '/')
     || !validTokenArray(entry.semanticTokens, '#')
     || !validTokenArray(entry.bindingTokens, '@')
@@ -95,6 +117,7 @@ function readEntry(value: unknown): CapabilityTokens | null {
       && (typeof entry.httpRoute !== 'string' || !entry.httpRoute.startsWith('/')))) return null
   return Object.freeze({
     capabilityAction: entry.capabilityAction,
+    ...(entry.operationClass === undefined ? {} : { operationClass: entry.operationClass }),
     commandToken: entry.commandToken,
     semanticTokens: Object.freeze(entry.semanticTokens),
     bindingTokens: Object.freeze(entry.bindingTokens),
