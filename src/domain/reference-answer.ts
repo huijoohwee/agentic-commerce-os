@@ -1,7 +1,7 @@
 import { canonicalJson, sha256Hex } from '../shared/digest.ts'
 import type { Source } from './reference-source.ts'
 
-export type Row = Record<string, number | string>
+export type Row = Record<string, number | string | null>
 export type Reason = 'matched' | 'not-in-snapshot' | 'source-unknown' | 'source-unpinned' | 'snapshot-unverified'
   | 'snapshot-expired' | 'licence-unreviewed' | 'query-invalid' | 'result-over-bound'
 export const referenceFind = 'reference.records.find'

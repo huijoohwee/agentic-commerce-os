@@ -3,7 +3,7 @@ import { installPanelSections } from './panel-section.js'; import { installHover
 import { createPackRoute, isPackRoute } from './workspace-pack.route.js';
 import { enhanceSelects } from './dropdown-menus.js';
 import { isArchived, listDrafts, groupProjects } from './drafts.js'; import { getOrCreateSingleton } from './workspace-singleton.js'; import { bindDemoOfferDetails, bindExampleFilters, offerDetailsButton } from './shopper-demo-detail.js';
-import { openCommercePanel, getCommercePanelView, isCommercePanelOpen, closeCommercePanel } from './commerce-toolbar.js';
+import { createElement as node, openCommercePanel, getCommercePanelView, isCommercePanelOpen, closeCommercePanel } from './commerce-toolbar.js';
 import { WORKSPACE_ROLES, bindWorkspaceNavigation, selectWorkspaceDestination, mountWorkspaceShell, mountWorkspaceSidebar } from './workspace-navigation.js?v=workspace-navigation-mobile-51';
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; await getOrCreateSingleton('workspace-application', async () => { mountCommerceDashboards(document); installHoverLabels(document); installPanelSections(document); mountWorkspaceShell(); const packRoute = createPackRoute(); enhanceSelects();
 const agentPanel = document.getElementById('commerce-panel-agent-tools'), packAgentPanel = document.getElementById('commerce-pack-agent-content');
@@ -19,12 +19,10 @@ const liveCheckout = ['live', 'live-reader'].includes(checkoutMode); if (liveChe
   $('#shop-checkout-action').textContent = checkoutMode === 'live-reader' ? 'Restore a purchase ↗' : 'Review education materials ↗';
   $('#shop-checkout-note').textContent = checkoutMode === 'live-reader' ? 'Restore a purchase · Save your recovery file' : 'One-time payment · Save your recovery file before payment';
 }
-const views = new Set(['shop', 'checkout', 'vendor', 'vendor-editor', 'vendor-preview', 'vendor-planning', 'admin', 'admin-reviews', 'admin-data', 'admin-runtime', 'admin-project', 'admin-tools', 'sme', 'housing']), resolveRoute = hash => { const requested = hash.split('?')[0], view = views.has(requested) ? requested : requested.startsWith('sme-') ? 'sme' : requested.startsWith('housing-') ? 'housing' : 'shop'; return { requested, view, role: view === 'sme' ? 'sme' : view.split('-')[0] }; }, setRolePanels = role => document.querySelectorAll('[data-role-panel]').forEach(panel => { panel.hidden = panel.dataset.rolePanel !== role; }), initialRole = resolveRoute(location.hash.slice(1)).role; document.body.dataset.workspaceRole = initialRole; setRolePanels(initialRole === 'sme' ? '' : initialRole);
+const views = new Set(['shop', 'transfers', 'checkout', 'vendor', 'vendor-editor', 'vendor-preview', 'vendor-planning', 'admin', 'admin-reviews', 'admin-data', 'admin-runtime', 'admin-project', 'admin-tools', 'sme', 'housing']), resolveRoute = hash => { const requested = hash.split('?')[0], view = views.has(requested) ? requested : requested.startsWith('sme-') ? 'sme' : requested.startsWith('housing-') ? 'housing' : 'shop'; return { requested, view, role: view === 'transfers' ? 'shop' : view.split('-')[0] }; }, setRolePanels = role => document.querySelectorAll('[data-role-panel]').forEach(panel => { panel.hidden = panel.dataset.rolePanel !== role; }), initialRole = resolveRoute(location.hash.slice(1)).role; document.body.dataset.workspaceRole = initialRole; setRolePanels(initialRole === 'sme' ? '' : initialRole);
 const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('commerce-local-drafts') : null;
-let drafts = [], draftsLoaded = false, launch, editor, editorPromise, generation = 0, navigation = 0, shopPage = 0, detailId = null, searchRequested = null, smeRoute = null, housingRoute = null, workspaceSwitchPending = null, draftLoading = true, draftError = '', graphView, tableGeneration = 0;
-const tablePages = { vendor: 0, admin: 0 }; const node = (tag, text, className) => {
-  const element = document.createElement(tag); if (text !== undefined) element.textContent = text; if (className) element.className = className; return element;
-};
+let routeVisit, drafts = [], draftsLoaded = false, launch, editor, editorPromise, generation = 0, shopPage = 0, detailId = null, searchRequested = null, smeRoute = null, housingRoute = null, workspaceSwitchPending = null, draftLoading = true, draftError = '', graphView, tableGeneration = 0;
+const tablePages = { vendor: 0, admin: 0 };
 function message(error) { $('#status').textContent = error.message || 'Could not open this workspace.'; $('#status').dataset.error = 'true'; }
 async function loadEditor() {
   editorPromise ??= import('./app.js').catch(error => { editorPromise = null; throw error; });
@@ -189,42 +187,44 @@ function renderCurrent() {
   renderEnvironment();
 }
 async function route() {
-  const revision = ++navigation, legacyHousingRoute = ['housing-needs', 'housing-priorities', 'housing-listings', 'housing-compare', 'housing-plan'].includes(location.hash.slice(1).split('?')[0]);
-  if (isPackRoute()) return packRoute.enter(() => revision === navigation, () => { housingRoute?.deactivate(); housingRoute = null; smeRoute?.deactivate(); });
+  routeVisit?.abort(); routeVisit = new AbortController();
+  const { signal } = routeVisit, legacyHousingRoute = ['housing-needs', 'housing-priorities', 'housing-listings', 'housing-compare', 'housing-plan'].includes(location.hash.slice(1).split('?')[0]);
+  if (isPackRoute()) return packRoute.enter(() => !signal.aborted, () => { housingRoute?.deactivate(); housingRoute = null; smeRoute?.deactivate(); });
   if (legacyHousingRoute) history.replaceState(history.state, '', `${location.pathname}${location.search}#housing`);
-  const hash = location.hash.slice(1), { requested, view, role } = resolveRoute(hash), switchState = workspaceSwitchPending?.role === role ? workspaceSwitchPending : null, switchedWorkspace = !!switchState, sectionRoute = (role === 'sme' && requested !== 'sme') || (role === 'housing' && requested !== 'housing') || ['collection', 'shop-sandbox'].includes(requested); workspaceSwitchPending = null;
+  const hash = location.hash.slice(1), { requested, view, role } = resolveRoute(hash), switchState = workspaceSwitchPending?.role === role ? workspaceSwitchPending : null, switchedWorkspace = !!switchState, subsection = ['sme', 'housing'].includes(role) && requested !== role, sectionRoute = subsection || ['collection', 'shop-sandbox'].includes(requested); workspaceSwitchPending = null;
   $('#status').textContent = ''; $('#status').removeAttribute('data-error');
-  if (role === 'sme') try { const module = await import('./sme-business-pack.js?v=workspace-singleton-4'); if (revision !== navigation) return; await module.prepareSmeBusinessPackStyles(); if (revision !== navigation) return; if (!smeRoute) smeRoute = await module.mountSmeBusinessPack(); if (revision !== navigation) { smeRoute?.deactivate(); return; } } catch (error) { if (revision === navigation) throw error; return; }
-  if (role === 'housing') try { const module = await import('./housing-comparison.js?v=housing-comparison-23'); if (revision !== navigation) return; await module.prepareHousingStyles(); if (revision !== navigation) return; if (!housingRoute) housingRoute = module.mountHousingWorkspace($('#housing-root')); if (revision !== navigation) { housingRoute?.deactivate(); housingRoute = null; return; } housingRoute.activate(requested); } catch (error) { if (revision === navigation) throw error; return; } else if (housingRoute) { housingRoute.deactivate(); housingRoute = null; }
+  if (role === 'sme') try { const module = await import('./sme-business-pack.js?v=workspace-singleton-4'); if (signal.aborted) return; await module.prepareSmeBusinessPackStyles(); if (signal.aborted) return; if (!smeRoute) smeRoute = await module.mountSmeBusinessPack(); if (signal.aborted) { smeRoute?.deactivate(); return; } } catch (error) { if (!signal.aborted) throw error; return; }
+  if (role === 'housing') try { const module = await import('./housing-comparison.js?v=housing-comparison-23'); if (signal.aborted) return; await module.prepareHousingStyles(); if (signal.aborted) return; if (!housingRoute) housingRoute = module.mountHousingWorkspace($('#housing-root')); if (signal.aborted) { housingRoute?.deactivate(); housingRoute = null; return; } housingRoute.activate(requested); } catch (error) { if (!signal.aborted) throw error; return; } else if (housingRoute) { housingRoute.deactivate(); housingRoute = null; }
   if (view === 'vendor-planning') await (await import('./planning-workspace.js')).openPlanning($('#planning-root'), hash); else if (view === 'vendor-editor' || view === 'admin-data') await loadEditor();
-  if (revision !== navigation) return;
+  if (signal.aborted) return;
   packRoute.leave(); document.body.classList.add('console-mode'); document.body.dataset.workspaceRole = role;
   renderNavigation(role); if (role === 'sme') smeRoute?.updateSectionNavigation(); if (role !== 'sme') $('#' + role + ' .workspace-content').prepend($('#draft-storage-state'));
-  const workspaceRole = role === 'checkout' ? 'shop' : role;
-  const activeDestination = selectWorkspaceDestination(workspaceRole);
+  const activeDestination = selectWorkspaceDestination(role === 'checkout' ? 'shop' : role);
   setRolePanels(role);
   document.querySelectorAll('[data-view-panel]').forEach(panel => { panel.hidden = panel.dataset.viewPanel !== view; });
   if (!switchedWorkspace && !sectionRoute && hash !== 'main') window.scrollTo({ top: 0, behavior: 'instant' });
   for (const mount of document.querySelectorAll('[data-graph-mount]')) if (mount.closest('[hidden]')) { mount.parentElement.dataset.graphGeneration = String(++tableGeneration); graphView?.disposeTable(mount); mount.remove(); }
   document.querySelectorAll('[data-view]').forEach(link => { if (link.dataset.view === view || (view === 'admin-project' && link.dataset.view === 'admin')) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
   $('#workspace-context').hidden = role !== 'vendor';
-  document.title = `${role === 'checkout' ? 'Checkout' : WORKSPACE_ROLES[role].title} · Airvio`;
+  document.title = `${view === 'transfers' ? 'Business transfers' : role === 'checkout' ? 'Checkout' : WORKSPACE_ROLES[role].title} · Airvio`;
+  if (view === 'transfers') { const catalogue = await import('./transfer-catalogue.js'); if (!signal.aborted) await catalogue.mountTransfers($('#transfer-catalogue'), signal, hash.endsWith('?list')); }
   if (view === 'admin-tools') await loadTools();
-  if (revision !== navigation) return;
+  if (signal.aborted) return;
   if (view === 'checkout') await (await import('./checkout.js')).openCheckout();
-  if (revision !== navigation) return;
+  if (signal.aborted) return;
   if (role === 'sme') void smeRoute.activate().catch(message);
   else smeRoute?.deactivate();
   renderCurrent(); if (role === 'sme' && requested !== 'sme') document.getElementById(requested)?.scrollIntoView({ block: 'start' });
-  if (view === 'admin-runtime' && new URLSearchParams(hash.split('?')[1]).get('section') === 'checks') $('#environment-checks').scrollIntoView({ block: 'start' });
+  const checksView = view === 'admin-runtime' && new URLSearchParams(hash.split('?')[1]).get('section') === 'checks';
+  if (checksView) $('#environment-checks').scrollIntoView({ block: 'start' });
   else if (['collection', 'shop-sandbox'].includes(hash)) document.getElementById(hash)?.scrollIntoView({ block: 'start' });
   if (searchRequested && hash === location.hash.slice(1)) {
     const target = searchRequested; searchRequested = null;
     if (view === role && target.startsWith('#' + (role === 'admin' ? 'project' : role) + '-')) { $(target).focus(); return; }
   }
-  if (hash !== 'collection' && hash !== 'main' && !(role === 'sme' && requested !== 'sme') && !(role === 'housing' && requested !== 'housing')) {
-    const heading = view === 'admin-runtime' && new URLSearchParams(hash.split('?')[1]).get('section') === 'checks' ? $('#environment-history-heading') : hash === 'shop-sandbox' ? $('#live-offer-heading') : document.querySelector(`#${role} [data-view-panel="${view}"] h1, #${role}-heading`);
-    if (heading && !switchedWorkspace) { const x = window.scrollX, y = window.scrollY; heading.focus({ preventScroll: true }); const restore = () => revision === navigation && (window.scrollX !== x || window.scrollY !== y) && window.scrollTo({ left: x, top: y, behavior: 'instant' }); restore(); requestAnimationFrame(restore); }
+  if (view !== 'transfers' && hash !== 'collection' && hash !== 'main' && !subsection) {
+    const heading = checksView ? $('#environment-history-heading') : hash === 'shop-sandbox' ? $('#live-offer-heading') : document.querySelector(`#${role} [data-view-panel="${view}"] h1, #${role}-heading`);
+    if (heading && !switchedWorkspace) { const x = window.scrollX, y = window.scrollY; heading.focus({ preventScroll: true }); const restore = () => !signal.aborted && (window.scrollX !== x || window.scrollY !== y) && window.scrollTo({ left: x, top: y, behavior: 'instant' }); restore(); requestAnimationFrame(restore); }
   }
   if (switchedWorkspace) { activeDestination.focus({ preventScroll: true }); window.scrollTo({ left: switchState.x, top: 0, behavior: 'instant' }); }
 }
@@ -373,7 +373,7 @@ document.addEventListener('change', event => {
 });
 function renderNavigation(role = document.body.dataset.workspaceRole || 'shop') {
   if (role === 'pack') return;
-  const activeRole = role === 'checkout' ? 'shop' : role, sidebarRole = role === 'sme' ? 'sme' : activeRole, sidebar = mountWorkspaceSidebar({ host: $('#workspace-shell'), template: $('#' + sidebarRole + '-navigation-content'), variant: sidebarRole, id: sidebarRole + '-navigation', className: 'sidebar console-sidebar', label: WORKSPACE_ROLES[sidebarRole].label + ' navigation' }), toggle = $('#workspace-navigation-toggle'), expanded = !document.body.classList.contains('navigation-collapsed');
+  const sidebarRole = role === 'checkout' ? 'shop' : role, sidebar = mountWorkspaceSidebar({ host: $('#workspace-shell'), template: $('#' + sidebarRole + '-navigation-content'), variant: sidebarRole, id: sidebarRole + '-navigation', className: 'sidebar console-sidebar', label: WORKSPACE_ROLES[sidebarRole].label + ' navigation' }), toggle = $('#workspace-navigation-toggle'), expanded = !document.body.classList.contains('navigation-collapsed');
   toggle.hidden = false;
   toggle.setAttribute('aria-controls', sidebar.id);
   toggle.setAttribute('aria-expanded', String(expanded));

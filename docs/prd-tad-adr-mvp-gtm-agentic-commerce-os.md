@@ -1,479 +1,599 @@
 ---
-title: "Reference Implementation — Commerce Workspace and Decision Rehearsal"
+title: "Reference Implementation — Business Transfer Catalogue and Takeover Check"
 doc_type: "PRD-TAD-ADR-MVP-GTM"
-version: "0.4.3"
-revision: "0.4.3"
-date: "2026-11-16"
-updated_date: "2026-11-17"
+version: "0.5.0"
+revision: "0.5.0"
+date: "2026-11-30"
+updated_date: "2026-11-30"
 lang: "en-US"
 frontmatter_contract: "required"
 owner: "Commerce product function"
 continuity_id: "COMMERCE-CONTROL-PLANE-001"
-prd_revision: "0.4.3"
-tad_revision: "0.4.3"
-adr_revision: "0.4.3"
-mvp_revision: "0.4.3"
-gtm_revision: "0.4.3"
-local_rung: "spec-complete"
+prd_revision: "0.5.0"
+tad_revision: "0.5.0"
+adr_revision: "0.5.0"
+mvp_revision: "0.5.0"
+gtm_revision: "0.5.0"
+local_rung: "dev-proven"
 delivered_rung: "undocumented"
-lane: "authoring"
+lifecycle_status: "proposed"
+demand_status: "unvalidated"
+lane: "business-transfer-catalogue"
 universal_scope: false
+supersedes_revision: "0.4.3"
 parent: "docs/prd-tad-adr-mvp-gtm-edge-commerce-agent.md"
 parent_version: "0.23.0"
 companion: "docs/prd-tad-adr-mvp-gtm-commerce-workspaces.md"
-companion_revision: "0.25.0"
-guideline_revision: "3.5.0"
-guideline_source_revision: "99ea1f49211361528256045719b54f1634eee41a"
-guideline_sha256: "4c7b9cfce239e0fba3b1ef560aba81e634dbea7d18213a2d1c7d7261736d8541"
+companion_revision: "0.26.0"
+guideline_revision: "3.5.1"
+guideline_source_revision: "45b9384c3b3f8994d0ad4325efc1b9b39ab37c38"
+guideline_sha256: "2bfe506681780ffe609eec676e61fe7ee5e5080edd3f26802c50217ee248bb88"
 template_revision: "1.6.0"
-template_sha256: "0aaa79cfc4e6ead44514e2c1264879ae4445e252a1590ac6c5241ad4dfec15e4"
-worktree_id: "device-0232231d4a19--commerce-ktv-completion"
+template_sha256: "28deb7b70b9b5cac5c6555b8208752e87106435bec5a53d7c146d119e67639ae"
+worktree_id: "device-0232231d4a19--business-transfer-catalogue"
 agent_id: "codex"
-source_revision: "07d3bd88684a18d6e28a75aa8bb7a7fe494404ba"
-lifecycle_status: "proposed"
+source_revision: "8b004e05a316dd29f427ca943f8a527470ffd7b8"
+source_docs:
+  - "agentic-commerce-os@8b004e05a316dd29f427ca943f8a527470ffd7b8:docs/prd-tad-adr-mvp-gtm-agentic-commerce-os.md"
+  - "agentic-commerce-os@8b004e05a316dd29f427ca943f8a527470ffd7b8:public/local-first/drafts.js"
+  - "agentic-commerce-os@8b004e05a316dd29f427ca943f8a527470ffd7b8:public/local-first/sme-pack-business-plan.js"
+  - "agentic-commerce-os@8b004e05a316dd29f427ca943f8a527470ffd7b8:src/domain/reference-reader.ts"
+  - "agentic-commerce-os@8b004e05a316dd29f427ca943f8a527470ffd7b8:src/local-first/sme-reference-tools.ts"
+  - "agentic-commerce-os@8b004e05a316dd29f427ca943f8a527470ffd7b8:src/local-first/worker.ts"
+  - "listing-db-admin@0.10.0"
+  - "MSME-REFERENCE-DATA-001@0.2.1"
 load_policy: "on-demand"
 runtime_readiness_policy: "fail-closed"
 agenticOsCanvasRenderMode: "2d"
 agenticOsCanvas2dRenderer: "flowchart"
 ---
+# Reference implementation — business transfer catalogue and takeover check
 
-# Reference implementation — Commerce workspace and decision rehearsal
+**Join:** `COMMERCE-CONTROL-PLANE-001@0.5.0`. A buyer browses a dated, moderated catalogue of real businesses for sale in Singapore and checks any one of them privately. A seller lists one from the private listing editor the workspace already has. This revision specifies the shared catalogue that sits between those two existing halves.
 
-**Join:** `COMMERCE-CONTROL-PLANE-001@0.4.3`. Update the existing shared-shell plan in place. Keep COM-01–08 and ADR-01; extend the same SME workflow with DEC-01–06 and ADR-02. This is the sole editable owner of this increment. Existing commerce, workspace, transfer, housing and first-dollar plans retain their own scopes. No second app, planner, roadmap, capability registry, design system or payment ledger is introduced.
+**Succession.** Protected revision `0.4.3` at source `8b004e05a316dd29f427ca943f8a527470ffd7b8` stays the record for COM-01–08, DEC-01–06, ADR-01, ADR-02 and their release evidence. This revision keeps them by reference and adds MKT-01–09 and ADR-03–05. The split has one reason: the 600-line file cap. Nothing in `0.4.3` is withdrawn, and pins to `@0.4.3` keep resolving at that source revision. The implementation candidate proposes this revision at the existing locator. The [handoff](#adlc-seam-and-handoff) records the source and delivery decisions.
 
-**Revision outcome:** the user's explicit 2026-11-16 IMPLEMENT instruction authorizes the native source changes for the preceding `0.3.0` plan. DEC-01–06 are implemented in the existing SME owners and their bounded decision helper; the implementation checkpoint records checks and remaining acceptance. Shared tokens, package pins, effect owners and four tool identities are retained. Runtime delivery, payment and outreach remain separately gated. Whole-artifact readiness stays conservative until the broader COM acceptance is closed; local implementation evidence is not a deployed product verdict.
+**Baseline at the source revision above.** The workspace holds a private listing editor and a private takeover check. It has no shared catalogue, no publication step and no enquiry path. Seller supply, buyer demand and willingness to pay are unvalidated. **1.** One real, consented listing is published in a dated catalogue; one buyer browses it, carries it into the takeover check and prepares an enquiry in five minutes or less. The observation window is 30 days from the first authorized contact. The paid checkout and the agent rule packs stay with their own owners and are not consumed here.
+## Reference implementation — grounding
 
-**Context:** the pinned source already builds and compares local plans in a shared workspace. **Intent:** an owner can inspect one proposed business change against an explicit baseline, understand the calculation and retain control of protected facts. **Directive:** extend the native scenario contract and workflow, reuse existing shared owners, define bounded acceptance and record live evidence without creating parallel implementations. **Role:** Commerce product function. **Action / SVO:** the product function specifies the native decision rehearsal. **Outcome:** one source-grounded, reviewable joined specification. **Check:** owner source checks, continuity/link review and diagram projection check; product acceptance remains separate.
+The grounding table describes the protected baseline at the source revision in frontmatter. Inspection covered the named symbols only. A confirmed gap is planned work, never existing capability.
 
-## Reference implementation — ownership and grounding
-
-All concrete repository, protocol and source identifiers in this artifact describe the selected reference implementation. G1–G7 retain the inspected baseline; the implementation checkpoint below records the successor candidate without rewriting those historical source observations. Paths below resolve in the declared repository at its exact revision. Consumer pins, not sibling checkout HEADs, select runtime bytes. Source inspection, historical receipts and live observations are distinct evidence classes.
-
-| ID / claim | Inspected source and contract | Disposition / implication | Named check / next action |
-|---|---|---|---|
-| G1: one shared host | Commerce `25f4c8e221ad0a60b63c4fb432b2bbe9d44423d2`; `public/local-first/index.html`, `workspace.js`, `workspace-navigation.js`, `workspace-singleton.js`, `workspace-view-styles.js` | confirmed: existing roles, hash navigation and lazy SME mount; retain COM-01–08 | Existing `test/local-first/workspace-shell-browser.mjs`, `workspace-browser.mjs`; full criteria still open |
-| G2: scenario comparison | Same source; `sme-business-pack-core.js`: `invokeSmePackTool`, `TOOL_SCHEMAS`, `comparePlans`; `sme-pack-business-plan.js`: `PACK` v2.3.0 | confirmed: 2–3 rows, same contract/version/currency, entry order, `ranking:null`, `winner:null`, deterministic monthly range arithmetic | `npm run test:unit -- test/shared/sme-business-pack.test.ts`; extend its existing cases for DEC |
-| G3: local editing and portability | Same source; `sme-business-pack.js`, `sme-workflow-editor.js`, core `serializeSmeWorksheets` / `readSmeWorksheets` | confirmed: tab-local inputs/evidence, JSON/CSV/Markdown worksheet transfer; no automatic persistence | `test/local-first/sme-comparison-browser.mjs`; verify old worksheet compatibility before version change |
-| G4: constrained rehearsal and explanations | Same source, bounded inspection of SME core, pack and editor | absent in inspected scenario contract: explicit baseline identity, protected-field policy and per-output calculation lineage. Existing model output values and evidence coverage are present | New DEC behavior belongs in these owners; absence is a planned gap, not a claim about every repository |
-| G5: agent and human routing | Same source; `scripts/sme-business-pack-local.mjs`, `src/invocation/catalog.ts`, `public/local-first/workspace-tools.js` | confirmed: four SME schemas share local evaluator; separate workspace read tools and invocation metadata exist. Remote readiness/parity not established | `check:invocation-surface`, `check:webmcp`, shared tool and browser tests |
-| G6: no generic extraction justified | G2/G3 are concrete current consumers of the SME domain contract | confirmed: UI and local tool adapter already call one evaluator; no measured repeated need for another simulation package | Retain domain arithmetic locally; extraction requires two independent consumers and a successor ADR |
-| G7: deployed state | Public UI observed 2026-11-16 13:24–13:26 UTC; DOM/source and readiness report `acaae50534077ec0890c6597ed2966c0b8257604` | confirmed live observation; differs from source baseline. It cannot satisfy exact-candidate release acceptance | ER-LIVE below; refresh live identity at any delivery decision |
-
-The prior 0.2.0 snapshot at `2fb00defb2f9a057eaaa659338500c2b6b07aafc` remains history. Its source observation of a same-document SME mount is retained, without inheriting an unrun acceptance verdict. No external code, content, datasets, dependencies or brand assets are adopted by this increment.
-
-### Reference implementation — pinned shared utilities
-
-This is a projection of existing manifests, not a replacement lock. Keep exact manifests/digests authoritative. No new package or cross-repository pin change is part of this authoring task.
-
-| Owner / revision and export | Current consumer / native reuse | Decision and smallest delta | Check / boundary |
-|---|---|---|---|
-| `agentic-design-system`: shared UI source `9862a2f89b47be3496c72ed9ca28576c992873f4`; registry `0e45c8c420a2f4773a890cbbbf859956c03de73a`; `site/tokens/shared-ui-profile.json` → `site/vendor/shared-ui-profile.css` | Commerce `config/shared-ui-profile.pin.json`, `shared-ui-profile.css`; Base and Graph projections consume the same profile | reuse tokens, focus, typography and semantic states; no palette fork or per-role overrides | `test/local-first/shared-ui-profile.test.mjs`; artifact digest validation; profile projection SHA-256 `5396a794b984c505960807e419f2bfd4504c1006af96533d710d7e433af26063` |
-| Same owner, toolbar/panel `7fae5884f7024c1ddd029ef058a3e7758614f73b`; `site/toolbar.css`, `site/floating-panel.css` | `config/toolbar.pin.json`, `floating-panel.pin.json`; existing toolbar and console | reuse current controls/panel for baseline and review; change owner only for a demonstrated shared gap | Existing pinned asset hashes and shared UI tests; no copied component |
-| `agentic-base` `67a31bdc121793408becbcd84427d5f7c0b651d0`; `@agentic-base/views-react`, `mountDataView`, `agentic-base/browser-data-view/v1` | `config/agentic-base-data-view.json`; SME workflow/dictionary use current browser artifact and pivot | reuse one multidimensional table, menus, keyboard/row selection and theme slots; add projected fields, not another table | `verifyAgenticBaseDataView` in `scripts/local-first-release/artifact.mjs`; existing SME browser suite; retain Shadow DOM boundary |
-| `agentic-graph` `675d0ad10eea5d57fe101c1fb5d4318a804a7ff5`; `canvas/src/features/markdown/ui/dataViewBrowserAdapter.tsx`, `mountDataView` / `mountSequenceGuide` | `config/graph-data-view.json`; existing graph/guide projections | reuse current guide only when it explains the selected decision; no embedded second editor | Artifact hashes; `test/local-first/workspace-graph.test.mjs` and browser suite |
-| Same owner, timeline `33a48a80862357f77fad4cda8b90ac717e1a8116`; `mountGanttTimeline` | `config/graph-gantt-timeline.json`, `sme-review-workflow.js` | reuse existing review schedule when applicable; timeline is not a stochastic trading model | Existing review-workflow tests and timeline verifier; lazy load only on its view |
-| `agentic-canvas-os` inspected `6913ec5e323b4aa73cc3f5622ea301d278735cca`; `agent-api/src/tool-search.js` re-exports `createToolSearchRuntime` from the OS owner | Commerce uses versioned docs protocol `agentic-canvas-os-docs-routing/v1` through its existing invocation client; no direct Canvas package dependency observed | reuse protocol/discovery owner; retain contract-only transport. A source observation does not mean this export is installed in Commerce | `src/invocation/catalog.ts` digest/limit/refusal checks; any new consumer pin needs export proof first; no sibling source import |
-| `agentic-geo` `3256385c98864dbfde7a4e3fd1a1e5901f20f294`; `agentic-geo/core`, `src/core.mjs` | `config/agentic-geo-core.pin.json`, `listing-geo.js`, `agentic-geo-core.mjs`; listing facts | reuse coordinate validation for optional existing location context; do not infer demand, footfall or financial assumptions from a coordinate | `npm run check:geo`; exact 2,037-byte core projection and existing listing-geo tests |
-| `agentic-os` `73bf77869d75c60eff687a7e7dbec72ae39be2b2`; `agentic-os/invocation` and existing ADLC CLI | Installed Commerce development tool and invocation serializer; central lifecycle source | reuse parsing/serialization, lane, check and release controls; no second controller, registry or authorization schema | `npm run check`, `check:invocation-surface`; accepted package/lock unchanged |
-
-License evidence stays with the existing owner package/artifact manifests. A dependency change requires fresh license, size, exact revision and compatible export verification. No remote fetch is required for local discovery, arithmetic or reading the prepared plan.
-
+| ID / claim | Inspected source and contract | Disposition and limit |
+|---|---|---|
+| G1 private listing facts | `public/local-first/drafts.js`: `LISTING_FIELDS` (14 optional facts: category, country, region, currency, asking price, monthly revenue, monthly profit or loss, monthly rent, established year, lease end, premises area, staff count, source link, facts-as-of), `validListing`, `listingFieldIssues`, `assertUniqueListingSources`, `LIMITS.count` 100; status `draft` or `archived`. Tests `test/local-first/listing-entry.test.mjs`, `listing-entry-browser.mjs`. Plan owner `listing-db-admin@0.10.0` | Confirmed. Private to one browser: no publication, no shared store, no submission. Its ADR-003 reopens only on validated need for shared persistence |
+| G2 takeover check | `public/local-first/sme-pack-business-plan.js`: `TAKEOVER_PACK`, id `sme.takeover-checker`, version 1.2.0, `review_status` provisional. `sme-business-pack-core.js` returns `cash_to_close`, `location_exposure`, `cash_shortfall`, `operating_difference_per_month` with `missing_inputs` and `formula_status` | Confirmed. User-entered amounts only; the pack states that no market value, default, score or recommendation is implied. Buyer-context fields `buyer_budget`, `target_handover_months`, `operator_experience` exist |
+| G3 pinned read-only reader | `src/domain/reference-source.ts` (`reference.source/v1`: every field `personal: false`, access flags all false, licence review date, limits, snapshot digest pin), `src/domain/reference-reader.ts` `openReferenceReader` (`list`, `describe`, `find` with `equals`, `at-least`, `at-most`), `src/domain/reference-answer.ts` (`reference.answer/v1`, `answerDigest`). Test `test/domain/reference-reader.test.ts`. Plan owner `MSME-REFERENCE-DATA-001@0.2.1` | Confirmed. Refuses unpinned, unreviewed, expired, unverified and over-bound reads. `validValue` admits no absent value, so an unknown fact cannot be a row value today (difference CD-1) |
+| G4 read transports | `src/local-first/sme-reference-tools.ts`: `REFERENCE_TOOLS` — `reference.sources.list`, `reference.source.describe`, `reference.records.find`, all read-only; `SME_PACK_LIMITS` 32,768 B request, 65,536 B response, 2,000 ms. `src/local-first/sme-business-pack.ts` serves `/api` and `/mcp` by POST and `/service.json` by GET, refusing credentials, cookies and foreign origins. `scripts/reference-stdio.mjs` | Confirmed. `src/local-first/worker.ts` opens a pack only for the synthetic local demonstration, so a released build admits zero sources. Source inspection only; live behaviour was not observed in this task |
+| G5 shared shell, no accounts | `public/local-first/workspace.js` (599 lines), `workspace-navigation.js`; `src/local-first/worker.ts` returns 501 `checkout_deferred` for non-read requests outside checkout, fulfilment and the stateless service routes | Confirmed. No shared catalogue view, no account and no listing-write route. The shell file cannot grow |
+| G6 deploy boundaries | `docs/deploy-boundary-register.json`: `sandbox-to-mirror` (pending protected integration), `mirror-to-delivery` (closed) | Confirmed. No boundary for publishing third-party listing facts exists |
+| G7 market example | An operator-supplied example of a public business-for-sale catalogue was reviewed earlier as conceptual input | Inspiration only. By operator instruction it is not named or linked. No text, layout, data, pricing, asset or code is reproduced, imported or depended on. It proves no native capability and no demand |
 ## PRD
+### Problem, people and evidence status
 
-### Pain, people and minimum outcome
+A person weighing the purchase of a small operating business assembles asking terms, rent, lease exposure and declared trading figures from scattered notices and conversations, then works out the cash needed with no consistent basis. The owner or intermediary selling has no low-effort way to state those facts once, keep identity private and reach qualified interest. The impact is unmeasured. The opportunity is that both halves already exist privately (G1, G2) and only the shared, dated catalogue between them is missing.
 
-**0:** source already offers local comparison and shared-shell navigation; buyer pain intensity, frequency, time lost, willingness to pay and repeat use are unvalidated. **1:** one merchant completes a baseline → one changed case → explanation → retained worksheet journey within five minutes, with protected facts intact and unknowns visible. Five observed tasks are the proposed acceptance sample; no such study is claimed.
-
-| Persona / job | User story / value | Evidence |
+| Persona | Job to be done | Evidence |
 |---|---|---|
-| Owner / operator | As an owner, I want to compare one price, volume or cost change against today's declared inputs so I can explain the difference before acting | hypothesis; native arithmetic and comparison exist |
-| Collaborator / agent | As a collaborator, I want proposed changes to respect the owner's protected facts so I can explore within agreed bounds | gap in inspected SME scenario contract; no buyer validation |
-| Reviewer | As a reviewer, I want each result traced to dated inputs and a formula so I can distinguish an assumption from an observed fact | existing provenance/evidence fields; calculation lineage proposed |
-| Shopper, vendor, administrator | As a workspace user, I want routes, drafts and focus retained as I move between views | COM baseline; complete route acceptance remains open |
+| Buyer: owner-operator candidate | Shortlist businesses on comparable facts; know cash to close and lease exposure before making contact | Hypothesis. The check exists (G2); no buyer study |
+| Seller: owner | State sale facts once, keep trading name and contact private, receive qualified interest | Hypothesis. The private editor exists (G1); no seller study |
+| Intermediary: broker or agent | List on a client's behalf with the client's authority | Hypothesis; an earlier plan names this cohort without observations |
+| Operator: catalogue moderator | Review submissions against a written policy, publish, withdraw and introduce | Role defined here; capacity unmeasured |
+| Agent client | Read the catalogue for a principal and cite date and source | Three read tools exist (G4); no agent trial |
 
-| Pain / rank | Hook → break → fix → close | Reuse / minimum value hypothesis |
+| Pain / rank / status | Hook → break → fix → close | Reuse or build |
 |---|---|---|
-| P1 / first: explain one business change | Enter today's inputs → compare absolute totals without an explicit baseline → show baseline-relative deltas and working → retain a decision worksheet | Existing scenario model, same table and exports; lowest additional domain surface |
-| P2 / second: prevent accidental assumption changes | Protect a cost or operating constraint → proposal/import changes it silently → refuse the whole patch with field reasons → owner deliberately revises policy | Existing validation/editor/evaluator, no independent policy engine |
-| P3 / third: retain decision context | Switch role, direct link or device → route/context or private facts can be lost → shared shell plus explicit worksheet transfer → review locally | Existing hash routing, tab-local worksheet and shared views; no automatic sync |
+| P1 / 1 / `unvalidated`: a seller cannot state sale facts once without exposing identity | Owner decides to sell → free-text notices mix unknowns, omit rent and lease, and expose contact → structured facts from the existing editor, split into a public block and a private block, published after moderation → a dated public listing with a reference | Reuse T1 whole. Build the submission projection and the moderation procedure (T7) |
+| P2 / 2 / `unvalidated`: a buyer cannot compare opportunities on the same facts | Buyer browses → fields differ, notices are stale, unknown reads as blank or zero → one catalogue, one field set, explicit unknowns, an as-of date, expired data refused → a shortlist | Reuse T3 and T4. Build the source (T2) and the view (T5) |
+| P3 / 3 / `unvalidated`: a buyer cannot tell the cash needed before contact | Buyer opens one listing → sums by hand with hidden assumptions → declared facts carried into the existing check with dated evidence → cash to close and a missing-input list kept privately | Reuse T6 whole. Build one field mapping |
+| P4 / 4 / `unvalidated`: first contact wastes time or exposes people | Buyer wants to enquire → the seller fields unqualified contact and the buyer broadcasts personal details → a buyer-prepared enquiry with declared budget, timing and experience, introduced by the operator with seller consent → an introduction or a decline | Reuse the buyer-context fields. Build the packet projection (T8) |
 
-All ranks are hypotheses because no validated pain outranks another yet. P1 wins the current technical tie by near-built reuse and the shortest priced-review experiment; revisit upon stronger buyer evidence.
+No pain is validated, so no rank rests on willingness to pay. The order follows dependency and risk: without supply (P1) nothing else can be tested, and P2 and P3 are nearest to built capability. Revisit on the first buyer or seller evidence.
+### Journeys
 
-### Journey and verifiable criteria
+Each line is one persona-goal journey. Stages run trigger, discover, engage, complete, return; each names the action, the touchpoint, the pain and the opportunity.
 
-Journey: open existing SME workspace → select Scenario → supply baseline A and candidate B (optional C) → protect agreed inputs → build locally → inspect deltas, constraints and working → accept or decline a baseline change deliberately → explicitly export/import on another device. Navigation alone never confirms a decision or authorizes commerce effects.
+**Buyer — shortlist and check a business for sale.** Trigger: looks for a takeover, from a shared link or the workspace navigation; scattered notices become one catalogue. Discover: filters by category, area and asking ceiling in the catalogue view; stale entries become dated facts with explicit unknowns. Engage: opens one listing and runs the existing check; a manual sum becomes a dated prefill. Complete: prepares an enquiry packet on the device; personal details stay unsent until the buyer sends them. Return: reopens on a newer snapshot; sold or withdrawn rows are absent and the as-of date is current.
 
-| ID | Given / when / then: one observable end state | Named check and constraint |
-|---|---|---|
-| COM-01 | Given any role and SME route, when navigating, then one shell/header/navigation/panel/footer stays mounted | `commerce-shell-continuity-check`: existing workspace and shell browser groups; no full document replacement |
-| COM-02 | Given direct `#sme`, reload and back/forward, when resolving, then the intended view uses the existing app URL | `commerce-route-history-check`: existing workspace/SME browser cases; no second router |
-| COM-03 | Given the same viewport across roles, when comparing, then shared geometry uses one owner | `commerce-shell-singleton-check`: shell browser + shared UI profile tests; role content may differ |
-| COM-04 | Given 320/360/390/768/1280 CSS px and 200% text zoom, when using views, then controls are reachable without page overflow | `commerce-responsive-shell-check`: shell/SME browser suite; labelled inner table scrolling allowed |
-| COM-05 | Given keyboard, touch and reduced motion, when navigating and closing a panel, then focus, Escape, ARIA and ≥44 px targets hold | `commerce-shell-accessibility-check`: shell browser tests and physical-device review; automated evidence stays bounded |
-| COM-06 | Given slow, failed or superseded work, when a route changes, then late results cannot replace active content or erase input | `commerce-route-race-check`: existing SME/workspace generation and failure tests |
-| COM-07 | Given a warmed cache without network, when navigating local views, then they remain usable and runtime facts show stale/unknown | `commerce-shell-offline-check`: owner offline/browser group; open-tab arithmetic alone is insufficient |
-| COM-08 | Given a role/pack action on any surface, when invoked, then existing capability and authority boundaries remain enforced | `commerce-capability-boundary-check`: invocation/WebMCP and workspace-tool tests; navigation grants no effect |
-| DEC-01 | Given compatible baseline A and B/C, when comparing, then declared monthly outputs include traceable candidate-minus-baseline deltas | Extend `test/shared/sme-business-pack.test.ts` and SME browser suite; preserve row order, unknowns, currency and no-winner contract |
-| DEC-02 | Given protected fields or declared limits, when a human/agent/import patch violates them, then all changes are refused with field-specific reasons | Extend same evaluator/editor tests: locked, out-of-range, stale-policy, malformed and mixed-validity patches leave original bytes unchanged |
-| DEC-03 | Given a displayed output, when opening its working, then formula, operand values/ranges, units, period, provenance/date and unknown dependencies reconcile to that output | Extend core tests with independent arithmetic fixtures; no second formula implementation in the view |
-| DEC-04 | Given a built candidate, when requesting baseline replacement, then only explicit current owner confirmation changes the baseline | Extend same browser suite: approve, decline, stale-revision and repeated-request cases; agents may prepare only |
-| DEC-05 | Given a versioned worksheet and two devices, when exporting/importing, then accepted baseline, policy, evidence and candidate meaning survive validation | Extend existing serializer/import corpus and offline/mobile browser suite; atomic refusal, size limits and old worksheet behavior preserved |
-| DEC-06 | Given the same admitted build/compare request, when using UI, local tool adapter or supported WebMCP, then semantic output and refusal reasons agree | Extend existing shared-tool and browser tests; canonical output compared excluding documented timestamps; cancellation and unsupported modes explicit |
+**Seller — list one business for sale.** Trigger: decides to sell, from an operator invitation; early disclosure to staff or a landlord becomes a public alias with no address or contact. Discover: reads the public and private labels in the editor; exposure is stated per field. Engage: enters facts in the existing editor; an unknown stays unknown. Complete: prepares a submission file; a rejection comes back with field reasons before anything is sent. Return: confirms, corrects or withdraws through the operator; a stale listing is reconfirmed or removed.
+### Stories and verifiable criteria
 
-**Must:** COM-01–08 retained; DEC-01–06 as the smallest dependency-closed enhancement, with owner confirmation and old worksheet compatibility. **Should:** optional local task timing and compact input-difference summary. **Could:** explicit user-authored sensitivity grid after baseline acceptance. **Won't (this increment):** stochastic demand/queue simulation, wage/tax libraries, industry defaults, live market feeds, autonomous baseline promotion, optimization/winner selection, auto-sync, new storage, accounts, remote telemetry, paid models/services or new checkout/payment behavior.
+These criteria apply to a single snapshot. The [local rehearsal](#local-rehearsal-and-moderation) exercises them with invented rows. A real seller or buyer observation needs separate evidence.
 
-### Metrics, market and economics
-
-| Metric | Baseline | Proposed target / observation window |
-|---|---|---|
-| First useful comparison | Source supports comparison; timed buyer baseline unknown | ≤5 minutes and ≤6 deliberate stages for five observed owner tasks in first pilot window |
-| Explainability / input safety | Per-output lineage and protected policy absent in bounded inspection | All displayed deltas reconcile; zero protected-field changes in accepted test corpus |
-| Integration friction | UI and local adapter already share evaluator; savings unknown | Record failed/repeated actions, implementation minutes and support minutes for the same journey before/after |
-| Demand / cash | No buyer interviews or new collection evidence in this task | Proposed five interviews and three priced walkthroughs over seven days; stop condition in GTM |
-| Serving resources | No model needed for local planning | 0 inference tokens, $0 incremental external spend, existing bounded arithmetic and cached assets |
-
-Target segment hypothesis: independent merchants or small service operators who already have operating inputs and must explain a proposed change. The buyer may be the owner or an implementation partner; geography and industry do not select defaults. Existing spreadsheets/manual notes and doing nothing are the principal alternatives to test.
-
-Top-down sizing = verified eligible operators in a selected geography × observed annual price. Bottom-up sizing = reachable qualified prospects × observed paid conversion × collected price, constrained by onboarding/support capacity. Those inputs and reconciliation are unknown; no population, monetary TAM/SAM/SOM, growth or adoption claim is made. Review input rights, customer-data handling, local commercial obligations and offer terms before any external pilot; this specification supplies no legal or financial advice.
-
-## TAD
-
-### Single host and decision contract
-
-TAD consumes PRD `0.4.1`. Extend the existing SME mode, schema, evaluator, workflow editor and worksheet serializer; the one shared shell remains mounted. The existing 2–3-slot comparison is the canonical row set. A baseline is a reference to a row at a revision, not a copy of every row in another store. The calculation result remains a derived report; no payment, order or published listing follows from it.
-
-| Element / criterion | Native owner | Smallest planned delta / recovery |
-|---|---|---|
-| T1 shell / COM-01–07 | Existing document, navigation, generation and view-style owners | Fix only evidenced continuity gaps; preserve hash/history/focus semantics and local input rules |
-| T2 economics / DEC-01,03 | `sme-business-pack-core.js`, existing monthly model | Add baseline-relative projection and formula descriptors beside the current arithmetic; output lineage references current operands, never a second calculation engine |
-| T3 policy / DEC-02,04 | Same domain evaluator, `sme-decision-contract.js` and `sme-workflow-editor.js` | Validate one bounded proposed patch against expected row/policy revision before atomic commit. Confirmation binds exact proposed inputs and policy; stale/unknown is refused |
-| T4 view / DEC-01–04 | `sme-business-pack.js` with current shared table/panel | Project deltas and working; controls dispatch same domain action as supported tools; no separate dashboard/state store |
-| T5 portability / DEC-05 | Core serializer/import and current worksheet schema | Version only if required; legacy input is reviewed with no silently inferred baseline/protection. Unknown future versions fail before mutation |
-| T6 adapters / COM-08,DEC-06 | Existing SME schemas/local adapter/WebMCP; invocation client | Update owner schema once, project supported actions only; no second registry or agent-specific financial logic |
-| T7 status / COM-07,08 | Existing environment observation and toolbar status owner | ER-LIVE sampled a startup status transition; verify its timing at that owner before proposing a repair. Do not label all capabilities healthy from one local module being usable |
-
-**Math:** reuse declared monthly calculations: revenue = unit price × units; contribution = revenue − variable unit cost × units; operating result = contribution − fixed cost − payroll. Retain current break-even and runway status distinctions. Candidate delta = candidate output − baseline output only for comparable contract/version/currency/units/period. For ranges, use existing interval arithmetic: difference bounds `[candidate.low − baseline.high, candidate.high − baseline.low]`; identical inputs share the same expression and yield zero change. Non-identical interval deltas are conservative bounds, not a probability, confidence interval or forecast. Missing operands produce explicit unknown dependencies, never zero.
-
-**Policy:** proposed baseline reference, protected field keys and optional bounds live in the existing worksheet envelope at its new reviewed version, if needed. Typed input differences are evaluated against current protected values before any write. Policy authoring/unlocking and baseline acceptance belong to explicit human actions; tool annotations alone provide no enforcement. Persisted offer facts, secrets and financial authority remain outside this planning envelope.
-
-**Safety and races:** retain pack/contract/comparison generations, response bounds, cancellation and route-exit clearing. Pending proposals bind expected row and policy revisions; reject after edits, contract switches or baseline replacement. Import parses and validates all rows before swapping tab-local state. Reject prototype keys, unexpected fields, non-finite/oversized values, invalid dates, mixed currencies and incompatible contracts. Render user text as text. Retain existing CSP and offline/service-worker boundaries; no telemetry or remote upload of inputs.
-
-**Limits:** existing tool request ≤32,768 B, response ≤65,536 B, 2–3 comparison rows and ≤40 evidence records per input set remain upper bounds. Reuse current serializer limits rather than inventing a larger transfer contract. Browser-safe utilities carry no filesystem, secret, provider SDK or effect authority. A generic shared extraction needs an ADR and two real independent consumers; UI plus its adapter alone do not justify a new package.
-
-### Reference implementation — invocation projection
-
-This table references the existing Invocation Register and owning schema; it introduces no names. `/` is a command, `@` a binding and `#` semantic scope. Discovery is metadata and creates no authority.
-
-| Surface | Existing identity / owner | Current mode / enhancement boundary |
-|---|---|---|
-| Human UI | `#sme`, `#sme-workflow`, `#sme-dictionary`; existing SME view | build/compare local inputs; add protected proposal review in the same view |
-| Local MCP | `npm run sme:local`; `pack.list`, `pack.protocol`, `business.plan.build`, `business.plan.compare` | deterministic discovery/build/compare; add compatible fields only after schema/version review; baseline commit unsupported |
-| WebMCP | Same `TOOL_SCHEMAS` and `invokeSmePackTool` in active SME view | browser support conditional; fallback is normal UI. Test registration/cancellation/route disposal; unavailable API is explicit |
-| HTTP | Existing `/services/sme-business-pack` adapter | server parity and availability unverified here; explicit request snapshots only, no access to another tab's private state |
-| `/`, `@`, `#` | `src/invocation/catalog.ts`, `agentic-os/invocation`, existing docs gateway | read-only resolution to existing capability IDs; no invented scenario aliases; new aliases deferred until owner declaration/check |
-| Skills / commands | Existing entrypoints consume the same owner schemas | orchestrate supported prepare/read calls only; no baseline approval, publishing or money authority |
-| Geo / Graph context | Existing listing and graph adapters | optional contextual read; neither selects a financial assumption nor authorizes a decision |
-
-Build/release dependencies stay acyclic: portable contracts/tokens → domain evaluator and owner exports → exact consumer pins → transport adapters → views. Versioned request/reply between services is not permission for cyclic package imports. No source import from a sibling checkout is allowed.
-
-### Applicable flows and topology
-
-Each feature group classifies all five canonical flow types. All are applicable here: user journey (owner comparison), workflow (patch/review), data (worksheet/report), orchestration (existing bounded checks and human gate), topology (local browser plus optional read-only adapter). DEC features use D1–D5 with T2–T6; COM features use the same host path with T1/T7. No new agent orchestration is required.
-
-**D1 — User journey, conceptual, v2:** an owner reviews a local change.
-```mermaid
-flowchart LR
-  entry[Enter existing workspace]
-  baseline[Declare baseline]
-  candidate[Change one case]
-  inspect[Inspect deltas and working]
-  retain[Confirm or decline and export]
-  entry -->|select| baseline
-  baseline -->|propose| candidate
-  candidate -->|compare| inspect
-  inspect -->|decide| retain
-```
-
-**D2 — Workflow, conceptual, v2:** invalid or stale proposals leave state intact.
-```mermaid
-flowchart TD
-  proposal[Typed proposed patch]
-  policy[Check protected fields and revision]
-  retain[Retain original state with reasons]
-  calculate[Run existing evaluator]
-  review[Review exact candidate]
-  commit[Replace baseline reference]
-  proposal -->|validate| policy
-  policy -->|refuse| retain
-  policy -->|accept| calculate
-  calculate -->|stage| review
-  review -->|human confirmation| commit
-```
-
-**D3 — Data flow, conceptual, v2:** one domain model produces every projection.
-```mermaid
-flowchart LR
-  input[Versioned worksheet inputs]
-  model[Existing domain evaluator]
-  report[Values deltas and lineage]
-  table[Shared table and working panel]
-  backup[Local worksheet file]
-  input -->|validate| model
-  model -->|derive| report
-  report -->|project| table
-  input -->|explicit transfer| backup
-  backup -->|atomic import| input
-```
-
-**D4 — Orchestration, conceptual, v2:** source and delivery require different evidence.
-```mermaid
-flowchart LR
-  scope[Admitted scoped lane]
-  checks[Affected owner checks]
-  source[Exact source candidate]
-  protected[Protected source revision]
-  delivery[Delivery and rollback readback]
-  scope -->|verify| checks
-  checks -->|seal| source
-  source -->|authorized integration| protected
-  protected -->|separate authority| delivery
-```
-
-**D5 — Topology, conceptual, v2:** local planning needs no remote runtime.
-```mermaid
-flowchart LR
-  device[Mobile or desktop browser]
-  shell[One cached app document]
-  local[SME evaluator and shared views]
-  file[Local worksheet]
-  adapter[Optional local tool transport]
-  device -->|loads| shell
-  shell -->|lazy mount| local
-  local -->|explicit export| file
-  adapter -->|same contract| local
-```
-
-| Diagram | Primary surface / ingest | Expected nodes / edges / clusters | Projection check |
+| ID / tier | Story | Given / when / then | Proposed check and constraint |
 |---|---|---|---|
-| D1 | flowchart / fenced body | 5 / 4 / 0 | shared `check-diagram-canvas-render.mjs` |
-| D2 | flowchart / fenced body | 6 / 5 / 0 | same checker |
-| D3 | flowchart / fenced body | 5 / 5 / 0 | same checker |
-| D4 | flowchart / fenced body | 5 / 4 / 0 | same checker |
-| D5 | flowchart / fenced body | 5 / 4 / 0 | same checker |
+| MKT-01 Must | As a buyer I want to browse every published business so that I can shortlist | Given an admitted, in-date snapshot, when the catalogue view opens at 320–1280 CSS px, then every row is shown with category, area, asking amount or "Not provided" and as-of date, and the row count equals the reader's `matchedCount` | `transfer-catalogue-browser` in the local-first browser suite. Same shell; no account; the request carries no filter |
+| MKT-02 Must | As a buyer I want to filter by category, area and asking ceiling so that I see only relevant rows | Given loaded rows, when a filter is applied, then the visible set equals the reader's answer for the equivalent conditions on the same snapshot | Same suite, compared with `reference.records.find`. Filtering runs on the device; an over-bound read asks the reader to narrow and never truncates silently |
+| MKT-03 Must | As a buyer I want every figure labelled so that I do not mistake a declaration for a verified fact | Given a listing detail, when it renders, then each fact shows its basis and date, unknown shows "Not provided", and no ratio, valuation, score, ranking or recommendation appears | Same suite plus a text assertion. Basis uses the existing provenance vocabulary; MVP rows are `self_reported` only |
+| MKT-04 Must | As a buyer I want to check one listing privately so that I know the cash needed | Given a listing detail, when the buyer starts the check, then the takeover worksheet holds the mapped facts, each with dated `self_reported` evidence and the snapshot digest, unknown inputs stay unknown, and no request leaves the device | Extend `test/shared/sme-business-pack.test.ts` and the SME browser suite. Existing evaluator only; DEC-02 protection still applies |
+| MKT-05 Must | As a seller I want to prepare a submission from my saved listing so that I list once | Given a saved private listing, when a submission is prepared, then one file holds the public block, the attestation and a separately marked private block, an incomplete or invalid listing is refused with field reasons, and no request is sent | Extend `test/local-first/listing-entry.test.mjs` and its browser drill. The listing contract is unchanged |
+| MKT-06 Must | As the operator I want only approved public facts published so that nothing private leaks | Given a submission and a policy version, when a decision is recorded, then only `publish` rows enter the next snapshot, the snapshot carries zero keys from the private block, and synthetic rows never share a snapshot with real rows | Snapshot build check plus `test/domain/reference-reader.test.ts`. Field schema is `personal: false` only |
+| MKT-07 Must | As a buyer I want stale data refused so that I never act on an expired listing | Given a snapshot past its age bound or a withdrawn reference, when it is read, then the reader answers `UNKNOWN` with `snapshot-expired` or the row is absent, and the view states that the catalogue is out of date | Reader test with a fixed clock; browser suite. No cached row is presented as current |
+| MKT-08 Must | As a buyer I want to prepare an enquiry without publishing my details so that first contact is safe | Given a listing and declared context, when an enquiry is prepared, then one local packet holds the reference, snapshot digest, declared budget, timing and experience and a message, the service transmits and stores nothing, and no seller contact appears in the catalogue or the packet | SME browser suite with network assertions. Prepare-only |
+| MKT-09 Must | As an agent client I want the same answer on every entry point so that the way in never matters | Given one query and one snapshot, when it is read through the view, the single-request route, the protocol route and the local runner, then every answer carries the same `answerDigest` | Extend the existing parity cases. Read-only; zero inference tokens |
 
-Topology: the browser owns ephemeral private inputs; the explicit worksheet is user-controlled storage; the edge supplies existing immutable assets/configuration, not remote scenario persistence; optional local adapters evaluate supplied snapshots. A baseline confirmation is a local owner gate. No diagram arrow creates a deploy, network-write or payment grant.
+**Must:** MKT-01–09, the smallest dependency-closed slice. **Should:** an operator-sighted `document_reviewed` basis; offline browsing of the last verified snapshot; transfer reason, handover period and assignment status as optional listing facts, using the takeover check's existing vocabularies. **Could:** buyer-side and seller-side rule packs from `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.3`; location context from the existing geo adapter. **Won't (this increment):** accounts and sign-in; a server-side enquiry inbox; fees, deposits, escrow or any payment; photos and attachments; valuation, benchmarks or price verdicts; importing or scraping third-party notices; in-product messaging; confidentiality agreements and document rooms; paid placement or ranking; a second jurisdiction; automatic publication.
 
-### Native design adoption and resource bounds
+**ROI.** `(impact × reach) / (build hours + monthly TCO + token cost)`. Build is estimated at three 90-minute slices; monthly TCO target and token cost are zero; impact and reach are unmeasured, so no score is computed and the tiers rest on the dependency order above. Compute it after E1.
+### Success metrics and time-to-value
 
-| Concern | Reused owner | Acceptance / gap |
+| Metric | Baseline | Target | Timeline |
+|---|---|---|---|
+| Published real listings with consent | 0 | ≥5 (proposed) | 30 days from first authorized contact |
+| Buyer task completion: browse → detail → check → enquiry | Unmeasured | ≥3 of 5 observed buyers in ≤5 minutes (proposed) | First pilot window |
+| Private keys in a public snapshot | Not applicable | 0 in every build | Every release |
+| Readiness rung (local / delivered) | `spec-complete` / `undocumented` | `dev-proven` / `runtime-ready` | After M2 / after M5 |
+| Time-to-value, buyer | Estimated 4 steps and 3 minutes: open, browse, open a listing, read cash to close | ≤4 steps and ≤5 minutes | Validate on a clean browser before baseline |
+| Time-to-value, seller | Estimated 6 steps and 10 minutes to a sent submission | ≤6 steps and ≤15 minutes; publication ≤2 working days after a complete submission | Same window; publication time is an operating target |
+| Token cost and monthly TCO | 0 tokens, no model in the path; TCO unknown | 0 tokens; $0 inside the included allocation, by receipt | Before any provider effect |
+| ROI score | Not computed: impact and reach are unmeasured | Computed from E1 | After E1 |
+### Hypotheses for the learning owner
+
+The first-dollar record owns the Hypothesis Register. These rows are proposals: register them before any observation, and do not move a threshold after data is seen.
+
+| H-id / type | Falsifiable statement | Drives | Rank and reason |
+|---|---|---|---|
+| H1 obligation | A qualified review finds no blocking condition to publishing consented, seller-declared, non-personal facts and to introducing parties | P1, R1 | 1: gates every contact with real people; costs no build |
+| H2 problem (supply) | At least 5 of 15 contacted Singapore owners or intermediaries send a complete, consented submission within 14 days | P1, S1 | 2: highest impact and uncertainty; the delivered editor is enough to test it |
+| H3 value (buyer) | At least 3 of 5 observed buyers finish the task in ≤5 minutes and name a question the check changed | P2, P3 | 3: needs a catalogue to observe |
+| H4 feasibility | The reader serves 100 rows with unknowns inside 65,536 B after the owner extension in CD-1 | T2, T3 | Parallel: local, no external contact |
+| H5 payer and price | At least 2 submitting sellers accept one priced assisted-preparation offer and at least 1 pays | S1 | 4: needs H2 |
+| H6 growth | At least 30% of listings draw one qualified enquiry within 30 days | P4, S2 | 5: needs published supply |
+### Market, obligations and open questions
+
+**Market (C02).** Segment: small operating businesses in Singapore offered for sale or assignment, and the individuals weighing a takeover. Top-down size = businesses offered for transfer in a year × the share reachable × observed price per listing. Bottom-up size = reachable qualified sellers × observed submission rate × collected price, capped by operator review capacity. Every input is unknown; no population, TAM, SAM, SOM or growth figure is claimed, and the two methods are not yet reconciled.
+
+**Obligations (C11).** Unreviewed and blocking for real contact: personal-data duties for seller contact and buyer enquiries, including consent, purpose, retention, access and marketing-message rules; whether mediating introductions or lease assignments is a regulated activity; liability for unverified financial declarations; catalogue terms of use; the operator's contracting entity. Review owner: the operator with qualified counsel. This document gives no legal or financial advice.
+
+| Open question | Owner | Blocks |
 |---|---|---|
-| Identity/assets | Existing document and native assets | No new illustrations, brand or asset dependency; existing rights unchanged |
-| Settings/preferences | Existing navigation and view state | No new global preference store; policy belongs to worksheet, not theme settings |
-| Tokens/typography/icons | Pinned design profile, toolbar/panel and shared artifacts | Existing source digests plus contrast, text zoom and labels; no font download |
-| Table/editor | Existing Base table, pivot and SME editor | One active editor; keyboard/touch/focus and route-exit tests |
-| Status/evidence | Existing status and environment owners | Show local computation separately from runtime availability; ER-LIVE startup timing unverified |
+| OQ1 Does this draft replace `0.4.3` at the protected locator, or take a separate locator? | Product owner | Admission |
+| OQ2 Which intake channel does the operator publish for submissions and enquiries? | Operator | E1, MKT-05, MKT-08 |
+| OQ3 Will the reader's owner accept a first-party source and the optional-value extension (CD-1)? | Owner of `MSME-REFERENCE-DATA-001` | T2, T3 |
+| OQ4 Which freshness parameters apply: snapshot age bound and reconfirmation window? | Operator | MKT-07 |
+| OQ5 May free text beyond the title be published, and under which moderation rule? | Operator with counsel | Public block |
+## TAD
+### Overview and journey mapping
 
-Authoring sprint: ETA/cap 30 active minutes, one existing Markdown file, ≤60,000 B total, <600 lines, zero runtime modules/dependencies/pin changes, zero added always-load bytes, 0 inference/serving tokens, $0 new external spend. Session authoring tokens/time are reported only if measured; no fabricated usage receipt.
+**From a private listing draft to a dated public answer and a private takeover check**: editor → submission file → moderation decision → pinned snapshot → reader → catalogue view or agent read → takeover worksheet → enquiry packet. TAD consumes PRD `0.5.0`. One document and one shell stay mounted (ADR-01).
 
-Proposed implementation, after authorization: two bounded 90-minute slices, ≤10 existing runtime/contract paths plus their owner tests, ≤60 kB total incremental authored browser bytes, zero new runtime modules preferred, every authored file <600 lines and every chunk <500,000 B. Current core is 508 lines and main view 556; extend/factor existing owner modules before reaching the cap. Reuse an existing module, never evade the limit by adding another evaluator. Refresh scope/budgets on drift. Keep explanations/review assets lazy beyond active workspace; no new always-load instruction.
+| Journey stage | Workflow | Data flow | Orchestration / harness | Topology nodes | Component |
+|---|---|---|---|---|---|
+| Buyer Discover | N/A: single-actor read | Pinned snapshot → dated answer → view | N/A: no model in the path | Catalogue view, request router, catalogue reader, pinned catalogue pack | T2–T5 |
+| Buyer Engage | N/A: single-actor local task | Dated answer → takeover worksheet | N/A: no model | Catalogue view, takeover evaluator | T6 |
+| Buyer Complete | Publication and introduction (D2) | Worksheet → enquiry packet | N/A: no model | Catalogue view, intake channel | T8 |
+| Seller Engage and Complete | Publication and introduction (D2) | Draft → submission file | N/A: no model | Listing editor and draft store, intake channel | T1 |
+| Operator review | Publication and introduction (D2) | Submission → decision → snapshot | N/A: no model | Moderation records, pinned catalogue pack | T7 |
 
-## ADR-01 — Retain the single mounted shell
+All five flow types are classified for MKT-01–09. Journey, workflow, data flow and topology apply and are drawn as D1, D2, D3 and D5. Orchestration and harness flow is not applicable: the slice calls no model, so no D4 is drawn. D6 covers lanes and boundaries.
+### Division of work and reuse record
 
-**Decision retained:** preserve the existing document/hash router/lazy SME mount and shared panel. Source implementation exists; complete COM-01–08 acceptance remains open. Alternatives: a separate document loses continuity; a new path router adds unneeded host work; a framework rebuild duplicates near-built capability. Recover by reverting only an evidenced route regression and checking direct URLs/history/focus; preserve drafts. Revisit only if the current route cannot meet acceptance.
+One owner per capability. Decisions use `reuse`, `extend-owner`, `retain-local` or `defer`. Inventory join: T1–T9 are the only component IDs; no parallel ownership register exists.
 
-## ADR-02 — Extend deterministic scenarios and explicit owner review
+| ID / capability / criteria | Source export and current consumers | Decision and smallest delta | Boundary and deliberate difference | Acceptance and removal |
+|---|---|---|---|---|
+| T1 listing facts and submission / MKT-05 | `drafts.js` `LISTING_FIELDS`, `validListing`; consumers `app.js`, `workspace-graph.js`, `workspace.js` | `extend-owner`: one pure projection from a saved listing to a submission (public block, attestation, private block). No field added | Browser-safe, pure. The source link and country never enter the public block | Listing tests; nothing removed |
+| T2 catalogue source and snapshot / MKT-06 | `reference.source/v1` descriptor and `reference.snapshot/v1` body (G3); one synthetic source today | `reuse` the contract; add one first-party source under jurisdiction `SG` and a deterministic snapshot build. Whether an existing script canonicalizes a snapshot is unverified: inspect before adding one | Data only; public rows only | Digest and key-set check per build |
+| T3 catalogue reader / MKT-02, 07, 09 | `openReferenceReader`; consumer `sme-reference-tools.ts` | `extend-owner` (CD-1): optional values for unknown facts, owned by the reader's plan owner. Admit the pack in a released build with a configured review-age bound | Domain, runs at the edge and in the local runner | Reader tests; existing refusals unchanged |
+| T4 read transports / MKT-09 | `REFERENCE_TOOLS`, `/api`, `/mcp`, `/service.json`, local runner | `reuse`: zero new tool identities | Transport only; no calculation | Parity cases |
+| T5 catalogue view / MKT-01–03 | Shared table and row components already pinned by the workspace | New lazy module mounted by the existing navigation; justified by the 599-line shell file. No second table, router or store | View; reads through T4 | Browser suite; nothing removed |
+| T6 takeover carry-over / MKT-04 | `invokeSmePackTool`, `applySmePatch`, `TAKEOVER_PACK` | `extend-owner`: one mapping from a public row to a typed input patch with dated evidence. Unit conversion between minor-unit facts and worksheet money is defined and tested at the owner | Domain; arithmetic stays in the existing evaluator | SME tests |
+| T7 moderation and publication / MKT-06, 07 | Protected release path and `docs/deploy-boundary-register.json` | New written policy and one register entry; no new controller | Operator procedure; private records stay off the source host | Release receipts; rollback drill |
+| T8 enquiry packet / MKT-08 | Buyer-context fields in `TAKEOVER_PACK`; worksheet serializer | `extend-owner`: one local export projection | Browser-safe; prepare-only; no network | SME browser suite |
+| T9 freshness status / MKT-07 | Existing status and environment owner | `reuse`: show catalogue as-of and expired state | View | Browser suite |
 
-**Status:** proposed; binds PRD/TAD `0.4.1`. Constraint gate: $0 external spend, no new data service, no model dependency, protected facts, deterministic results, portable worksheets and one owner. Existing deterministic comparison meets those constraints. A contract-only adapter is acceptable for transport differences but cannot contain calculation or authority logic.
+**CD-1, contract difference.** The listing contract keeps unknown as an explicit absent value. The reader requires a value for every declared field. A catalogue that turned unknown into zero would break MKT-03. The smallest delta is an owner extension that lets a field be declared optional and keeps the row key-set strict; until it is accepted, the catalogue cannot publish a listing with an unknown fact. **Dependency order:** portable contracts → domain owners (T1, T3, T6) → transports (T4) → views (T5, T8). No sibling-checkout import. **Compatibility cases:** accepted and refused rows, key order, decimal and integer encoding, digests, bounds, expiry, duplicate keys, cancellation.
+### Catalogue, submission and enquiry contracts
 
-| Alternative | Argument / feasibility | Outranking and consequence |
+| Record | Contents | Never contains |
 |---|---|---|
-| Direct native reuse plus owner extensions | Existing arithmetic, 2–3 rows, UI/tool schemas and exports; missing deltas/policy/lineage stay with owner | selected: smallest gap and no runtime service; must version compatibility deliberately |
-| Keep current absolute comparisons | Zero implementation cost and a viable fallback | second: no new value claim; select if five-task experiment shows no comparison pain |
-| Add independent simulator/package | More features, but new state/formulas, invalid domain assumptions and bundle/support cost | rejected for this increment; requires repeated evidenced need and successor ADR |
-| Copy UI logic into tool adapters | Quick prototype but inconsistent refusals and duplicate ownership | rejected; all surfaces call existing evaluator |
-| Add stochastic operational model | Needs calibrated data, distributions and domain validation unavailable here | deferred; no seeds, percentile bands or queue/waste estimates are implied by interval ranges |
+| Public row (proposed source `SG/business-transfer-listings`, key `ref`) | Opaque reference; seller-chosen public title up to 120 characters; category; broad area; currency; asking amount, monthly revenue, monthly profit or loss and monthly rent in whole minor units; established year; lease end; premises area; staff count; facts-as-of date; moderation date; basis code | Trading or legal name unless the seller chose it as the title; address; contact; registration identifier; source link; documents; private notes |
+| Submission file (proposed `commerce.listing-submission/v1`) | Public block; attestation of authority to offer the business, consent to publish the public block, and the facts-as-of date; private block with contact and optional identifying details | It never enters the source host or a snapshot; the operator holds it privately |
+| Moderation record (operator-private) | Reference, submission digest, policy version, decision (`publish`, `return`, `decline`, `withdraw`), reason code, date | Not published; the public row carries only the moderation date |
+| Enquiry packet (proposed `commerce.transfer-enquiry/v1`) | Reference; snapshot digest and as-of date; declared budget, timing and experience from the existing buyer-context fields; a message up to 280 characters; the buyer's reply channel | Seller contact; worksheet figures unless the buyer adds them |
 
-Policy and explanation metadata remain in the domain owner; generic encoding/grammar remains in shared utilities. Before replacement or schema promotion, test accepted/refused inputs, canonical bytes/digests, errors, bounds, cancellation, revision races, deterministic outputs and idempotent preparation. Remove superseded local behavior in the same accepted replacement; a compatibility shim needs actual callers, a retirement trigger and a check.
+Limits reuse existing bounds: a snapshot and an answer each fit 65,536 B, so the MVP ceiling is 100 rows, matching the existing 100-record draft ceiling. Proposed reason codes: `incomplete-required-fact`, `personal-data-in-public-block`, `attestation-missing`, `unsupported-claim`, `duplicate-listing`, `stale-facts`, `seller-withdrew`, `out-of-jurisdiction`. Listing text is rendered as text and treated as data by any agent client, never as instructions.
 
-Rollback restores exact prior source/pins and disables the new optional projection while preserving user-exported worksheets. Reject unsupported future versions without data mutation; baseline rollback never replays a payment or changes a live offer. Revisit on failed compatibility, repeated >5-minute buyer task, or a measured independent second consumer.
+**Value-moving flow: not applicable in this slice.** No fee, deposit, escrow or settlement occurs; the catalogue moves information and the parties transact elsewhere. Reviewer: Commerce product function. A priced stream reuses the first-dollar owner's flow under its own decision. **Policy evidence:** moderation inputs are versioned (policy version, submission digest); a decision carries a reason code; a missing attestation blocks publication. A passed moderation proves consent and completeness as declared. It proves neither the truth of a figure nor legal compliance.
+### Workflow: publication and introduction
 
-Deployment TCO comparison: existing cached local browser has $0 incremental infrastructure/model target and unknown labor/support; an optional self-hosted adapter uses existing device resources with allocation unknown; hosted shared execution has unknown quota/headroom and is not selected. No 12-month TCO or savings figure is evidenced. Any new provider effect requires current hard-$0/deny-at-quota proof; unknown cost blocks that effect only.
+**Trigger:** a seller sends a submission, or a buyer sends an enquiry. **Actors:** seller, operator, protected release path, edge runtime, buyer.
 
+**Happy path:** (1) the seller prepares and sends a submission; (2) the operator applies the policy and records `publish`; (3) the operator builds a snapshot candidate holding public rows only; (4) the release path integrates and deploys the exact revision on operator instruction; (5) a buyer reads the catalogue and receives a dated answer; (6) the buyer sends an enquiry packet; (7) the operator introduces the parties with the seller's consent.
+
+**Alternate paths:** the operator records `return` with field reasons and the seller corrects and resends; the seller withdraws and the row is absent from the next snapshot; the seller declines an introduction and the buyer is told without any contact disclosed.
+
+**Error paths:** a private key in a candidate fails the build and nothing is published; a snapshot past its age bound is refused and the view shows the out-of-date state; a wrong or disputed row is removed by rollback to the prior digest; a duplicate reference fails reader verification.
+
+**Postconditions:** the served snapshot digest equals the released candidate; every public row maps to one `publish` decision; withdrawn references are absent; private blocks exist only with the operator.
+
+**Diagram D2** · Class: User workflow · Notation: sequenceDiagram · Version: 1 — 0.5.0 draft
+**Caption**: Workflow flow. A listing reaches buyers only through an operator decision and the protected release path, and an enquiry reaches a seller only through the operator and with the seller's consent.
+
+```mermaid
+sequenceDiagram
+  participant S as Seller device
+  participant O as Operator workspace
+  participant R as Protected release path
+  participant E as Edge runtime
+  participant B as Buyer device
+  S->>O: Submission file, sent by the seller
+  O-->>S: Return or decline with reason codes
+  O->>R: Snapshot candidate, public rows only
+  R->>E: Exact revision, on operator instruction
+  B->>E: Catalogue read
+  E-->>B: Dated answer with digest
+  B->>O: Enquiry packet, sent by the buyer
+  O-->>S: Introduction, with seller consent
+```
+### Journey and data flow diagrams
+
+**Diagram D1** · Class: Journey stage map · Notation: flowchart LR · Version: 1 — 0.5.0 draft
+**Caption**: User journey flow. Buyer and seller each move through the five stages named in the PRD journeys, which are this diagram's inventory.
+
+```mermaid
+flowchart LR
+  subgraph buyer_path["Buyer journey"]
+    b_trigger["Trigger<br/>Actor · buyer"]
+    b_discover["Discover<br/>Consumer · catalogue view"]
+    b_engage["Engage<br/>Executor · takeover check"]
+    b_complete["Complete<br/>Producer · enquiry packet"]
+    b_return["Return<br/>Consumer · catalogue view"]
+  end
+  subgraph seller_path["Seller journey"]
+    s_trigger["Trigger<br/>Actor · seller"]
+    s_discover["Discover<br/>Consumer · submission guidance"]
+    s_engage["Engage<br/>Producer · listing editor"]
+    s_complete["Complete<br/>Producer · submission file"]
+    s_return["Return<br/>Consumer · operator message"]
+  end
+  b_trigger -->|"read-only"| b_discover
+  b_discover -->|"sync request"| b_engage
+  b_engage -->|"batch · buyer export"| b_complete
+  b_complete -->|"read-only · newer snapshot"| b_return
+  s_trigger -->|"read-only"| s_discover
+  s_discover -->|"sync request"| s_engage
+  s_engage -->|"batch · seller export"| s_complete
+  s_complete -->|"batch · reconfirm or withdraw"| s_return
+```
+
+**Diagram D3** · Class: Data flow · Notation: flowchart LR · Version: 1 — 0.5.0 draft
+**Caption**: Data flow. Private facts leave a device only as a file its owner sends; only public rows are pinned and served; the same dated answer feeds the view, the agent read and the private check.
+
+```mermaid
+flowchart LR
+  draft["Private listing draft<br/>Store · browser database"]
+  submission["Submission file<br/>Producer · local file"]
+  decision["Moderation decision<br/>Router · operator record"]
+  snapshot["Pinned snapshot<br/>Store · static asset"]
+  answer["Dated answer<br/>Producer · read service"]
+  view["Catalogue view<br/>Consumer · lazy module"]
+  agent_read["Agent read<br/>Consumer · protocol client"]
+  worksheet["Takeover worksheet<br/>Store · tab memory"]
+  packet["Enquiry packet<br/>Producer · local file"]
+  draft -->|"batch · seller export"| submission
+  submission -->|"batch · seller-sent file"| decision
+  decision -->|"batch · publish rows only"| snapshot
+  snapshot -->|"read-only · digest and age check"| answer
+  answer -->|"sync request"| view
+  answer -->|"read-only · same digest"| agent_read
+  view -->|"sync request · dated evidence patch"| worksheet
+  worksheet -->|"batch · buyer export"| packet
+```
+
+| Stage | Component | Input format | Output format | Persistence | Error handling |
+|---|---|---|---|---|---|
+| Private listing draft | T1 | Editor fields | Listing block, schema version 1 | Browser database on the device; owner-controlled | Field reasons; nothing saved when invalid |
+| Submission file | T1 | Saved listing | `commerce.listing-submission/v1` | Local file | Refused when incomplete |
+| Moderation decision | T7 | Submission file | Decision with reason code | Operator-private record; retention set by OQ2 and counsel | `return` or `decline` |
+| Pinned snapshot | T2 | `publish` rows | `reference.snapshot/v1` plus digest pin | Static asset at the released revision | Build fails on a private key |
+| Dated answer | T3, T4 | Query | `reference.answer/v1` | None; stateless | `UNKNOWN` with a reason |
+| Catalogue view | T5 | Answer | Rendered rows | Tab memory | Out-of-date state |
+| Agent read | T4 | Tool call | Same answer | None | Same refusal |
+| Takeover worksheet | T6 | Public row | Typed input patch with evidence | Tab memory; explicit export only | Whole patch refused |
+| Enquiry packet | T8 | Worksheet context | `commerce.transfer-enquiry/v1` | Local file | Refused when the reference is unknown |
+### Topology and lanes
+
+**Diagram D5** · Class: Runtime topology · Notation: flowchart TB · Version: 3 — 0.5.0 draft
+**Caption**: Topology. Private facts stay on participant devices and in the operator's workspace; the edge holds public rows only. Version note: adds the catalogue view, the pinned pack, the released reader and the operator workspace to the `0.4.3` topology; nothing is removed.
+
+```mermaid
+flowchart TB
+  subgraph device_zone["Participant device · local residency"]
+    shell["Shell document<br/>Router · cached page"]
+    browse["Catalogue view<br/>Consumer · lazy module"]
+    editor["Listing editor and draft store<br/>Store · browser database · local"]
+    checker["Takeover evaluator<br/>Executor · local function"]
+  end
+  subgraph edge_zone["Edge runtime · delivery lane · provider region"]
+    router["Request router<br/>Gateway · edge function"]
+    reader["Catalogue reader<br/>Router · read service"]
+    pack["Pinned catalogue pack<br/>Store · static asset · public rows only"]
+  end
+  subgraph operator_zone["Operator workspace · private · operator-controlled residency"]
+    intake["Intake channel<br/>Consumer · mailbox"]
+    records["Moderation records<br/>Store · private file · operator-controlled"]
+  end
+  subgraph agent_zone["Agent client · external"]
+    agent["Agent client<br/>Consumer · protocol client"]
+  end
+  shell -->|"sync request · lazy mount"| browse
+  browse -->|"sync request · stateless read"| router
+  agent -->|"sync request · read-only tools"| router
+  router -->|"sync request · in-process"| reader
+  reader -->|"read-only · digest and age check"| pack
+  browse -->|"sync request · local patch"| checker
+  editor -->|"batch · seller-sent file"| intake
+  browse -->|"batch · buyer-sent packet"| intake
+  intake -->|"batch · manual review"| records
+  records -->|"batch · protected release"| pack
+```
+
+| Node | Role | Type | Lane | Connects to | Connection type | Data residency |
+|---|---|---|---|---|---|---|
+| Shell document | Router | Cached page | Delivery | Catalogue view | Sync, lazy mount | Device |
+| Catalogue view | Consumer | Lazy module (T5) | Delivery | Request router; takeover evaluator; intake channel | Sync stateless read; sync local patch; batch buyer-sent packet | Device, tab memory |
+| Listing editor and draft store | Store | Browser database (T1) | Delivery | Intake channel | Batch, seller-sent file | Device, local |
+| Takeover evaluator | Executor | Local function (T6) | Delivery | None | None | Device, tab memory |
+| Request router | Gateway | Edge function | Delivery | Catalogue reader | Sync, in-process | Provider region; stateless |
+| Catalogue reader | Router | Read service (T3, T4) | Delivery | Pinned catalogue pack | Read-only, digest and age check | Provider region; stateless |
+| Pinned catalogue pack | Store | Static asset (T2) | Delivery | None | None | Provider region; public rows only |
+| Intake channel | Consumer | Mailbox | Authoring | Moderation records | Batch, manual review | Operator-controlled |
+| Moderation records | Store | Private file (T7) | Authoring | Pinned catalogue pack | Batch, protected release | Operator-controlled; private |
+| Agent client | Consumer | Protocol client | Delivery | Request router | Sync, read-only tools | External |
+
+**Diagram D6** · Class: Lane & deploy boundary · Notation: flowchart LR · Version: 1 — 0.5.0 draft
+**Caption**: Lane topology and deploy boundary. A catalogue candidate moves authoring → mirror → delivery through two closed gates, and each lane rolls back to its predecessor.
+
+```mermaid
+flowchart LR
+  subgraph lane_authoring["Authoring lane · source host and operator device"]
+    candidate["Catalogue candidate<br/>Producer · exact revision"]
+  end
+  subgraph lane_mirror["Mirror lane · non-public edge profile"]
+    mirror["Mirror catalogue<br/>Consumer · reader check"]
+  end
+  subgraph lane_delivery["Delivery lane · public edge route"]
+    live["Public catalogue<br/>Consumer · buyers and agents"]
+  end
+  gate_a["Boundary sandbox-to-mirror<br/>Gateway · closed"]
+  gate_b["Boundary mirror-to-delivery and catalogue-publication<br/>Gateway · closed"]
+  candidate -->|"batch · integration receipt"| gate_a
+  gate_a -->|"batch · on operator instruction"| mirror
+  mirror -->|"batch · mirror readback"| gate_b
+  gate_b -->|"batch · on operator instruction"| live
+  live -.->|"batch · rollback to prior digest"| mirror
+  mirror -.->|"batch · rollback to prior revision"| candidate
+```
+
+Solid edges are runtime calls or promotions; dotted edges are rollback paths.
+
+| Boundary | From lane | To lane | Evidence Reference | Operator instruction | Rollback statement | State |
+|---|---|---|---|---|---|---|
+| `sandbox-to-mirror` (existing) | Authoring | Mirror | None for this increment; required: protected integration receipt for the exact candidate | none | Revert to the prior protected revision; reader check on the mirror | `closed` |
+| `mirror-to-delivery` (existing) | Mirror | Delivery | None for this increment; required: mirror readback of digest, row count and key set | none | Redeploy the prior revision; live digest equals the prior pin | `closed` |
+| `catalogue-publication` (registered) | Mirror | Delivery | None; required: every row maps to a `publish` decision with attestation, and the H1 review is recorded | none | Remove the row or roll back to the prior digest; private records untouched | `closed` |
+
+| Diagram | Class | Notation | Surface | Projects | Nodes | Edges | Clusters | Version |
+|---|---|---|---|---|---|---|---|---|
+| D1 | Journey stage map | flowchart LR | flowchart / fenced block | yes | 10 | 8 | 2 | 1 |
+| D2 | User workflow | sequenceDiagram | none; rendered as source | no | 0 | 0 | 0 | 1 |
+| D3 | Data flow | flowchart LR | flowchart / fenced block | yes | 9 | 8 | 0 | 1 |
+| D5 | Runtime topology | flowchart TB | flowchart / fenced block | yes | 10 | 10 | 4 | 3 |
+| D6 | Lane & deploy boundary | flowchart LR | flowchart / fenced block | yes | 5 | 6 | 3 | 1 |
+### Ecosystem and invocation
+
+| Participant / job | Value exchange / payer | Native owner | Interface / authority | Evidence / gap | Cost, privacy and exit |
+|---|---|---|---|---|---|
+| Buyer / shortlist and check | Comparable dated facts for attention; pays nothing in the MVP | T5, T6 | View and local check; no effect authority | None; H3 | $0; no personal data held by the service; leaves by closing the tab |
+| Seller or intermediary / list once | Qualified interest for declared facts; candidate payer of S1 | T1, T7 | Submission file; consent and attestation | None; H2 | $0 listing; private block held by the operator; withdrawal on request |
+| Operator / moderate and introduce | Supply and trust for review time | T7 | Policy, release path, intake channel | None; capacity unmeasured | Review minutes; retention per counsel; halt by closing the gate |
+| Agent client / read and cite | Dated answers for citations | T4 | Three read tools; discovery grants no mutation | Source checks only | 0 tokens; no credentials |
+| Edge provider / serve public rows | Included allocation | Existing delivery owner | Static asset and stateless read | No current quota receipt | $0 by receipt only; exit: data is portable JSON |
+| Counsel / assure obligations | Review for a fee outside the $0 product scope | C11 owner | Written review | None; H1 | Operator's decision; blocks contact, not local work |
+
+**Developer path:** discover through `/service.json` and the tool list → rehearse with the local runner and the synthetic pack → invoke the three reads without credentials → no events → reconcile by `answerDigest` and `snapshotDigest` → support through the product owner → retirement by a versioned source revision. **External seams:** no paid dependency, no key, no licence change; inspiration provenance is G7. Discovery and read routes cost zero tokens. No tool identity, federation contract or status surface changes.
+
+| Surface | Existing identity and owner | Mode | Unsupported reason or boundary |
+|---|---|---|---|
+| Human UI | Catalogue view at `#transfers` and saved-draft submission at `#transfers?list` | Read; prepare-only for enquiry and submission | Offline browsing unsupported in the MVP |
+| HTTP | `/services/sme-business-pack/api` and `/service.json` | Read-only | No write route |
+| MCP | `/services/sme-business-pack/mcp`; `reference.sources.list`, `reference.source.describe`, `reference.records.find` | Read-only; zero tokens | No listing-write or enquiry tool |
+| Local runner | `scripts/reference-stdio.mjs` | Read-only | Needs the pack supplied locally |
+| WebMCP | Existing planning tools in the active SME view | Unsupported for catalogue reads | Reference tools are not registered there; revisit after MKT-09 |
+| `/`, `#`, `@` | Existing Invocation Register in `src/invocation/catalog.ts` | No new alias | Deferred until an owner declares and checks one |
+### Quality attributes
+
+| Attribute | Scenario | Pattern | Validation |
+|---|---|---|---|
+| Performance | 100 rows answered inside 65,536 B and the 2,000 ms service deadline | Bounded read; filtering on the device | Reader test with a 100-row fixture |
+| Scalability | More than 100 rows or 65,536 B | Refuse with `result-over-bound`; paging or storage needs a successor ADR | Over-bound fixture |
+| Security | Private data in a public row; markup or instructions in seller text; forged submission; stale-listing misuse | `personal: false` schema, strict keys, text rendering, attestation and moderation, existing content security policy, credential refusal on read routes | Negative fixtures; browser assertions |
+| Observability | Which catalogue is live and how old | Digest, as-of and release identity in every answer; no telemetry | Readback at each release |
+| Token cost | Any catalogue request | No model in the path | Zero by construction; source check |
+| Offline behaviour | Connectivity lost | Editor, check and exports keep working; browsing states that the catalogue is unavailable and shows no unverified rows | Offline browser cases |
+| TCO | Twelve months of the selected model | Static asset and stateless read inside the included allocation | Quota receipt before any provider effect; see ADR-03 |
+| Device reach | 320, 360, 390, 768 and 1280 CSS px; 200% text; keyboard and touch | Existing responsive shell and shared components | Existing shell suites extended to the view |
+### Native design adoption and bounds
+
+| Concern | Reused owner | Acceptance and gap |
+|---|---|---|
+| Identity and illustration | Existing document and assets | No new brand, illustration or font; no listing photos |
+| Tokens and typography | Pinned shared profile, toolbar and panel | Existing digests; contrast and text zoom checked in the view |
+| Table and rows | Shared table and one-value-per-row components | One table; no local grid or renderer |
+| Settings | Existing navigation and view state | No new preference store; filters live in tab memory |
+| Status and evidence | Existing status owner | Catalogue as-of and expired state shown apart from runtime readiness |
+
+**Implementation bounds, after authorization:** three 90-minute slices; at most 12 existing paths plus two new modules (view; submission and packet projection); at most 60 kB added browser source; zero new dependencies; every file under 600 lines and every chunk under 500,000 B; zero always-load bytes added, since the view loads lazily; zero serving tokens; $0 external spend. **Loop bounds:** three correction cycles per slice, stopping after two without a blocker reduction.
+## ADR-03 — Publish the catalogue as a pinned snapshot read by the existing reader
+
+**Status**: Proposed · **Date**: 2026-11-30
+
+**Context.** Buyers and agents need one public, dated, verifiable catalogue. Constraints: K1 $0 with fail-closed costs; K2 one owner per capability; K3 no personal data at the edge; K4 no account system; K5 stale data fails closed; K6 the file and chunk caps.
+
+**Decision.** Publish public rows as a first-party source in the existing descriptor and snapshot contract, serve them through the existing reader and its three read tools, and update the catalogue by releasing an exact revision. The view reads the whole catalogue through the stateless read route and filters on the device.
+
+| Alternative | Constraint gate | Argument | Relation |
+|---|---|---|---|
+| A: pinned snapshot + existing reader | pass | Reuses digest, expiry, review-age and bound refusals; agents get it with no new tool; rollback is a redeploy | Selected. Needs CD-1 and one stateless POST read from the view |
+| B: static JSON asset with a view-only renderer (FOSS) | `fail-K2` | Smallest code and works offline, but adds a second reader whose expiry rule can disagree with the agent path | Rejected; revisit as a browser build of the same reader if offline browsing is evidenced |
+| C: storage-backed catalogue with operator write routes | `fail-K4`, K1 unproven | Updates without a release, but needs operator authentication, a new binding and quota proof | Deferred; trigger: updates more often than weekly release capacity |
+| D: self-managed FOSS marketplace engine with a relational database | `fail-K1`, `fail-K2` | Full multi-vendor features, but needs an always-on host and duplicates listing, table and release owners | Rejected for this increment |
+
+A outranks B on K2 and K5 and is outranked by B on offline reach; that incomparability is recorded, and K2 decides because a hard constraint is not traded. **Reuse compatibility:** direct owner reuse with one owner extension (CD-1); no extraction, since one new consumer does not justify a shared package. **Consequences.** Positive: one verification path for people and agents, and a full audit trail per catalogue change. Negative: every catalogue change is a release; browsing needs a network; the row ceiling is 100. Neutral: catalogue content cadence is tied to release capacity. **Recovery:** redeploy the prior revision. **Revisit:** CD-1 refused, more than 100 rows, or measured offline need.
+
+| Dimension | A: managed edge, static pack | D: self-managed FOSS engine | C: managed storage on the same edge | Delta / 12 months |
+|---|---|---|---|---|
+| Infra cost | $0 target inside the included allocation; receipt required | Unknown; above $0 for an always-on host | $0 target; unverified | Not computed: inputs unknown |
+| Egress cost | None expected for a small static asset; unverified | Unknown | Unknown | Not computed |
+| Token cost | 0 | 0 | 0 | 0 |
+| Ops burden | Low to medium: manual moderation, one release per change | High | Medium | — |
+| Vendor risk | Medium: one edge provider; data portable | Low | Medium | — |
+## ADR-04 — Accountless submission and enquiry by owner-sent files
+
+**Status**: Proposed · **Date**: 2026-11-30
+
+**Context.** A seller must reach the operator and a buyer must reach a seller, while the service holds no accounts (G5) and must hold no personal data at the edge (K3). **Decision.** Each party prepares a file on their own device and sends it personally to an operator-published intake channel. The operator moderates, publishes and introduces. The service transmits and stores nothing.
+
+| Alternative | Constraint gate | Argument | Relation |
+|---|---|---|---|
+| A: owner-sent files, operator-mediated | pass | No server state, no personal data at the edge, no abuse surface; tests supply and demand with the delivered editor | Selected |
+| B: server intake route with durable storage and notification | `fail-K3`, `fail-K4` | Less friction, but stores personal data and needs rate limiting, abuse handling, retention and a notification provider | Deferred; trigger: enquiry volume above the operator's stated weekly capacity |
+| C: self-hosted FOSS form or inbox service | `fail-K1` unless an existing host is admitted | Open source, but adds a host, an inbox store and the same personal-data duties | Rejected for this increment |
+| D: publish seller contact in the catalogue | `fail-K3` | Zero mediation, but exposes sellers and breaks P1 | Rejected |
+
+**Rationale.** The riskiest unknown is supply (H2), and A tests it with no build. **TCO:** every option has zero token cost. A adds no infrastructure and a low-to-medium operator burden; B and C add storage, notification and abuse-handling costs that are unknown and unverified against the $0 bound. **Consequences.** Positive: the smallest privacy surface. Negative: manual effort, slower response, and no delivery confirmation inside the product. **Recovery:** stop publishing the intake channel; nothing is stored to unwind. **Revisit:** the capacity trigger above, with a personal-data review first.
+## ADR-05 — Order of first-dollar streams
+
+**Status**: Proposed · **Date**: 2026-11-30
+
+**Decision.** Test S1 first. Constraints: a segment reachable now; no new provider effect without a decision; delivery by one operator. S1 and S2 pass; S3 fails "a segment exists now"; S4 fails "delivery by one operator" and the H1 review. S1 and S2 are incomparable on willingness to pay, which is unknown for both. S1 is tested first because each paying seller also adds supply, which is H2. No winner is asserted on demand.
 ## MVP
 
-### Accepted slice, checks and readiness
+**Projects**: PRD Must MKT-01–09 · TAD T1–T9 · ADR-01, ADR-03, ADR-04 at `COMMERCE-CONTROL-PLANE-001@0.5.0`. The [rehearsal checks](#local-rehearsal-and-moderation) cover the local rungs below.
 
-MVP consumes COM-01–08, DEC-01–06, T1–T7 and ADR-01/02 at `0.4.1`. It is one enhancement inside the current SME workspace. Existing source/liveness evidence reduces discovery work; it does not satisfy the proposed enhancement or grant baseline changes.
+| Layer / component | File or module | Local rung | Delivered rung | Gap / priority | Exit VCC |
+|---|---|---|---|---|---|
+| T1 submission projection | `transfer-records.js` and saved listing editor | `dev-proven` | `undocumented` | Operator intake channel pending | MKT-05 |
+| T2 catalogue source and snapshot | `config/transfer-rehearsal.json` and rehearsal builder | `dev-proven` | `undocumented` | Consented real supply pending | MKT-06 |
+| T3 reader with optional values | Reference source and reader | `dev-proven` | `undocumented` | Real review-age policy pending | MKT-02, MKT-07 |
+| T4 read transports | Existing service API, MCP and stdio | `dev-proven` | `undocumented` | Same digest on all three local transports | MKT-09 |
+| T5 catalogue view | `transfer-catalogue.js` and shared table | `dev-proven` | `undocumented` | Buyer trial pending | MKT-01–03 |
+| T6 takeover carry-over | Transfer projection into the native takeover calculator | `dev-proven` | `undocumented` | Private worksheet and dated check download | MKT-04 |
+| T7 moderation and publication | Rehearsal policy, decision builder and boundary register | `dev-proven` | `undocumented` | H1 and real publication closed | MKT-06, MKT-07 |
+| T8 enquiry packet | Buyer-context projection | `dev-proven` | `undocumented` | Real introductions pending | MKT-08 |
 
-| Criteria | Current evidence | Completion boundary |
+T9 reuses the status owner and has the same rungs, with exit MKT-07. Rungs recorded for G1–G3 stay with those owners and do not transfer here.
+
+| Beat | Buyer demonstration (MKT-01–04, 08, 09) | Seller and operator demonstration (MKT-05–07) |
 |---|---|---|
-| COM-01–08 | G1 source and ER-LIVE bounded navigation/layout; full matrix not executed here | retain existing owner browser groups; all route/focus/race/offline/device cases required for closure |
-| DEC-01–06 | G2/G3 provide reusable foundation; G4 identifies gaps | candidate implementation present; 26 unit/HTTP/MCP tests and focused desktop/mobile/offline browser checks cover DEC behavior. The full source gate and broader COM matrix remain separate evidence |
-| Authoring | One joined owner, exact grounding/pins, addressed five roles and flow source | source checks/projection/link/continuity evidence; no product rung advancement |
+| Hook | "What would I need in cash to take this one over?" — 20 s | "I want to list without telling the street." — 20 s |
+| Probe | Browse, filter by area and asking ceiling, open one listing — 40 s | Open a saved listing, leave revenue unknown, read the public and private labels — 40 s |
+| Reveal | VCC MKT-04: the worksheet shows the declared facts with dated evidence and computes cash to close — 60 s | VCC MKT-06: the built snapshot holds the public row and no private key — 50 s |
+| Domain action | Prepare an enquiry packet; show that no request left the device — 40 s | Record `publish`, then read the row through an agent tool with the same digest — 40 s |
+| Close | Expire the snapshot clock; the view refuses stale rows — 20 s | Withdraw the listing; the next snapshot omits it — 30 s |
+| Total | 180 s | 180 s |
 
-**Traceability:** COM → T1/T6/T7 → ADR-01 → existing shell/workspace/tool checks; DEC-01/03 → T2/T4 → ADR-02 → SME core/browser; DEC-02/04 → T3/T4 → ADR-02 → protected patch/confirmation cases; DEC-05 → T5 → ADR-02 → import/export corpus; DEC-06 → T6 → ADR-02 → adapter parity/refusal corpus. The implementation extends these existing suites; the focused decision browser module is called by the existing SME browser owner, without a parallel check controller. Independent owner runners judge outcomes; author assertions do not satisfy VCCs.
+**Domain-object rubric.** The domain object is a dated, consented business-for-sale listing and a buyer's private takeover check against it. All four criteria are unassessed: no evaluator has observed the experience. Highest contiguous level: none. Blocker for the first level: T2 and T5. **Min-viable scope:** MKT-01–09 with synthetic rows locally, then real rows only through the `catalogue-publication` boundary.
+### Roadmap
 
-**Demo skeleton:** Hook: owner asks what one price change does → Probe: declare baseline and one candidate, protecting a cost → Reveal = DEC-01/03 reconcile the result and its working → challenge a protected edit (DEC-02 refusal) → Close: decline/confirm deliberately and export the worksheet. Proposed ≤3-minute demo plus five ≤5-minute tasks; not yet timed. Core functionality, theme/innovation, technical integration and usefulness/agent experience are all **unassessed** for this enhancement; require source-bound checks and buyer comparison before ratings.
+**Owner and join:** one product roadmap at `COMMERCE-CONTROL-PLANE-001@0.5.0`; the `0.4.3` steps R0–R5 remain history under their own revision.
 
-### Roadmap and bounded RAO steps
+| Phase / outcome | Pain evidence / rank | Reuse / new delta / owner | Prerequisite / exit VCC | Bounds / wait condition | Stop, recovery / next check |
+|---|---|---|---|---|---|
+| M0 specification | Hypotheses only | This draft / Product | Operator request / authoring checks pass | One file under 600 lines and 128,000 B; zero runtime delta | Keep the draft if admission is refused; OQ1 |
+| M1 obligations and policy | H1 / gates all contact | Written review and moderation policy v1 / Operator | M0 / review recorded, policy versioned | No build; external wait on counsel: recheck on the written review | A blocking condition stops M3 and M5 and narrows scope |
+| M2 mechanism slice with synthetic rows | P2, P3, H4 / near-built | T2–T6, T8, T9 / Product | M0 and OQ3; not M1, since no real person or fact is involved / MKT-01–04, 07–09 pass locally | Three 90-minute slices; caps above | Stop on CD-1 refusal; revert optional fields |
+| M3 supply test | P1, H2 / riskiest | Delivered editor, no build / Operator | M1 and a recorded decision to contact / ≥5 of 15 complete, consented submissions in 14 days | External wait: recheck on each reply; no ETA | 0 of 15 stops M4 and M5; fewer than 5 narrows the fields |
+| M4 submission and publication drill | P1 / depends on M3 signal | T1, T7 / Product | M2 and at least 2 submissions in M3 / MKT-05, 06 pass; rollback drilled | One 90-minute slice | Revert the projection; private drafts unaffected |
+| M5 first real catalogue | P1, P2 | Release path / Operator | M1, M4 and the three boundary rows / live digest and row count read back | Quota receipt first; wait on operator instruction | Roll back to the prior digest |
+| M6 learning | H3, H5, H6 | Learning owner / GTM function | M5 / thresholds in the experiment rows | 30-day window | Stop or pivot per the GTM thresholds |
 
-One product roadmap under this join; the existing first-dollar record alone owns payment and validation learnings.
-
-| Step / phase | Role, one action and observable outcome | Prerequisite / exit | Bounds / stop / recovery |
-|---|---|---|---|
-| R0 / specification | Product function specifies one owner-grounded increment → this artifact | User authoring request; continuity, links, projection and affected checks | 30 min, one file ≤60 kB, zero runtime delta; retain exact draft if release authority unavailable |
-| R1 / contract | Domain maintainer extends current scenario/worksheet contract → compatible baseline/policy/lineage | Implementation authorization; DEC contract and legacy-corpus checks | First 90 min slice with R2; ≤60 kB total delta, no added service; stop before schema ambiguity or file cap |
-| R2 / projection | UI maintainer projects the accepted contract in existing table/editor → one coherent view | R1 export/schema first; DEC unit/browser acceptance | Same first slice; zero second store/router; revert optional fields on incompatibility |
-| R3 / verification | Existing evaluator runners verify the exact candidate → evidence for COM/DEC | R1/R2; full affected negative/race/offline/mobile/parity cases | Second 90 min slice; ≤3 correction cycles, stop after two without blocker reduction |
-| R4 / delivery | Product release owner promotes exact protected candidate → separate Dev/Prod/rollback receipts | Source integration, provider cost proof and explicit effect authority | External wait: recheck on exact approval/receipt; no deployment ETA or assumed grant |
-| R5 / learning | GTM function records priced pilot outcome → successor context in existing learning owner | Usable accepted slice and contact/payment authority | Proposed seven-day observation window; stop/pivot below; no outreach in this task |
-
-Source order is owner contract/checks → compatible export/version → exact pin/lock if changed → adapter/view projection → affected checks. Any upstream shared-owner change follows that dependency order in its own scope; no opportunistic dependency upgrades.
-
+M2 does not outrank M3. They are disjoint: M3 waits on people, M2 is local work with synthetic rows, and M2's output is the artifact M6 needs. **Reuse rollout:** owner checks → CD-1 export → pack admission → transports → view; rollback restores the prior pins. **Deferred ideas:** every Won't item above, with owner Product and revisit on the trigger named in ADR-03 or ADR-04. **Milestones:** documentation (M0), local proof (M2, M4), source release and deployment (M5), first collection (S1, separate evidence) and repeat demand (H6) each need their own evidence.
 ## GTM
 
-GTM consumes PRD/TAD/ADR/MVP `0.4.1`; it creates no new feature requirement. Proposed offer: an owner-guided setup and explanation of one existing baseline/candidate worksheet. The existing first-dollar plan remains the only payment/learning record. No buyer, paid price, payment mechanism outcome, recognized revenue or collection is evidenced by this authoring task.
+**Projects**: the MVP slice · pains P1–P4 · no willingness-to-pay evidence at `COMMERCE-CONTROL-PLANE-001@0.5.0`.
 
-| Stream / rank | Constraints → argument → decision | Evidence / next experiment |
-|---|---|---|
-| 1 / assisted setup and decision review | Reuses current local workflow; no new hosting or provider. Shortest credible path if owner pain exists | hypothesis; five interviews then three priced walkthroughs. A US$1-equivalent local-currency collection is a validation threshold, not a selected price or revenue claim |
-| 2 / recurring support | Needs repeated use and measured support load; greater trust/retention burden | deferred until two repeat-use observations and positive contribution evidence |
-| 3 / hosted subscription or transaction take-rate | Needs separately authorized reliable serving/settlement and verified zero-cost bounds | Won't this increment; not proven by a static demo or tool registration |
+| Stream | Segment exists now | Distance to first dollar | Mechanism | Demand | Collected revenue |
+|---|---|---|---|---|---|
+| S1 assisted listing preparation for a seller, fixed fee | Hypothesis; unreached | 1 | Not evidenced here; the first-dollar owner holds the checkout record | no | none |
+| S2 assisted takeover review for a buyer, fixed fee | Hypothesis; unreached | 2 | Same | no | none |
+| S3 featured or recurring listing plan | no | 3 | no | no | none |
+| S4 fee on a completed transfer | no | Won't (this increment) | no | no | none |
 
-**Experiment:** after authorized contact, ask five qualified owners about their latest real comparison, workaround, frequency and time cost; show the same priced offer to three qualified walkthrough participants over seven days. Log actual time-to-result, explanation comprehension, protected-edit refusal, explicit offer acceptance/decline, support minutes and repeat request. Price comes from willingness-to-pay evidence, not this plan. Success hypothesis: ≥3/5 report the same recent pain, ≥2/3 complete the task, and ≥1 deliberately purchases a permitted fulfilled service. Mechanism proof and demand validation stay separate; a synthetic test payment proves neither. Stop/pivot after 0/5 recent pain or 0/3 offer acceptance; retain the current free comparison and record the successor rather than add scope. Unreachable buyers are an external blocker, rechecked on a qualified prospect, not an inferred failure or an ETA.
+Free listing and free browsing stay the core. Price comes from observed willingness to pay, not from this plan.
 
-Contribution = collected service price − payment fees − delivery labor − allocated serving/hosting − support/refunds. Record recognized revenue separately from cash collected, tax and reversals. Price, conversion, labor rate, CAC, LTV, retention and total hosting allocation are unknown. Income statement, cash flow and balance sheet are not produced from invented inputs; future finance projections must reconcile collections, working capital and closing cash at this join. Base/downside/upside remain input-driven scenarios, not a forecast: downside includes zero conversion; upside is capped by measured delivery capacity. $0 bootstrap capital, no funding ask and no claim of break-even/runway.
+| E-id / H | Method | Metric · denominator · window | Pass / fail | Bounds | Consent and authorizing role |
+|---|---|---|---|---|---|
+| E1 / H2 | Invite owners and intermediaries to fill the delivered editor and send a submission | Complete consented submissions · 15 contacted · 14 days | Pass ≥5; fail 0; otherwise inconclusive | $0; no build; operator time | Explicit consent per submission; operator decision to contact |
+| E2 / H3 | Observed buyer task on the published or synthetic catalogue | Completed tasks in ≤5 minutes · 5 buyers · first pilot window | Pass ≥3; fail ≤1 | $0; 0 tokens | Consent to observation; no recording kept without it |
+| E3 / H5 | One priced assisted-preparation offer to E1 submitters | Acceptances and payments · submitters offered · 14 days | Pass ≥2 accept and ≥1 pays; fail 0 accept | $0 spend; any priced offer needs its own decision | Operator decision; payment evidence in the first-dollar owner |
+| E4 / H6 | Count qualified enquiries per published listing | Listings with ≥1 enquiry · published listings · 30 days | Pass ≥30%; fail 0% | Operator time | Enquirer consent to forwarding |
 
-Operations: existing product owner triages route, import, input-policy, arithmetic and readiness incidents; retain explicit customer consent and redacted evidence. No private worksheet telemetry. Recovery restores known-good source/pins and preserves exportable facts. New customer obligations, data retention or regulated use require a scoped decision before that dependent pilot. Pitch deck, full business plan and financial model are deferred until an actual audience decision needs sourced projections.
+All thresholds are proposed and are registered before the first observation. A sample this small leaves wide uncertainty; a pass supports a next test, not a demand claim. **Learn loop:** completed submissions, completed buyer tasks, paid conversion and review minutes → a successor Context in the learning owner. **Execution-integrity VCCs:** each experiment is registered before observation and each claim cites its record; checks are named when the records exist. **Ecosystem dependency:** the seller and operator rows above with P1. **Reuse outcome measurement:** time from saved listing to sent submission, and repeated or failed actions, for the same seller journey before and after T1; savings are unmeasured. **Roadmap join:** M3 and M6.
 
+**Economics.** Contribution = collected fee − payment fees − operator minutes × labour rate − allocated serving − refunds. Price, conversion, labour rate, acquisition cost and retention are unknown. Recognized revenue and collected cash are recorded separately; no first dollar is claimed. Bootstrap at $0; no funding ask. **Operations (C10).** The operator reviews submissions inside a stated weekly capacity and queues the rest; a wrong, disputed or withdrawn listing is removed in the next snapshot or by rollback; a takedown request is handled within the publication target; private records are retained only as counsel advises. Projections (deck, plan, model) are deferred until an audience decision needs them.
 ## C01–C16 coverage
 
-Join `COMMERCE-CONTROL-PLANE-001@0.4.3`, as of 2026-11-16. A covered row means the specification addresses it, not that implementation or the business is validated.
+| As of · stage | Customer / payer · offer / channel | Last outcome · evidence | Delivery owner · next business outcome | Riskiest H-id · threshold / window | Cash / time bound · source | Next decision · trigger |
+|---|---|---|---|---|---|---|
+| 2026-11-30 · discover | Sellers and buyers of small Singapore businesses · free catalogue, S1 candidate · direct invitation | Specification drafted · no experiment run | Operator · first consented submission | H1, then H2 · ≥5 of 15 in 14 days | $0; three 90-minute slices · this document | Admit or revise · OQ1 and the H1 review |
 
-| Domain | Disposition / section | Evidence or gap / accountable function / revisit |
-|---|---|---|
-| C01 purpose/customer/pain | covered / PRD | Hypotheses and source gaps; Product; five-task/pain experiment |
-| C02 market/timing | covered / PRD | Two sizing formulae, inputs unknown; Product; qualified segment evidence |
-| C03 offer/alternatives | covered / ADR/GTM | Native/no-change alternatives and priced-test plan; Product; offer acceptance |
-| C04 product/experience | covered / PRD | COM/DEC VCCs, mobile/accessibility and demo; UX; criterion acceptance |
-| C05 architecture/data | covered / TAD | One domain/state owner, exact pins and flows; Architecture; contract/schema change |
-| C06 quality/security/AI | covered / TAD | Negative/race/privacy cases, zero inference; Security; affected checks |
-| C07 decisions/tradeoffs | covered / ADR | Native extension selected; stochastic model deferred; Architecture; failed constraints |
-| C08 smallest validated slice | covered / MVP | Dependency-closed target; enhancement acceptance open; Product; R3 evidence |
-| C09 acquisition/retention | covered / GTM | Existing learning owner, bounded pilot and repeat-use trigger; GTM; authorized observations |
-| C10 operations | covered / TAD/GTM | Incident/recovery and live readiness gap; Operations; next exact live readback |
-| C11 organization/obligations | covered / PRD/GTM | One accountable function, private inputs and scoped gates; Product; external pilot/data change |
-| C12 financial viability | covered / GTM | Contribution formula, price/cost/cash unknown; Finance; actual receipts |
-| C13 capital/milestones | covered / MVP/GTM | $0 bootstrap, no ask, bounded phase exits; Product; verified quota/capacity failure |
-| C14 ADLC execution | covered / release boundary | Exact lane/candidate, checks and per-effect receipts; ADLC owner; publication/integration |
-| C15 audience projections | deferred / GTM | No audience decision or sourced finance; Product; qualified audience request |
-| C16 learning/successor | covered / GTM | Thresholds, stop/pivot and existing learning owner; Product; pilot result or material assumption drift |
+**Join**: `COMMERCE-CONTROL-PLANE-001@0.5.0` · **As of**: 2026-11-30 · **Owner**: Commerce product function
 
-Coverage: 16/16 dispositioned, 15 addressed, one deferred. Full authoring-rule coverage ratio and independent conformance verdict are not computed by this table. No complete guideline certification is claimed.
+| Domain | Decision | Source section | Evidence / gap | Owner | Next check / trigger |
+|---|---|---|---|---|---|
+| C01 purpose, customer, pain | covered | PRD | Hypotheses; no interviews | Product | E1, E2 |
+| C02 market and timing | covered | PRD market | Two methods stated; inputs unknown, unreconciled | Product | E1 reach |
+| C03 offer and alternatives | covered | ADR-03–05, GTM | Manual and do-nothing alternatives implied by P1–P4; price unknown | Product | E3 |
+| C04 product and experience | covered | PRD | Synthetic browser and offline drill passed | UX | M2 |
+| C05 architecture and data | covered | TAD | Owners, contracts, four flows drawn, one reasoned not applicable | Architecture | CD-1 decision |
+| C06 quality, security, AI | covered | Quality attributes | Threat cases named; no model in the path | Security | M2 negative fixtures |
+| C07 decisions | covered | ADR-03–05 | Proposed, not accepted | Architecture | Admission |
+| C08 smallest slice | covered | MVP | Synthetic mechanism checked | Product | M3 |
+| C09 acquisition to retention | covered | GTM | Channel and retention unmeasured | GTM | M3, M6 |
+| C10 operations | covered | GTM operations | Capacity unmeasured | Operator | M3 |
+| C11 obligations | covered | PRD obligations | Review not done; blocks real contact | Operator with counsel | M1 |
+| C12 financial viability | covered | GTM economics | Formula only; inputs unknown | Finance | E3 |
+| C13 capital and milestones | covered | Roadmap | $0 bootstrap; no ask | Product | Quota or capacity failure |
+| C14 ADLC execution | covered | Handoff | Not started; no receipts | ADLC owner | Lane admission |
+| C15 audience projections | deferred | GTM | No audience decision; depends on E1–E3 | Product | A named audience request |
+| C16 learning and next increment | covered | GTM, Roadmap | Thresholds proposed; none observed | Product | M6 |
 
-## Live UI evidence and remaining findings
+**Coverage**: 16/16 dispositioned; 15/16 covered; 1 deferred; 0 not applicable. Covered means the specification addresses the domain, not that it is validated. **Local / delivered readiness**: `dev-proven` on synthetic rows / `undocumented`.
+## Planning record
+### 2026-11-30
 
-**ER-LIVE, reference implementation:** public `https://airvio.co/agentic-commerce-os/#sme`, isolated anonymous browser, 2026-11-16 13:24–13:33 UTC (21:24–21:33 Singapore). Inspected accessibility tree, visible screenshot and DOM/readiness JSON; performed only navigation and local illustrative-input actions. No hosted payment/session submission or customer-data write was performed. Screenshot was visually inspected inline; filesystem screenshot export was refused by the browser tool, so no saved-image receipt is claimed.
+| PRD-TAD-ADR-MVP-GTM | CID | RAO | Updated Date |
+|---|---|---|---|
+| `COMMERCE-CONTROL-PLANE-001@0.5.0` | C: source `8b004e0…`, grounding G1–G7, protected `0.4.3` · I: buyers compare real Singapore businesses for sale on dated facts and sellers list once · D: Specify the catalogue, submission, moderation and enquiry increment by extending existing owners; add no account, store or payment flow. | R: Commerce product function · A: The product function specifies the transfer catalogue increment · O: one joined draft at `0.5.0` with MKT-01–09 and ADR-03–05 · check: diagram projection check plus size, metadata and term checks | 2026-11-30 |
+## ADLC seam and handoff
 
-| Observation / check | Recorded result | Scope and limit |
-|---|---|---|
-| Desktop entry / local Scenario action, 1510×905 | PASS sampled action: `#sme`, local protocol v2.3.0, Scenario selection, illustrative inputs, “Local scenario plan built”; no page-level overflow; local storage keys empty | One row built; no 2–3-row end-to-end comparison or DEC behavior claimed |
-| Mobile entry / local build, 390×844 | PASS sampled action: visible shared toolbar, plan mode/contract form, local-computation disclosure; illustrative Buy/Build plan built; no page overflow | Emulated touch/mobile screenshot, not physical-device, 200%-zoom or complete COM-04/05 acceptance |
-| Responsive/state transition | Changing browser emulation returned the plan to its initial local state | Cause unverified: possible tool reload or app lifecycle. Do not call this proven responsive-state preservation or loss; owner browser suite must distinguish them |
-| Offline attempt | INCONCLUSIVE: emulation changed page identity/state, old element refs expired, and readback still reported `navigator.onLine:true` | No offline/reload acceptance credited; rerun controlled owner offline suite |
-| Exact public identity | DOM and readiness source `acaae50534077ec0890c6597ed2966c0b8257604`; Worker version `51c2d0b1-e420-49e9-bec9-a08decd6c31d` | Different from inspected local `25f4c8e…`; source check and live sample cannot be joined into candidate delivery proof |
-| Readiness / status consistency | `/readyz` HTTP 503: `ok:false`, configured-capabilities, fulfillment unavailable; initial toolbar showed “Service ready”, final 1280×900 screenshot/readback at 13:33 UTC showed “Service unavailable” | Final status agrees. Startup duration/cause unverified; do not infer a persistent bug. Local arithmetic is distinct from fulfillment; test startup before repair |
-| Payment configuration | Readiness reported checkout live / `realMoney:true` | Configuration observation only, not successful transaction, revenue, demand or permission to exercise checkout |
+START admitted the local draft for the implementation candidate at the existing locator. The operator explicitly advanced the synthetic M4 seller drill. M1, real M3–M6, and every provider effect retain their separate decisions.
 
-Open acceptance gaps: Product owns source acceptance for the implemented DEC-01–06 through R3; QA owns exact-candidate evidence and the broader COM physical-device matrix; Operations owns investigation of T7 startup status timing. These are product/evidence gaps, not self-issued conformance verdicts or satisfied criteria. Independent full alignment is still required before implementation baseline promotion. If that review raises a conformance finding, record the shared six fields: Finding Type, Severity, exact Rule ID, artifact reference, bounded verbatim evidence and one remediation.
+| Verb | This artifact hands over | Execution returns | State |
+|---|---|---|---|
+| START | This draft as the plan; write scope `docs/prd-tad-adr-mvp-gtm-agentic-commerce-os.md` first, then the T1–T9 paths per slice | Lane identity, worktree, base revision | Admitted on base `8b004e0` |
+| RELEASE | Exact lane head, MKT checks | Integration receipt, protected revision | Candidate for protected review |
+| DEPLOY | Exact protected revision, operator instruction, the three boundary rows | Deployment receipt, live digest, rollback predecessor | Blocked; every boundary `closed` |
 
-## ADLC, release boundary and handoff
+**Human gates for this scope**, each with evidence and rollback: (1) admit this draft at the protected locator (OQ1) — evidence: the authoring checks; rollback: keep `0.4.3`. (2) Accept the H1 review — evidence: the written review; rollback: no contact. (3) Contact real sellers — an irreversible external commitment; evidence: M1; rollback: none, so it needs a recorded decision. (4) Open `catalogue-publication` — evidence: the boundary row; rollback: the prior digest. (5) Create any priced offer — evidence: E1 result; rollback: withdraw the offer. Local work in M2 needs none of these.
 
-Native START readmitted the existing open, unqueued `agent/device-0232231d4a19/commerce-native-decision-plan` lane at `37778153321b48a82480720b4880a519e09a62e5`, expanding exact reservations for the authorized implementation and tests. The user-selected plan and source history are retained in the same [PR #280](https://github.com/huijoohwee/agentic-commerce-os/pull/280); canonical remains read-only. The user grant covers implementation and verification, not customer publication, a new hosting service, payments, outreach or Production promotion.
+Author-identified, not an Evaluator verdict. `missing-economics-metric` (minor): buyer and seller time-to-value are estimates (`"Estimated"`), the ROI score is uncomputed, and the 12-month TCO is unknown per deployment model; remedy by the M2 clean-browser drill, the E1 reach, and a quota receipt before M5. `unimplemented-guideline` (major): H1–H6 are not yet registered in the learning owner, and no independent mechanism has run the alignment gate; remedy by registering before E1 and running the gate before baseline. Rule anchors are the owning sections `time-to-value`, `validation-checklist`, `solo-dev-ai-native-orientation` and `monetization`; ordinals are not asserted. No coverage ratio over artifact-bearing rules and no comparison with a prior finding set are computed. Guideline load was the parent index plus the templates, planning-record, verification, readiness, economics, selection, maturity, process-flow, diagram and learning modules; its token cost was not measured.
+## Local rehearsal and moderation
 
-This increment now changes runtime artifacts: the core, view, editor, stylesheet and one domain helper, plus native asset allowlists/service-worker caching and two existing tool adapters. It no longer qualifies for the preceding documentation-only no-deploy disposition. Source publication, protected integration, runtime delivery and recovery each require their own authority and receipt. Follow central START/ADLC/RELEASE and the product's `docs/production-runtime.md` / `docs/deploy-boundary-register.json`; do not infer delivery from source tests or an open PR.
-
-The helper is a bounded split within the current domain owner: input policy validation, formula metadata, baseline proposal binding and projections; all arithmetic stays in the existing evaluator. This single new module is justified by the core/view file budgets and is not a parallel evaluator, state store or registry. Module execution remains lazy through the existing SME mount; its small cache entry is included with the existing offline core so a primed workspace can enter SME offline. Shared package revisions, UI profiles and release authorities do not change.
-
-Any runtime release requires the exact protected source and artifact, current hard-$0/quota-denial proof, Dev readback, separately authorized Production promotion, route/asset/version acceptance and a retained rollback predecessor/rehearsal. The v3 decision worksheet preserves files and accepted v2 import behavior; old readers explicitly refuse v3, so retain exported files and a compatible new reader during rollback rather than discard protection metadata. Reverting source never reverses a payment or publishes a local baseline.
-
-Handoff includes the scoped diff, named checks, actual results, exact candidate/PR receipts, resource measurements and unresolved acceptance. R1/R2 are implemented; R3 requires the clean exact-candidate source gate and existing broad browser suite; R4 and R5 remain separately gated delivery and learning. External waits retain blocker, condition and event recheck, not an ETA.
-
+Run `npm run dev -- --transfer-demo` and open the printed loopback link. Three invented businesses exercise unknown and zero amounts, a loss, rent and a dated lease. The ordinary workspace offers a buyer entry from the storefront and a seller entry from Listing facts in the editor. Real inventory starts empty.
+For a seller rehearsal, save an active SG listing with a broad region, category, currency and facts date. In **Prepare a business listing submission**, choose the draft, enter a public alias and private reply channel, review the displayed facts, affirm authority and consent, and mark the data as invented. Download the file to a private folder outside Git.
+**Moderator policy `transfer-rehearsal/v1`.** Inspect the alias, category and area for personal details, street addresses and unsupported claims. Return unclear entries with a field reason. Keep one current disposition per opaque reference. Only `publish` with `approved-public-facts` admits a row. A withdrawal uses `seller-withdrew`. Keep the submission and decision files private. For this drill only, facts must be reconfirmed within 30 days and the snapshot expires after seven days. OQ2, OQ4 and OQ5 remain open for real publication.
+In the private folder, build a single reviewed decision using the exact downloaded bytes. Pick an invented reference and a date on or after the facts date. Requires `jq` and `shasum`.
+```sh
+file=business-submission.json
+digest=$(shasum -a 256 "$file" | cut -d' ' -f1)
+jq -n --rawfile text "$file" --arg digest "$digest" --arg date "$(date -u +%F)" '{asOf:$date, revision:"rehearsal-2", records:[{submissionText:$text,decision:{ref:"EX-201",policy:"transfer-rehearsal/v1",submissionDigest:$digest,date:$date,disposition:"publish",reason:"approved-public-facts"}}]}' > decisions.json
+```
+From the repo, `node scripts/dev.ts --transfer-snapshot /absolute/path/decisions.json` writes only the pinned public pack to stdout. `npm run dev -- --transfer-demo /absolute/path/decisions.json` opens a local catalogue from the same decisions. Change the disposition and reason to withdraw, bump the revision and rebuild. Retain the prior pack for a local rollback. Each buyer download stays on the device until its owner shares it.
+Run `node --test test/domain/transfer-catalogue.test.mjs` for the 100-row and refusal bounds, deterministic moderation and withdrawal, currency units and transport parity. With the built-in demo running, `node test/local-first/transfer-catalogue-browser.mjs <loopback-root-url>` exercises MKT-01–09 with the shared table, five widths, 200% text, offline exports, private reply channels and the displayed answer digest.
 ## Evidence and references
 
-Authoring owner: [guidelines](https://github.com/huijoohwee/huijoohwee.github.io/blob/99ea1f49211361528256045719b54f1634eee41a/guidelines/prd-tad-adr-mvp-gtm-guidelines.md) 3.5.0; [templates](https://github.com/huijoohwee/huijoohwee.github.io/blob/99ea1f49211361528256045719b54f1634eee41a/guidelines/prd-tad-adr-mvp-gtm-templates.md) 1.6.0. Exact content digests are in frontmatter. Central lifecycle source: `agentic-os@73bf77869d75c60eff687a7e7dbec72ae39be2b2`, `guides/SYSTEM-PROMPT-RUNTIME.md`, `docs/START-WORKFLOW.md`, `docs/adlc-guidelines.md`, `docs/RELEASE-WORKFLOW.md` and `guides/DEPLOY-WORKFLOW.md`.
+**Authoring checks, authoring surface, 2026-11-30.** Results sit in the handoff that accompanies this draft. Named checks: `check-diagram-canvas-render.mjs` on this file; a line and byte count against 600 lines and 128,000 B; a metadata parse; term and path scans.
 
-Existing product owners: [edge commerce](prd-tad-adr-mvp-gtm-edge-commerce-agent.md), [workspaces](prd-tad-adr-mvp-gtm-commerce-workspaces.md), [runtime](production-runtime.md), [composition](commerce-graph-runtime.md), [first-dollar learning](prd-tad-adr-mvp-gtm-20260909T1320Z-solopreneur-mvp-gtm.md), [native utility reuse](prd-tad-adr-mvp-gtm-native-commerce-shared-utils.md). Follow each record's own revision and scope; historical evidence never silently upgrades this increment.
-
-## Implementation checkpoint — reference implementation
-
-**Authorization and join:** implementation of `COMMERCE-CONTROL-PLANE-001@0.3.0` was explicitly requested on 2026-11-16; this coherent `0.4.1` successor records the resulting design and source. Earlier documentation-only candidates and their green source check remain historical in PR #280. This candidate adds product code and requires its own source proof.
-
-| Criterion / owner | Implemented behavior / current evidence |
-|---|---|
-| DEC-01 / existing core and shared table | Optional explicit baseline; positive/negative candidate-minus-baseline interval deltas, zero for shared identical expressions, unknown/incomparable states, row order and no-winner semantics retained. Unit fixtures independently reconcile monthly arithmetic. |
-| DEC-02 / domain policy and existing editor | Atomic protected/bounded patch refusal, row/policy revision checks, explicit owner lock/unlock and field-specific human messages. Imported policy cannot silently replace a current policy; rejected multi-field imports retain all facts. |
-| DEC-03 / current evaluator and editor | Working projects actual model results with formula descriptors, operand values/ranges, units, period, dates/provenance and missing dependencies. No second calculation implementation is introduced. |
-| DEC-04 / current local row state | Owner requests then confirms/declines an exact baseline proposal. Input/evidence/policy changes make a proposal stale; replay is refused and no tool can commit a baseline. |
-| DEC-05 / existing serializer/importer | Optional `sme-business-plan/worksheet/v3` carries policy, baseline and row revision in JSON/CSV/Markdown; v2 remains accepted without inventing a policy. Canonical policy equality, mixed/future-version refusal and atomic local import are checked. |
-| DEC-06 / existing four tool identities | Same schemas/evaluator across UI, WebMCP wiring, real HTTP/MCP handler and actual stdio MCP adapter. MCP retains full JSON text when it fits, or the complete `structuredContent` with compact text when JSON escaping would exceed the unchanged response budget. Consumers use structured content when present, otherwise decode the JSON text; WebMCP keeps its existing full JSON text contract. |
-
-**Observed local checks:** `npm run test:unit -- test/shared/sme-business-pack.test.ts` passes 26 tests including negative inputs, revisions, independent values, interval identity, worksheet formats, mismatched periods and real MCP payload/refusal cases. `npm run typecheck`, `check:webmcp` (6 assertions), `check:invocation-surface` (12 assertions), `check:authored-limits` (622 files), `bundle:production` and `git diff --check` passed. Dry-run production chunks remain below 500,000 B; observed maximum was 489,849 B before the final small adapter encoding adjustment, to be rechecked by the final source gate. No provider deployment was performed.
-
-The focused `test/local-first/sme-decision-browser.mjs` exercises explicit/declined/stale baseline review, protected and bounded edits, atomic refusal, WebMCP contract-fixture parity, a second browser page, offline reload/import, 320/360/390/768/1280 widths and 200% text zoom. Native WebMCP availability and physical-device acceptance are not claimed. Its desktop/mobile images and JSON proof are generated by the existing browser owner in the existing evidence output directory. The local preview uses the existing local-first development profile. Replacing its staged asset directory during hot reload produced an app-entry 503; verification restarts that owned preview on its fresh local origin instead of mistaking this for a service-worker verdict.
-
-**Budgets:** nine existing runtime/contract paths plus one new pure domain module, approximately 27.5 kB net runtime source growth before final measurement; no dependency, package-pin, hosted-resource or always-load instruction change. All authored files remain below 600 lines, including the existing 599-line browser owner which delegates the new bounded scenarios. Serving inference remains zero; session tokens, labor cost and attributable provider cost are unknown. Source checks grant no effect authority.
-
-Initial broad execution passed 287/288 tests before the clean-source prerequisite. Subsequent clean source passed 288/288 local-first tests and the complete owner browser suite. The local aggregate stopped at its separate Podman workerd-override prerequisite; protected Linux Integration Gate 43894152622 passed for `4a9dc17ffe8b499a73ec889155f95c6f19ffb261`. These observations retain their separate check scopes.
-
-## Verified decision-slice release — 2026-11-16 UTC
-
-The explicit user instruction “merge, deploy, promote” authorized native release. [PR #280](https://github.com/huijoohwee/agentic-commerce-os/pull/280) merged as `b545861f6c0f74cd516f362cec26c702913e5c64`. Native reader run **43904555981** and live promotion **43906323414** succeeded with all 92 source entries identical. Production Worker **43619020-6186-4c1d-8578-a525fe7add42** reports that source and fulfillment ready. [Bound receipts](reports/commerce-decision-release-20261116.json) distinguish source, fixture, reader, promotion, runtime, cost and recovery proof.
-
-| Feature | Delivered evidence |
-| --- | --- |
-| DEC-01 baseline and deltas | Explicit B baseline; independent monthly deltas; no winner |
-| DEC-02 owner constraints | Protected edits and atomic invalid imports refused |
-| DEC-03 calculation working | Delivered formulas, units and missing-evidence states |
-| DEC-04 guarded review | Declined and stale confirmations preserve the baseline |
-| DEC-05 portable worksheets | v3 export/import and mobile offline reload passed |
-| DEC-06 shared transports | Three-row HTTP/MCP parity and refusal reasons passed; four existing tools |
-
-Delivered desktop/mobile inspection, widths 320–1280, 200% text zoom, zero private UI writes, enforced CSP and the exact decision asset digest passed. WebMCP uses a contract fixture; native browser support and physical-device acceptance remain unclaimed. Workers Free $0, current headroom and fail-closed quota routing were reobserved. Retain same-source reader **6a70818b-1a0d-44f1-bb53-e2db031f950d** and v3 files; the native live-profile controller records no new actual-job rollback rehearsal or payment.
-
-This observation-only checkpoint preserves the `0.4.1` requirements and conservative whole-artifact rungs. The next product action is one consenting usability trial; WTP and revenue remain unverified. The immutable workspace Context is prepared locally; native publication is blocked by its missing repository trust anchor. Metadata-only receipt paths are excluded from the deployed artifact and require no redeployment.
-
-## Shared hover owner · 2026-11-17
-
-PRD: the SME decision editor needs visible key/value help consistent with the existing shared KTV rows. TAD: project native hover runtime, text builders and CSS directly from Design System `b8b8c0624b9f5d378fa1a54ea32c52f867f3ad6d`; install one delegate in the existing application singleton and retain product labels, units, constraints, state and events. Keys use the shared action/outcome grammar; values use declared UI bounds and explicitly undeclared defaults. ADR: no local hover renderer, palette or formatter, and no invented facts/defaults. Base artifact uses integrated source `b36420f1e06c9d70569ac928e2b8b6ae882e7992`. Graph artifact is rebuilt from clean integrated source `42e03e240fd93594f80f0616ab3a8282487cf258`; Graph PR 1980 passed its exact protected gate and integrated this source. MVP: 19 focused checks, associated labels/descriptions, focus/Escape, shared key syntax, 320px containment (8-312px), and offline reload pass locally. Defaults remain explicitly undeclared and inspection leaves inputs empty. Native asset routing serves all three owner hover files. Exact-source/projection checks and protected integration remain separate acceptance evidence. GTM: bounded local evidence only, with no product-wide parity or provider delivery claim. Rollback restores prior source pins, manifests and generated files together while preserving browser drafts and planning facts. No Production effect is selected.
-
-## Reference implementation — one value per shared KTV row (0.4.2)
-
-PRD: the operator marked the range editor because its minimum and maximum shared one value cell. Each endpoint now occupies its own key/type/value row with its complete field/currency context in the accessible key. TAD/ADR: use the existing Design System native row-group API from exact integrated source `98807b856ab35bac53c54987d4340cd37982d3ec` (PR #58); remove the old two-column range CSS. No consumer renderer, layout override or data-schema change. Keep original input IDs, bounds, optional maximum, events and shared range help. Base/Graph browser artifacts remain exact generated projections.
-
-MVP evidence: live local UI observed 37 rows with exactly one native input/select each. Editing price to USD 25–30 and variable cost to USD 4–7 preserved distinct endpoint IDs and produced monthly revenue USD 7,500–9,000 and variable costs USD 1,200–2,100 at 300 units. Existing owner tests/public-release check passed; live 320px checks show no page overflow and owner-stacked value cells; offline reload preserves all 37 rows and blank unknown endpoints. Base PR #83 integrated exact revision `887d2cfa7f1dc3b76fa0a33694f76336e7aacbcf`; its 24 immutable build inputs and three output digests were verified before projection. Remaining native consumer checks are recorded separately at release. This bounded proof does not establish full product parity or Production delivery.
-
-GTM/bounds: improve the existing free local planning journey; WTP remains unmeasured. No paid service, new dependency or runtime module. Shared sprint limits: 60 KB authored changes, 100 paths excluding generated projections, 45-minute initial pass, 500,000-byte chunks. Rollback restores exact prior Design System/consumer pins and editor source together; user inputs and worksheet schema remain unchanged.
-
-The final portable view binds integrated Graph `b8b569db962fe4b6061e7add32a267ae02dedb31` (PR #1981; Integration Gate run 44035007790 passed), sourceDirty=false, with all outputs below 500,000 bytes. Shared ownership remains Design System PR #58 and Base PR #83.
-
-
-## Reference implementation — complete shared KTV consumption (0.4.3)
-
-The seven marked Commerce regions still contained local field grids after the amount endpoint change. This increment consumes the existing pinned Design System native KTV factory directly in the existing product owners. Each independent read-only fact, input, selection or action occupies its own shared row. Product nodes, events, constraints, IDs and form membership remain owned by Commerce. No new renderer, runtime module, dependency, consumer geometry or cross-repository pin is introduced.
-
-| Marked region | Existing owner change | Acceptance |
-|---|---|---|
-| Selected field definitions | `sme-workflow-editor.js` calls the shared row factory for each definition | Separate semantic key/type/value cells; long descriptions remain available |
-| Evidence editor | Same owner binds field, provenance, observer, date, value, add/remove and recorded facts | Evidence add/remove updates the existing worksheet |
-| Housing workflow inputs | `housing-comparison.js` binds each original form control, including priorities, listing selection and transfer | Existing form data, local selection and validation retained |
-| Selected-listing actions | Same owner gives each action a shared row with its listing label | Sample context and three listing plans still work |
-| Offer editor | `app.js` binds original and generated listing controls | Save retains title, description, original IDs and error messages |
-| E2E workflow | SME owner binds mode, contract, count, edit selection, review dates, build/sample and worksheet actions | Shared dropdown trigger and native source move together; calculation remains local |
-| First-sale preparation | Offer owner binds buyer/outcome, identifiers, currency, each estimate and action | One independent value per row; existing launch evaluation retained |
-
-Competing field/action grids are removed from the consumer styles. The multidimensional comparison table remains with its existing Base owner. Design System, Base, Graph and Canvas keep their already integrated shared KTV contracts and source pins; this addresses remaining Commerce usage only.
-
-Bound: 40-minute initial sprint; 60 KB authored change, at most 20 paths, zero new runtime modules. Affected source checks and live desktop/mobile/offline evidence are recorded under the existing release process before source closure. Provider deployment and promotion are not selected by this correction. This checkpoint is bounded acceptance for the seven marked regions, not an assertion of whole-product parity.
-
-Verification checkpoint (2026-11-17): the extended `sme-ktv-browser.mjs` passes across all seven regions, with evidence add/remove, housing sample context/search/three plan actions, offer save, 320/390/768/1280-pixel overflow checks, 200% text and offline reload/build. Live browser inspection confirms no unbound fields in the marked workflow, Housing or vendor form and no row/page overflow at 320 pixels. The 23 affected source tests and authored-size check pass. Full exact-candidate validation remains required before integration; local dirty-tree fulfillment packaging correctly refuses an uncommitted source.
+Guideline owner: [PRD, TAD & ADR Guidelines 3.5.1](https://github.com/huijoohwee/huijoohwee.github.io/blob/45b9384c3b3f8994d0ad4325efc1b9b39ab37c38/guidelines/prd-tad-adr-mvp-gtm-guidelines.md) and [Core Templates 1.6.0](https://github.com/huijoohwee/huijoohwee.github.io/blob/45b9384c3b3f8994d0ad4325efc1b9b39ab37c38/guidelines/prd-tad-adr-mvp-gtm-templates.md); content digests are in frontmatter. Product owners consulted at the source revision in frontmatter: `docs/prd-tad-adr-mvp-gtm-edge-commerce-agent.md`, `docs/prd-tad-adr-mvp-gtm-commerce-workspaces.md`, `docs/prd-tad-adr-mvp-gtm-agentic-msme-mcp.md`, `docs/prd-tad-adr-mvp-gtm-agentic-commerce-playbook.md`, `docs/production-runtime.md`, `docs/deploy-boundary-register.json`. Each keeps its own revision and scope; none is upgraded by this draft.

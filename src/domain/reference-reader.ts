@@ -46,7 +46,9 @@ function validQuery(value: unknown, source: Source, fields: Map<string, Field>):
 function matches(row: Row, query: Query, key: Field, fields: Map<string, Field>): boolean {
   if (query.key !== undefined && compare(row[key.name]!, query.key, key) !== 0) return false
   return (query.conditions ?? []).every(({ field, op, value }) => {
-    const order = compare(row[field]!, value, fields.get(field)!)
+    const actual = row[field]
+    if (actual == null) return false
+    const order = compare(actual, value, fields.get(field)!)
     return op === 'equals' ? order === 0 : op === 'at-least' ? order >= 0 : order <= 0
   })
 }
@@ -119,7 +121,7 @@ export function openReferenceReader(descriptors: readonly string[], bodies: Read
       const cap = byteBound === undefined ? 0 : Math.min(byteBound, limits.maxAnswerBytes)
       let count = 0, bytes = 2, over = rowBound === undefined || byteBound === undefined
       for (const raw of snapshot) {
-        if (!exact(raw, names) || !source.fields.every(field => validValue(raw[field.name], field.type))) return answer('snapshot-unverified')
+        if (!exact(raw, names) || !source.fields.every(field => (field.optional && raw[field.name] === null) || validValue(raw[field.name], field.type))) return answer('snapshot-unverified')
         const row = raw as Row, value = row[key.name]!
         const identity = key.type === 'decimal' ? normalizedDecimal(String(value)) : value
         if (seen.has(identity)) return answer('snapshot-unverified')

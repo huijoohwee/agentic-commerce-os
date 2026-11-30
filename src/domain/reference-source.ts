@@ -1,6 +1,6 @@
 export type Bound = Readonly<{ value: number; source: string }> | null
 type FieldType = 'text' | 'code' | 'integer' | 'decimal' | 'date'
-export type Field = Readonly<{ name: string; type: FieldType; unit: string | null; personal: false }>
+export type Field = Readonly<{ name: string; type: FieldType; unit: string | null; personal: false; optional?: true }>
 export type Source = Readonly<{
   schema: 'reference.source/v1'
   identity: { id: string; revision: string; jurisdiction: string; domain: string }
@@ -38,7 +38,8 @@ function bound(value: unknown): value is Bound {
 function fail(section: string): never { throw new TypeError('reference_source_invalid_' + section) }
 const fieldTypes = ['text', 'code', 'integer', 'decimal', 'date']
 function field(value: unknown): value is Field {
-  return exact(value, ['name', 'type', 'unit', 'personal']) && id(value.name)
+  const keys = ['name', 'type', 'unit', 'personal']
+  return (exact(value, keys) || exact(value, [...keys, 'optional']) && value.optional === true) && id(value.name)
     && typeof value.type === 'string' && fieldTypes.includes(value.type)
     && (value.unit === null || text(value.unit)) && value.personal === false
 }
@@ -61,7 +62,8 @@ export function loadReferenceSource(json: string, maxDescriptorBytes: number): S
       || !Object.values(doc.access).every(flag => flag === false)) fail('access')
   if (!Array.isArray(doc.fields) || !doc.fields.length || !doc.fields.every(field)) fail('fields')
   const names = new Set(doc.fields.map(item => item.name))
-  if (names.size !== doc.fields.length || !id(doc.key) || !names.has(doc.key)) fail('key')
+  if (names.size !== doc.fields.length || !id(doc.key) || !names.has(doc.key)
+      || doc.fields.some(field => field.name === doc.key && field.optional)) fail('key')
   if (!exact(doc.limits, ['maxAgeMs', 'maxRows', 'maxBytes', 'maxConditions'])
       || !Object.values(doc.limits).every(bound)) fail('limits')
   const pin = doc.snapshot
