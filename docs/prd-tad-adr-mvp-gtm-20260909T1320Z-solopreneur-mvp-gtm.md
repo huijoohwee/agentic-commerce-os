@@ -469,6 +469,25 @@ Record a priced conversation before selecting a customer-specific offer; record 
 and accepted delivery before revenue; create a successor Context after each result. No outreach,
 invoice or real payment is authorized by this document. ER-GTM-01–03 remain pending.
 
+### Business transfer pilot hypothesis register
+
+Registered 2026-11-30 in the learning owner as `COMMERCE-TRANSFER-E1@1.0.0`. The [business transfer plan at `db31a59`](https://github.com/huijoohwee/agentic-commerce-os/blob/db31a59d168a9901bff1e65efd8bac3ee14925e6/docs/prd-tad-adr-mvp-gtm-agentic-commerce-os.md#hypotheses-for-the-learning-owner) owns the product hypotheses, gates and scope. Names below are local to its `COMMERCE-CONTROL-PLANE-001@0.5.0`. Freeze E1 before the first invitation.
+
+| H-id / type | Falsifiable statement | Drives | Impact · uncertainty · rank | Evidence | Owner / next check |
+|---|---|---|---|---|---|
+| H1 / obligation | A qualified written review identifies no blocking condition for publishing consented, seller-declared non-personal facts and for making introductions in the pilot scope. | P1, M1 | High · high · 1 | Pending written review | Operator / M1 |
+| H2 / problem | At least 5 of 15 contacted Singapore owners or authorised intermediaries send a complete, consented submission within 14 days. | P1, S1, M3 | High · high · 2 | Unobserved | Operator / E1 |
+| H3 / value | At least 3 of 5 observed buyers complete the task in at most 5 minutes and name a question the check changed. | P2, P3, M6 | High · high · 3 | Unobserved | Product / E2 |
+| H4 / feasibility | The reader serves 100 rows with unknowns in at most 65,536 bytes. | T2, T3, M2 | High · medium · parallel local check | Local synthetic proof at `db31a59`. [Bounded read test](https://github.com/huijoohwee/agentic-commerce-os/blob/db31a59d168a9901bff1e65efd8bac3ee14925e6/test/domain/transfer-catalogue.test.mjs) | Reader owner / local contract check |
+| H5 / payer and price | At least 2 submitting sellers accept one priced assisted-preparation offer and at least 1 pays. | S1, M6 | High · high · 4 | Unobserved | Operator / E3 |
+| H6 / growth | At least 30% of published listings draw one qualified enquiry within 30 days. | P4, S2, M6 | High · high · 5 | Unobserved | Operator / E4 |
+
+| E-id / H-id | Method and metric | Window and decision | Bounds and authority | Evidence and result |
+|---|---|---|---|---|
+| E1 / H2 | Invite eligible Singapore owners or authorised intermediaries to send a listing prepared with the seller editor. Count at most one distinct, complete, consented submission per participant. Denominator is 15 distinct eligible contacts. | 14 days from the first authorised invitation timestamp. With all 15 contacted, 5 or more complete submissions support the next test, zero stops the real drill and release, and 1–4 are inconclusive and prompt a review of the requested fields. A smaller cohort is incomplete. | 15 contacts, 14 days, $0 spend, zero model calls and no code required for the test. M1 acceptance and an exact operator decision on outreach are required. Recheck the participant-accessible editor and the approved intake channel before contact. | Keep dated contact and consented submission evidence in the approved private intake ledger. Record counts and the decision here in a successor. No observations recorded. |
+
+Only qualifying pilot records can count. Report elapsed days and counts for contacted, complete and withdrawn at close, including incomplete or stopped runs. A preflight or synthetic export is process evidence. E1 has no paid offer or collection.
+
 ## Division of work — reference implementation
 
 The seven-repository partition is owned by the [composition owner][techstack]; this table states only the sprint's single writer per capability and what each other owner is consumed for at its pinned revision. No sibling repository is edited by this sprint; a needed sibling change is a named follow-up.
