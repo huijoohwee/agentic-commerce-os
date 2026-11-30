@@ -115,13 +115,18 @@ export function openReferenceReader(descriptors: readonly string[], bodies: Read
         return answer('snapshot-expired')
       const snapshot = await verifiedSnapshot(bodies.get(source.snapshot.digest), source, limits.maxSnapshotBytes)
       if (!snapshot) return answer('snapshot-unverified')
-      const key = fields.get(source.key)!, names = [...fields.keys()]
+      const key = fields.get(source.key)!
       const seen = new Set<Scalar>(), rows: Row[] = []
       const rowBound = source.limits.maxRows?.value, byteBound = source.limits.maxBytes?.value
       const cap = byteBound === undefined ? 0 : Math.min(byteBound, limits.maxAnswerBytes)
       let count = 0, bytes = 2, over = rowBound === undefined || byteBound === undefined
       for (const raw of snapshot) {
-        if (!exact(raw, names) || !source.fields.every(field => (field.optional && raw[field.name] === null) || validValue(raw[field.name], field.type))) return answer('snapshot-unverified')
+        if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return answer('snapshot-unverified')
+        const entries = raw as Record<string, unknown>
+        if (Object.keys(entries).some(name => !fields.has(name))
+            || !source.fields.every(field => Object.hasOwn(entries, field.name)
+              ? field.optional && entries[field.name] === null || validValue(entries[field.name], field.type)
+              : field.omittable === true)) return answer('snapshot-unverified')
         const row = raw as Row, value = row[key.name]!
         const identity = key.type === 'decimal' ? normalizedDecimal(String(value)) : value
         if (seen.has(identity)) return answer('snapshot-unverified')

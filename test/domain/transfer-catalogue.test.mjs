@@ -11,6 +11,7 @@ import { openReferencePackHost, invokeSmeServiceTool } from '../../src/local-fir
 import { fetchLocalFirst } from '../../src/local-first/worker.ts'
 import { buildRehearsalPack, checkTransfer, POLICY, prepareEnquiry, prepareSubmission, SOURCE_ID,
   submissionDigest, visibleTransfers } from '../../public/local-first/transfer-records.js'
+import { compareFacts } from '../../public/local-first/transfer-facts.js'
 
 const sample = JSON.parse(readFileSync(new URL('../../config/transfer-rehearsal.json', import.meta.url)))
 const date = sample.descriptor.snapshot.asOf, now = Date.parse(date), day = 86400000
@@ -51,7 +52,8 @@ test('moderation binds decisions to exact files, separates rehearsals and exclud
   const published = await record('EX-101'), second = await record('EX-102', submission({ title: 'Workroom' }))
   const first = await build([second, published])
   assert.deepEqual(first, await build([published, second]))
-  assert.deepEqual((await read(first)).rows[0], JSON.parse(sample.snapshotText).rows[0])
+  const oldRow = (await read(first)).rows[0], enrichedRow = JSON.parse(sample.snapshotText).rows[0]
+  assert.deepEqual(oldRow, Object.fromEntries(Object.keys(oldRow).map(key => [key, enrichedRow[key]])))
   for (const word of ['private', 'contact', 'authority', 'consent', 'sourceUrl', 'country', 'submissionDigest', 'reason'])
     assert.ok(!first.snapshotText.includes(word), word)
   for (const [disposition, reason] of [['return', 'incomplete-required-fact'], ['decline', 'unsupported-claim'], ['withdraw', 'seller-withdrew']]) {
@@ -62,7 +64,7 @@ test('moderation binds decisions to exact files, separates rehearsals and exclud
   }
   for (const [item, pattern] of [
     [submission({ synthetic: false }), /synthetic/], [{ ...submission(), attestation: { authority: false, consent: true, asOf: facts.asOf } }, /consent/],
-    [{ ...submission(), public: { ...submission().public, private: 'forbidden' } }, /unexpected/],
+    [{ ...submission(), public: { ...submission().public, private: 'forbidden' } }, /unexpected/i],
     [{ ...submission(), public: { ...submission().public, title: 'agent@example.invalid' } }, /title/],
   ]) await assert.rejects(build([await record('EX-101', item)]), pattern)
   await assert.rejects(build([published, published]), /Duplicate/)
@@ -108,6 +110,37 @@ test('reader preserves strict keys, unknowns, dates and device-filter parity inc
   const over = await read(pack); assert.deepEqual([over.reason, over.matchedCount, over.rows], ['result-over-bound', 100, []])
 })
 
+test('enriched facts are typed and sparse with separate dated checks and derived comparisons', async () => {
+  const extra = { annualProfitMinor: -25000, securityDepositMinor: 9, renewalMonths: 0,
+    accountsAvailability: 'on_request', businessOverview: 'A small fabrication studio.' }
+  const sellerRecord = submission({ additional: extra })
+  assert.equal(sellerRecord.schema, 'commerce.listing-submission/v2')
+  assert.throws(() => submission({ additional: { registrationCheck: 'reviewed' } }), /Unexpected/)
+  assert.throws(() => submission({ additional: { securityDepositMinor: -1 } }), /Invalid/)
+  assert.throws(() => submission({ synthetic: false, additional: extra }), /invented/)
+  const prepared = await record('EX-155', sellerRecord, { checks: { financialsCheck: 'inconclusive' } })
+  const pack = await build([prepared])
+  const answer = await read(pack), row = answer.rows[0]
+  for (const [key, value] of Object.entries(extra)) assert.equal(row[key], value)
+  assert.equal(row.evidenceReviewedOn, '2026-11-29')
+  assert.equal(row.financialsCheck, 'inconclusive')
+  assert.equal(Object.hasOwn(row, 'leaseAssignment'), false)
+  assert.equal(Object.hasOwn(row, 'profitMultiple'), false)
+  const filter = field => ({ ...query, conditions: [{ field, op: 'at-most', value: 0 }] })
+  assert.equal((await read(pack, filter('renewalMonths'))).matchedCount, 1)
+  assert.equal((await read(pack, filter('fitOutYear'))).matchedCount, 0)
+  const comparison = compareFacts(row)
+  assert.equal(comparison.profitMultiple, null)
+  assert.equal(comparison.simplePaybackMonths, null)
+  assert.match(comparison.profitYieldPercent, /^-/)
+  assert.match(comparison.sellerQuestions, /lease/i)
+  const worksheet = (await checkTransfer(answer, row)).worksheet
+  assert.equal(worksheet.inputs.location_deposit, 0.09)
+  assert.equal(worksheet.inputs.location_renewal_months, 0)
+  assert.ok(worksheet.evidence.some(item => item.field_key === 'location_deposit' && item.date === facts.asOf))
+  await assert.rejects(build([await record('EX-155', sellerRecord, { checks: { financialsCheck: 'approved' } })]), /Invalid/)
+})
+
 test('takeover input provenance, currency precision and enquiry isolation', async () => {
   const answer = await read(), row = answer.rows[0], check = await checkTransfer(answer, row)
   assert.equal(check.citation.snapshotDigest, sample.descriptor.snapshot.digest)
@@ -126,6 +159,9 @@ test('takeover input provenance, currency precision and enquiry isolation', asyn
   const packet = await prepareEnquiry(answer, row, { ...context, message: 'Can we discuss the handover?', replyChannel: 'Private buyer channel' })
   assert.deepEqual(Object.keys(packet).sort(), ['schema','ref','snapshotDigest','asOf','factsAsOf','synthetic','currency',...Object.keys(context),'message','replyChannel'].sort())
   await assert.rejects(prepareEnquiry(answer, row, { ...context, target_handover_months: 121, message: 'Query', replyChannel: 'Reply' }), /budget/)
+  const qualified = await prepareEnquiry(answer, row, { ...context, buyer_intent: 'operate', buyer_industry: 'production', message: 'Query', replyChannel: 'Reply' })
+  assert.equal(qualified.buyer_industry, 'production')
+  await assert.rejects(prepareEnquiry(answer, row, { ...context, buyer_intent: 'unknown-code', message: 'Query', replyChannel: 'Reply' }), /context/)
   const large = prepareSubmission(draft({ ...facts, askingPriceMinor: 123456789 }), seller)
   const largeAnswer = await read(await build([await record('EX-140', large)]))
   assert.equal((await checkTransfer(largeAnswer, largeAnswer.rows[0])).worksheet.inputs.purchase_price, 1234567.89)
