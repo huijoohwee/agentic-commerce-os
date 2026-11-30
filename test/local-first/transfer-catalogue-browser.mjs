@@ -39,6 +39,11 @@ export async function checkTransfers(browser, base) {
     await expect(fact(/Data row: Asking price/)).toContainText('46,125')
     await expect(fact(/Data row: Asking price/)).toContainText('27,600')
     await expect(fact(/Data row: Asking price/)).toContainText('Not provided')
+    const monthlyProfit = fact(/Data row: Monthly profit \/ loss/)
+    await expect(monthlyProfit.locator('td').first()).toHaveText('Monthly profit / loss · monthlyProfitMinor')
+    assert.equal(await monthlyProfit.locator('td').first().evaluate(cell => cell.textContent.includes('\n')), false)
+    await expect(monthlyProfit).toContainText('57.00')
+    await expect(monthlyProfit).not.toContainText('-5700')
     await expect(catalogue.getByRole('button', { name: 'Catalogue source', exact: true })).toHaveCount(0)
     await expect(catalogue.getByRole('button', { name: 'Back to listings' })).toHaveCount(0)
     const activePosts = writes.length

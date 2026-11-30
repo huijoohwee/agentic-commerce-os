@@ -28,10 +28,9 @@ function comparisonRow(field, businesses, manage, shown) {
   const { name, label, type, unit, group } = field
   const values = businesses.map(({ listing, derived }) => {
     const value = group === 'Derived comparisons' ? derived[name] : listing[name]
-    const display = formatCatalogueValue(field, value, listing.currency)
-    return value != null && display !== String(value) ? display + '\n' + String(value) : display
+    return formatCatalogueValue(field, value, listing.currency)
   })
-  const cells = [label === name ? name : label + '\n' + name, ...values, unit ? type + ' · ' + unit : type, group]
+  const cells = [label === name ? name : label + ' · ' + name, ...values, unit ? type + ' · ' + unit : type, group]
   if (manage) cells.push(shown ? 'Shown' : 'Hidden')
   return { id: name, cells }
 }
