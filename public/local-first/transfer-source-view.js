@@ -1,54 +1,39 @@
 import { createElement as el } from './commerce-toolbar.js'
 import { compareFacts, describeFacts, formatCatalogueValue } from './transfer-facts.js'
 
-const savedField = 'commerce.transfer.source.hidden/'
-const price = { name: 'askingPriceMinor' }
-const listingColumns = [
-  { id: 'business', name: 'Business' }, { id: 'category', name: 'Category', kind: 'select' },
-  { id: 'area', name: 'Area' }, { id: 'ask', name: 'Asking price' }, { id: 'date', name: 'Facts as of' },
-]
-const fieldColumns = [
-  { id: 'key', name: 'Key' }, { id: 'type', name: 'Type' },
-  { id: 'value', name: 'Value' }, { id: 'group', name: 'Group', kind: 'select' },
-]
-const visibility = { id: 'visibility', name: 'Visitor visibility' }
+export const catalogueVisibilityKey = 'commerce.transfer.source.hidden/'
+const keyColumn = { id: 'key', name: 'Key' }
+const typeColumn = { id: 'type', name: 'Type' }
+const groupColumn = { id: 'group', name: 'Group', kind: 'select' }
+const visibility = { id: 'visibility', name: 'Shopper visibility' }
+const overviewOrder = ['title', 'category', 'region', 'askingPriceMinor', 'asOf']
 
 function isShown(key) {
-  try { return localStorage.getItem(savedField + key) !== '1' }
+  try { return localStorage.getItem(catalogueVisibilityKey + key) !== '1' }
   catch { return true }
 }
 
-function listingView(listings, compact, openListing) {
-  return {
-    ariaLabel: 'Businesses for sale',
-    columns: compact ? [{ id: 'business', name: 'Business and terms' }] : listingColumns,
-    rows: listings.map(row => {
-      const asking = formatCatalogueValue(price, row.askingPriceMinor, row.currency)
-      const cells = compact ? [[row.title, row.category + ' · ' + row.region, 'Asking ' + asking, 'Facts as of ' + row.asOf].join('\n')]
-        : [row.title, row.category, row.region, asking, row.asOf]
-      return { id: row.ref, cells }
-    }),
-    onActivateRow: openListing,
-  }
+export function catalogueBusinessNames(listings, manage) {
+  const titles = manage || isShown('title'), references = manage || isShown('ref'), counts = new Map()
+  for (const { title } of listings) counts.set(title, (counts.get(title) ?? 0) + 1)
+  return listings.map((listing, index) => {
+    const fallback = 'Business ' + (index + 1)
+    if (!titles) return references ? listing.ref : fallback
+    if (counts.get(listing.title) === 1) return listing.title
+    return listing.title + ' · ' + (references ? listing.ref : fallback)
+  })
 }
 
-function sourceView(dictionary, listing, manage, changeField) {
-  const derived = listing ? compareFacts(listing) : {}
-  const fields = manage ? dictionary : dictionary.filter(field => isShown(field.name))
-  return {
-    ariaLabel: 'Catalogue source fields',
-    columns: manage ? [...fieldColumns, visibility] : fieldColumns,
-    rows: fields.map(field => {
-      const { name, label, type, unit, group } = field
-      const value = group === 'Derived comparisons' ? derived[name] : listing?.[name]
-      const display = formatCatalogueValue(field, value, listing?.currency)
-      const exact = value != null && display !== String(value) ? display + '\n' + String(value) : display
-      const cells = [label === name ? name : label + '\n' + name, unit ? type + ' · ' + unit : type, exact, group]
-      if (manage) cells.push(isShown(name) ? 'Shown' : 'Hidden')
-      return { id: name, cells }
-    }),
-    ...(manage ? { onActivateRow: changeField } : {}),
-  }
+function comparisonRow(field, businesses, manage, shown) {
+  const { name, label, type, unit, group } = field
+  const values = businesses.map(({ listing, derived }) => {
+    const value = group === 'Derived comparisons' ? derived[name] : listing[name]
+    const display = formatCatalogueValue(field, value, listing.currency)
+    return value != null && display !== String(value) ? display + '\n' + String(value) : display
+  })
+  const cells = [label === name ? name : label + '\n' + name, ...values, unit ? type + ' · ' + unit : type, group]
+  if (manage) cells.push(shown ? 'Shown' : 'Hidden')
+  return { id: name, cells }
 }
 
 export function mountCatalogueGrid(host, base, signal) {
@@ -59,52 +44,53 @@ export function mountCatalogueGrid(host, base, signal) {
   host.style.minInlineSize = '0'
   host.style.maxInlineSize = '100%'
   board.style.overflow = 'auto'
+  board.tabIndex = 0
+  board.setAttribute('role', 'group'); board.setAttribute('aria-label', 'Catalogue table scroll area')
   shadow.append(css, controls, board, feedback)
 
   let layout = 'table', orientation = 'rows', current, grid, toolbar
   function changeField(key) {
-    if (!current?.manage) return
+    if (!current.manage) return
     const field = current.dictionary.find(item => item.name === key)
     if (!field) return
     try {
       const shown = !isShown(key)
-      localStorage.setItem(savedField + key, shown ? '0' : '1')
-      feedback.textContent = field.label + (shown ? ' shown for visitors.' : ' hidden from visitors.')
+      localStorage.setItem(catalogueVisibilityKey + key, shown ? '0' : '1')
+      feedback.textContent = field.label + (shown ? ' shown for shoppers.' : ' hidden from shoppers.')
       render()
     } catch { feedback.textContent = 'The browser could not save this setting.' }
   }
   function render() {
     if (!current || signal.aborted) return
-    const fields = current.dictionary
-    const projection = fields ? sourceView(fields, current.listing, current.manage, changeField)
-      : listingView(current.listings, current.compact && layout === 'table', current.openListing)
-    const total = projection.rows.length
-    const noun = fields ? 'field' : 'listing'
+    const { dictionary, businesses, manage } = current
+    const shown = new Set(dictionary.filter(field => isShown(field.name)).map(field => field.name))
+    const fields = manage ? dictionary : dictionary.filter(field => shown.has(field.name))
+    const columns = [keyColumn, ...businesses.map(({ listing, name }) => ({ id: 'business-' + listing.ref, name })),
+      typeColumn, groupColumn]
+    if (manage) columns.push(visibility)
     const view = {
-      ...projection, wrapText: true, layout,
-      ...(layout === 'kanban' ? { groupByColumnId: fields ? 'group' : 'category' } : {}),
+      columns, rows: fields.map(field => comparisonRow(field, businesses, manage, shown.has(field.name))),
+      ariaLabel: 'Business catalogue', wrapText: true, layout,
+      ...(manage ? { onActivateRow: changeField } : {}),
+      ...(layout === 'kanban' ? { groupByColumnId: 'group' } : {}),
       ...(layout === 'multiDimensional' ? { orientation, onOrientationChange(value) { orientation = value; render() } } : {}),
     }
     const toolbarState = { label: 'Catalogue layouts', layout, actions: [],
-      status: current.manage ? fields.filter(field => isShown(field.name)).length + ' of ' + total + ' fields shown'
-        : total + ' ' + noun + (total === 1 ? '' : 's'),
+      status: manage ? shown.size + ' of ' + fields.length + ' fields shown' : fields.length + ' fields',
       onLayoutChange(value) { layout = value; render() } }
     if (grid) grid.update(view)
     else grid = base.mountDataView(board, view)
     if (toolbar) toolbar.update(toolbarState)
     else toolbar = base.mountRecordViewToolbar(controls, toolbarState)
   }
-  window.addEventListener('storage', event => {
-    if (current?.dictionary && (event.key === null || event.key?.startsWith(savedField))) render()
-  }, { signal })
   signal.addEventListener('abort', () => { grid?.destroy(); toolbar?.destroy() }, { once: true })
   return {
-    listings(listings, compact, openListing) {
-      current = { listings, compact, openListing }
-      feedback.textContent = ''; render()
-    },
-    fields(fields, listing, manage) {
-      current = { dictionary: describeFacts(fields), listing, manage }
+    show(fields, listings, names, manage) {
+      const dictionary = describeFacts(fields)
+      const order = name => overviewOrder.includes(name) ? overviewOrder.indexOf(name) : overviewOrder.length
+      dictionary.sort((a, b) => order(a.name) - order(b.name))
+      const businesses = listings.map((listing, index) => ({ listing, name: names[index], derived: compareFacts(listing) }))
+      current = { dictionary, businesses, manage }
       feedback.textContent = ''; render()
     },
   }

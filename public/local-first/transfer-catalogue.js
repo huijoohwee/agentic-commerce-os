@@ -5,7 +5,7 @@ import { PACK_PATH } from './sme-business-pack-core.js'
 import { SOURCE_ID, PUBLIC_FACTS, LISTING_LABELS, prepareSubmission, visibleTransfers, checkTransfer,
   prepareEnquiry, takeoverProtocol, catalogueFields, ENQUIRY_FIELDS } from './transfer-records.js'
 import { SELLER_FACTS, readAdditionalInput } from './transfer-facts.js'
-import { mountCatalogueGrid } from './transfer-source-view.js'
+import { catalogueBusinessNames, catalogueVisibilityKey, mountCatalogueGrid } from './transfer-source-view.js'
 
 const unknown = 'Not provided'
 const link = (text, href) => Object.assign(el('a', text, 'button secondary'), { href })
@@ -219,6 +219,8 @@ async function readCatalogue(signal) {
   return { answer, source, remaining }
 }
 
+const businessesPerPage = 4
+
 export async function mountTransfers(root, signal, mode) {
   const seller = mode === 'list', canManage = mode === 'manage'
   const heading = el('h1', seller ? 'Prepare a business listing' : 'Singapore businesses for sale')
@@ -230,24 +232,28 @@ export async function mountTransfers(root, signal, mode) {
   root.replaceChildren(heading, navigation, section); heading.focus({ preventScroll: true })
   if (seller) { await mountSeller(section, signal); return }
 
-  const info = status(), controls = el('div', undefined, 'actions'), filters = el('form', undefined, 'table-tools')
-  const title = el('header'), host = el('div'), detail = el('section'), savedWork = el('section')
-  host.dataset.catalogueGrid = ''
-  const citation = el('details'), hashes = el('p', '', 'footnote')
-  hashes.style.overflowWrap = 'anywhere'
-  citation.append(el('summary', 'Snapshot evidence'), hashes)
+  const info = status(), filters = el('form', undefined, 'table-tools'), filterStatus = status()
   filters.style.display = 'grid'; filters.style.gridTemplateColumns = 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))'
   const category = field(filters, 'Category', select([], 'All categories'))
   const region = field(filters, 'Area', select([], 'All areas'))
   const ceiling = field(filters, 'Maximum asking price (SGD)', input('number', { min: '0', step: '0.01' }))
-  const filterStatus = status(), manageNote = el('p', 'Activate a field row or card to change its visibility on this browser.', 'footnote')
-  const sourceButton = action('Catalogue source', () => openSource())
-  const back = action('Back to listings', () => { showListings(); heading.focus() })
-  controls.append(sourceButton, back)
-  section.append(info, controls, filters, filterStatus, title, manageNote, host, citation, detail, savedWork)
+  const host = el('div'), savedWork = el('section')
+  host.dataset.catalogueGrid = ''
+  const citation = el('details'), hashes = el('p', '', 'footnote')
+  hashes.style.overflowWrap = 'anywhere'
+  citation.append(el('summary', 'Snapshot evidence'), hashes)
+  const pager = el('div', undefined, 'actions'), range = status()
+  const previous = action('Previous businesses', () => turnPage(-1))
+  const next = action('Next businesses', () => turnPage(1))
+  pager.append(previous, range, next)
+  const manageNote = el('p', 'Activate a field row or card to change its visibility for shoppers on this browser.', 'footnote')
+  const tools = el('details'), business = select([], 'Choose a business'), privateActions = el('section')
+  tools.append(el('summary', 'Private takeover and enquiry'))
+  field(tools, 'Business for private tools', business)
+  tools.append(privateActions)
+  section.append(info, filters, filterStatus, tools, manageNote, pager, host, citation, savedWork)
 
-  let snapshot, generation = 0, expiryTimer, grid, record, inspecting = false, shown = []
-  let managing = canManage, compact = section.clientWidth < 650
+  let snapshot, grid, generation = 0, expiryTimer, matches = [], page = 0, managing = canManage
   const localFields = catalogueFields()
   if (canManage) {
     const modes = el('div', undefined, 'actions')
@@ -256,100 +262,91 @@ export async function mountTransfers(root, signal, mode) {
     function setMode(value) {
       managing = value
       manage.setAttribute('aria-pressed', String(value)); view.setAttribute('aria-pressed', String(!value))
-      if (inspecting) renderSource()
+      if (!snapshot || fresh()) renderMatrix()
     }
     modes.append(manage, view); navigation.prepend(modes); setMode(true)
   }
 
-  function setNavigation() {
-    sourceButton.hidden = inspecting || (!snapshot && !canManage)
-    back.hidden = !inspecting || !snapshot
-    filters.hidden = inspecting || !snapshot
-    filterStatus.hidden = filters.hidden
-    manageNote.hidden = !inspecting || !managing
-    host.hidden = !snapshot && !canManage
-    citation.hidden = !snapshot
-  }
   function fresh() {
     if (signal.aborted || !snapshot) return false
     if (Date.now() <= snapshot.deadline) return true
     clearSnapshot(refusal['snapshot-expired'])
     return false
   }
-  function renderSource() {
-    if (record && !fresh()) return
-    setNavigation()
-    grid?.fields(snapshot?.source.fields ?? localFields, record, managing)
+  function turnPage(delta) {
+    if (!fresh()) return
+    page += delta; renderMatrix()
   }
-  function openSource(listing) {
-    if (listing ? !fresh() : !snapshot && !canManage) return
-    inspecting = true; record = listing
-    const name = el('h2', listing?.title ?? 'Catalogue source')
-    name.tabIndex = -1
-    title.replaceChildren(name)
-    detail.replaceChildren()
-    if (listing) {
-      savedWork.replaceChildren()
-      const { answer, protocol } = snapshot, work = el('section'), check = el('section')
-      work.dataset.privateWork = ''; work.append(check)
-      title.append(el('p', listing.ref + ' · Seller-declared facts as of ' + listing.asOf + ' · Moderated ' + listing.moderatedOn),
-        action('Start private takeover check', () => {
-          if (fresh()) void mountCheck(check, answer, listing, protocol).catch(error => { check.textContent = error.message })
-        }))
-      mountEnquiry(work, answer, listing, protocol); detail.append(work)
+  function renderMatrix() {
+    const offset = page * businessesPerPage, listings = matches.slice(offset, offset + businessesPerPage)
+    const names = catalogueBusinessNames(matches, managing)
+    const paginate = matches.length > businessesPerPage
+    pager.hidden = !paginate
+    previous.disabled = page === 0
+    next.disabled = offset + businessesPerPage >= matches.length
+    range.textContent = paginate ? (offset + 1) + '–' + (offset + listings.length) + ' of ' + matches.length + ' businesses' : ''
+    filters.hidden = !snapshot; citation.hidden = !snapshot
+    filterStatus.hidden = !snapshot || !filterStatus.textContent; tools.hidden = !matches.length
+    manageNote.hidden = !managing; host.hidden = !managing && !matches.length
+    const options = [...business.options].slice(1)
+    if (options.length !== matches.length || options.some((option, index) => option.value !== matches[index].ref || option.text !== names[index])) {
+      const selected = business.value
+      business.replaceChildren(new Option('Choose a business', ''), ...matches.map((row, index) => new Option(names[index], row.ref)))
+      if (matches.some(row => row.ref === selected)) business.value = selected
+      else privateActions.replaceChildren()
     }
-    renderSource(); name.focus()
+    grid?.show(snapshot?.source.fields ?? localFields, listings, names.slice(offset, offset + businessesPerPage), managing)
   }
-  function applyFilters() {
-    if (!fresh() || inspecting) return
+  function selectBusiness() {
+    privateActions.replaceChildren()
+    if (!fresh()) return
+    const listing = matches.find(row => row.ref === business.value)
+    if (!listing) return
+    savedWork.replaceChildren()
+    const selectedSnapshot = snapshot, { answer, protocol } = selectedSnapshot, check = el('section'), work = el('section')
+    work.dataset.privateWork = ''
+    work.append(action('Start private takeover check', () => {
+      if (snapshot === selectedSnapshot && fresh())
+        void mountCheck(check, answer, listing, protocol).catch(error => { check.textContent = error.message })
+    }), check)
+    mountEnquiry(work, answer, listing, protocol); privateActions.append(work)
+  }
+  function updateMatches() {
+    if (!fresh()) return
     let limit = null
     try {
-      if (ceiling.validity.badInput || !ceiling.validity.valid) throw Error()
+      if (!ceiling.validity.valid) throw Error()
       if (ceiling.value) limit = parseMoney(ceiling.value, 'SGD')
-      shown = visibleTransfers(snapshot.answer.rows, { category: category.value, region: region.value, ceiling: limit })
-      filterStatus.textContent = shown.length ? '' : 'No listings match these filters.'
+      matches = visibleTransfers(snapshot.answer.rows, { category: category.value, region: region.value, ceiling: limit })
+      filterStatus.textContent = matches.length ? '' : 'No businesses match these filters.'
     } catch {
-      shown = []; filterStatus.textContent = 'Enter a valid SGD ceiling with up to two decimal places.'
+      matches = []; filterStatus.textContent = 'Enter a valid SGD ceiling with up to two decimal places.'
     }
-    grid.listings(shown, compact, ref => {
-      const listing = shown.find(row => row.ref === ref)
-      if (listing) openSource(listing)
-    })
-  }
-  function showListings() {
-    inspecting = false; record = undefined
-    title.replaceChildren(); detail.replaceChildren(); setNavigation()
-    applyFilters()
+    page = 0; renderMatrix()
   }
   function clearSnapshot(message) {
-    const privateWork = detail.querySelector('[data-private-work]')
+    const privateWork = privateActions.firstElementChild
     if (privateWork) savedWork.replaceChildren(el('p', 'Private draft from the previous catalogue read. Reopen the business to check current availability.'), privateWork)
     clearTimeout(expiryTimer)
-    snapshot = undefined; record = undefined; shown = []
+    snapshot = undefined; matches = []; page = 0
+    business.value = ''; privateActions.replaceChildren()
     info.textContent = message; hashes.textContent = ''; citation.open = false
     delete root.dataset.answerDigest
-    title.replaceChildren(); detail.replaceChildren()
-    if (canManage && grid) openSource()
-    else {
-      inspecting = false; setNavigation()
-      grid?.listings([], compact)
-    }
+    renderMatrix()
   }
 
-  const resize = new ResizeObserver(() => {
-    const next = section.clientWidth < 650
-    if (next === compact || signal.aborted) return
-    compact = next; applyFilters()
-  })
-  resize.observe(section)
   filters.onsubmit = event => event.preventDefault()
-  filters.oninput = applyFilters; filters.onchange = applyFilters
+  filters.oninput = updateMatches; filters.onchange = updateMatches
+  business.addEventListener('change', selectBusiness, { signal })
   const offline = () => { generation++; clearSnapshot('Catalogue unavailable offline. Reconnect to read the latest listings.') }
   signal.addEventListener('abort', () => {
-    generation++; clearTimeout(expiryTimer); resize.disconnect(); root.replaceChildren()
+    generation++; clearTimeout(expiryTimer); root.replaceChildren()
     delete root.dataset.answerDigest
   }, { once: true })
   window.addEventListener('offline', offline, { signal })
+  window.addEventListener('storage', event => {
+    if ((event.key === null || event.key?.startsWith(catalogueVisibilityKey)) && (!snapshot || fresh())) renderMatrix()
+  }, { signal })
 
   async function load() {
     const visit = ++generation
@@ -381,11 +378,11 @@ export async function mountTransfers(root, signal, mode) {
       root.dataset.answerDigest = answer.answerDigest
       hashes.textContent = 'Snapshot ' + answer.snapshotDigest + ' · Answer ' + answer.answerDigest
       for (const [key, control] of [['category', category], ['region', region]]) {
-        const previous = control.value, options = [...new Set(answer.rows.map(row => row[key]))].sort()
+        const selected = control.value, options = [...new Set(answer.rows.map(row => row[key]))].sort()
         control.replaceChildren(new Option(control.options[0].text, ''), ...options.map(value => new Option(value, value)))
-        control.value = options.includes(previous) ? previous : ''
+        control.value = options.includes(selected) ? selected : ''
       }
-      showListings()
+      updateMatches()
     } catch {
       if (!signal.aborted && visit === generation) clearSnapshot('Catalogue unavailable. Reopen this view to retry.')
     }
