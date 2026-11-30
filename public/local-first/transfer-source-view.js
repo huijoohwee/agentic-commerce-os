@@ -3,6 +3,7 @@ import { compareFacts, describeFacts, formatCatalogueValue } from './transfer-fa
 
 export const catalogueVisibilityKey = 'commerce.transfer.source.hidden/'
 const keyColumn = { id: 'key', name: 'Key' }
+const fieldColumn = { id: 'field', name: 'Field' }
 const typeColumn = { id: 'type', name: 'Type' }
 const groupColumn = { id: 'group', name: 'Group', kind: 'select' }
 const visibility = { id: 'visibility', name: 'Shopper visibility' }
@@ -28,10 +29,12 @@ function comparisonRow(field, businesses, manage, shown) {
   const { name, label, type, unit, group } = field
   const values = businesses.map(({ listing, derived }) => {
     const value = group === 'Derived comparisons' ? derived[name] : listing[name]
-    const display = formatCatalogueValue(field, value, listing.currency)
-    return value != null && display !== String(value) ? display + '\n' + String(value) : display
+    if (!manage) return formatCatalogueValue(field, value, listing.currency)
+    return value == null ? 'Not provided' : String(value)
   })
-  const cells = [label === name ? name : label + '\n' + name, ...values, unit ? type + ' · ' + unit : type, group]
+  const cells = [manage ? label === name ? name : label + ' · ' + name : label, ...values]
+  if (manage) cells.push(unit ? type + ' · ' + unit : type)
+  cells.push(group)
   if (manage) cells.push(shown ? 'Shown' : 'Hidden')
   return { id: name, cells }
 }
@@ -65,8 +68,10 @@ export function mountCatalogueGrid(host, base, signal) {
     const { dictionary, businesses, manage } = current
     const shown = new Set(dictionary.filter(field => isShown(field.name)).map(field => field.name))
     const fields = manage ? dictionary : dictionary.filter(field => shown.has(field.name))
-    const columns = [keyColumn, ...businesses.map(({ listing, name }) => ({ id: 'business-' + listing.ref, name })),
-      typeColumn, groupColumn]
+    const columns = [manage ? keyColumn : fieldColumn,
+      ...businesses.map(({ listing, name }) => ({ id: 'business-' + listing.ref, name }))]
+    if (manage) columns.push(typeColumn)
+    columns.push(groupColumn)
     if (manage) columns.push(visibility)
     const view = {
       columns, rows: fields.map(field => comparisonRow(field, businesses, manage, shown.has(field.name))),
