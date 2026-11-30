@@ -139,6 +139,28 @@ the externally attested Sandbox receipt. It is intentionally red when any
 verdict is missing, stale, failed, or self-issued; a green source check is not
 silently promoted to completion or deployment readiness.
 
+## MSME reference reads
+
+`agentic-msme-mcp` reads pinned snapshots and returns records with their publisher, licence and as-of date. Commerce owns the executable and the reader used by the SME business-pack service. Version `0.2.0` is available as a locally built tarball. Public npm distribution and production reference reads are pending.
+
+With Node.js 22.22 or later and the locked dependencies installed, run these commands from the Commerce checkout. Once built, the tarball can be copied to another directory and run offline with the second command alone.
+
+```sh
+npm pack --offline ./packages/agentic-msme-mcp
+npx --offline -y --package=./agentic-msme-mcp-0.2.0.tgz agentic-msme-mcp read --demo
+```
+
+The demo returns a `KNOWN` record for `F1` with a fictional rate of `"1.2300"` percent, as of `2026-11-01`, from Synthetic XA office under `CC0-1.0`. The response includes `demonstration.synthetic: true` and a fixed demo clock. Running the executable without a pack or `--demo` lists zero sources.
+
+To read the same record over HTTP, start `npm run dev -- --reference-demo`. In a second terminal, set `PORT` to the loopback port printed at startup, then send the request.
+
+```sh
+curl -fsS --json '{"tool":"reference.records.find","arguments":{"sourceId":"XA/financial-reference","key":"F1"}}' \
+  "http://127.0.0.1:${PORT:?Set PORT to the printed Dev port}/agentic-commerce-os/services/sme-business-pack/api"
+```
+
+Both commands return the same answer digest. For an MCP client, use `serve --demo` in place of `read --demo` in the packed command. The package guide covers listing sources, inspecting a descriptor and selecting a local pack. [Package guide](packages/agentic-msme-mcp/README.md) · [PRD and release status](docs/prd-tad-adr-mvp-gtm-agentic-msme-mcp.md#source-handoff)
+
 ## Repository lifecycle
 
 Follow the pinned `node_modules/agentic-os/docs/START-WORKFLOW.md` and
