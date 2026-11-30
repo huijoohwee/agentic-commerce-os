@@ -122,4 +122,3 @@ export function evaluatePlaybook(pack: PlaybookPack | null, context: Context, fa
   return Object.freeze({ rules: Object.freeze(rules), reasons: Object.freeze(reasons),
     outcome: halted ? 'HALT' : failed ? 'FAIL' : review ? 'REVIEW' : 'PASS' })
 }
-

@@ -40,4 +40,3 @@ test('pack-contract validates each section and refuses malformed, oversized and 
   assert.equal(empty.rules[0]!.parameters.minimum,null)
   assert.equal(empty.sides.buyer.enabled,false)
 })
-

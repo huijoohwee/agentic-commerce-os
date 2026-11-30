@@ -50,4 +50,3 @@ test('native behavior survives disagreement, recorder failure and concurrent jou
   await assert.rejects(observeNative(observer,'commerce.offer.select','stage',{},async()=>{throw error}), e=>e===error)
   assert.equal(errors.length,2)
 })
-

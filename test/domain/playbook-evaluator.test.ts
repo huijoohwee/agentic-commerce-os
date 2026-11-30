@@ -70,4 +70,3 @@ test('sector-fixtures evaluate with the same unmodified contract and local facts
       .includes("'" + sector + "'"),false)
   }
 })
-

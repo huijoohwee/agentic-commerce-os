@@ -104,4 +104,3 @@ export function loadPlaybook(text: string, operations: ReadonlyMap<string, Opera
   freezeTree(doc)
   return doc as PlaybookPack
 }
-

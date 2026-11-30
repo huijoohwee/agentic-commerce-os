@@ -31,4 +31,3 @@ test('operation-classes covers every registered MCP and buyer/merchant WebMCP na
   assert.throws(()=>playbookOperations(legacy),/operation_class_invalid/)
   assert.equal(readCapabilityMap([{...rows[0],operationClass:'execute'}]),null)
 })
-
