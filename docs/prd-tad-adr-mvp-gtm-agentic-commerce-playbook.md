@@ -1,25 +1,25 @@
 ---
 title: "Agentic Commerce Playbook: headless rule packs for buyer-side and seller-side agents"
 doc_type: "PRD-TAD-ADR-MVP-GTM"
-version: "0.1.1"
-revision: "0.1.1"
+version: "0.1.2"
+revision: "0.1.2"
 date: "2026-11-30"
 lang: "en-US"
 frontmatter_contract: "required"
 owner: "Commerce product function"
 continuity_id: "AGENTIC-COMMERCE-PLAYBOOK-001"
-prd_revision: "0.1.1"
-tad_revision: "0.1.1"
-adr_revision: "0.1.1"
-mvp_revision: "0.1.1"
-gtm_revision: "0.1.1"
-local_rung: "spec-complete"
+prd_revision: "0.1.2"
+tad_revision: "0.1.2"
+adr_revision: "0.1.2"
+mvp_revision: "0.1.2"
+gtm_revision: "0.1.2"
+local_rung: "dev-proven"
 delivered_rung: "undocumented"
 lifecycle_status: "proposed"
 demand_status: "unvalidated"
 lane: "authoring"
 universal_scope: true
-worktree_id: "device-0232231d4a19--commerce-rule-playbook"
+worktree_id: "device-0232231d4a19--commerce-playbook-seller-pilot"
 agent_id: "codex"
 guideline_revision: "3.5.1"
 source_docs:
@@ -45,7 +45,7 @@ source_docs:
 
 A seller who lets software agents help buyers and help staff needs one written answer to three questions: what may an agent do, what must a person approve, and what is recorded. Today that answer is spread across code. This artifact specifies a playbook: a versioned document of rules, supplied by the seller, that a small pure evaluator applies to every agent-initiated operation.
 
-This artifact is one joined record at `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.1`. Product, repository, protocol and vendor names appear only in the sections labelled reference implementation.
+This artifact is one joined record at `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.2`. The `dev-proven` rung covers the record-only MVP and three sector fixtures. Seller demand is still unvalidated. Product, repository, protocol and vendor names appear only in the reference implementation.
 
 ## Scope and join
 
@@ -107,7 +107,7 @@ No user research exists. Each pain is inferred from one product's code and docum
 | CPB-F7 | Should | As an integrator I want switched-off capabilities to be absent so that an agent is never offered what it cannot use | Given a pack with a capability off, when operations are discovered, then that capability's operations are not listed | **CPB-V7** Verify discovery omits every operation of a disabled capability by the `discovery-switches` check exiting 0, with no new discovery route |
 | CPB-F8 | Could | As a seller-side integrator I want price, stock and listing changes as staged proposals so that staff assistants cover routine work | Given an owner contract for each write, when an agent proposes a change, then `bound` and `protected-field` rules gate it | Stated at the revision that admits each owner contract |
 
-The check identifiers are bound to concrete commands in [Role bindings](#role-bindings--reference-implementation). None exists yet, so no VCC has an Evidence Reference.
+The [MVP evidence table](#mvp) binds CPB-V1 through CPB-V5 to checks that passed in protected CI. CPB-V6 and CPB-V7 remain pending.
 
 ### Success metrics
 
@@ -354,10 +354,10 @@ flowchart LR
 | Boundary | From lane | To lane | Evidence Reference | Operator instruction | Rollback statement | State |
 |---|---|---|---|---|---|---|
 | Draft to tracked source | Authoring (untracked draft) | Authoring (admitted lane) | Native START on `a3a7b5e` | Implement the supplied playbook | Revert the admitted source change | admitted |
-| Source to protected branch | Authoring | Mirror | none | none | Revert the change; rerun the bound checks | closed |
-| Protected branch to delivery | Mirror | Delivery | none | none | Governed by the product's existing release contract | closed |
+| Source to protected branch | Authoring | Mirror | [Authorized PR #328](https://github.com/huijoohwee/agentic-commerce-os/pull/328), [PR Integration Gate](https://github.com/huijoohwee/agentic-commerce-os/actions/runs/46339718169), [protected push Integration Gate](https://github.com/huijoohwee/agentic-commerce-os/actions/runs/46340861090) at `fbbb2b31b17d8c9d7d0f2b4d9ab6b0f25128eb99` | Integrate the record-only MVP | Revert and rerun the bound checks | Integrated, canonical Dev served the same revision |
+| Protected branch to delivery | Mirror | Delivery | Pending production evidence | Production approval pending | Governed by the product's existing release contract | Closed |
 
-Human gates are stated: pack authoring, each approval mark, each open question, and every promotion. No authoring-lane step in this artifact changes a mirror or delivery surface.
+Pack authoring, approval, and production promotion remain owner decisions. The local pilot exercises a sample offer and produces a decision record for the seller to review.
 
 ## ADR
 
@@ -375,7 +375,7 @@ Human gates are stated: pack authoring, each approval mark, each open question, 
 
 ## MVP
 
-**Projects:** PRD `Must` features CPB-F1 to CPB-F4 · TAD components CPB-C1 to CPB-C5 · ADR CPB-A1 to CPB-A3 at `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.1`.
+**Projects** · PRD `Must` features CPB-F1 to CPB-F4 · TAD components CPB-C1 to CPB-C5 · ADR CPB-A1 to CPB-A3 at `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.2`.
 
 | Feature | VCC | Evidence Reference | Local rung | Delivered rung |
 |---|---|---|---|---|
@@ -383,6 +383,7 @@ Human gates are stated: pack authoring, each approval mark, each open question, 
 | CPB-F2 | CPB-V2 | `test/domain/playbook-evaluator.test.ts` | dev-proven | undocumented |
 | CPB-F3 | CPB-V3 | `test/domain/playbook-record.test.ts` | dev-proven | undocumented |
 | CPB-F4 | CPB-V4 | `test/domain/playbook-classes.test.ts` | dev-proven | undocumented |
+| CPB-F5 | CPB-V5 | `sector-fixtures` in `test/domain/playbook-evaluator.test.ts` | dev-proven | undocumented |
 
 **Demo Skeleton** — budget 600 seconds.
 
@@ -398,7 +399,7 @@ Human gates are stated: pack authoring, each approval mark, each open question, 
 
 ### Roadmap
 
-**Owner and join:** Commerce product function · `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.1`. Time figures are unmeasured estimates. Spend cap is 0 and model-token cap is 0 in every phase.
+**Owner and join** · Commerce product function · `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.2`. Time figures are unmeasured estimates. Spend and model tokens are capped at zero in every phase.
 
 | Phase / outcome | Pain evidence / rank | Reuse / new delta / owner | Prerequisite / exit VCC | Bounds / wait condition | Stop, recovery / next check |
 |---|---|---|---|---|---|
@@ -406,7 +407,8 @@ Human gates are stated: pack authoring, each approval mark, each open question, 
 | 1 Classify operations | CPB-P3 `unvalidated` / first: data only | Existing capability map / one class field / Commerce product function | Phase 0; CPB-Q1 recorded / CPB-V4 | 90 active minutes; no behavior change | Stop if an operation cannot be classified from code; ask its owner |
 | 2 Pack, evaluator, record | CPB-P1, CPB-P2 `unvalidated` / second | Existing digest utility and test runner / three pure modules and one fixture pack | Phase 1 / CPB-V1, CPB-V2, CPB-V3 | 90 active minutes per module; record-only | Stop if a ninth kind is needed; write an ADR first |
 | 3 Three sectors | CPB-P4 `unvalidated` / third | Evaluator unchanged / two more fixture packs | Phase 2 / CPB-V5 | 60 active minutes; fixtures only | Stop if a sector needs code; generalize or exclude |
-| 4 Recheck at apply | CPB-P5 `unvalidated` / fourth | Existing staged-proposal path / one adapter call and a digest-bound mark | Phase 2; CPB-Q6 / CPB-V6 | 90 active minutes / waits on CPB-Q6 | Stop if an existing stale-base test changes; remove the adapter call |
+| Next after 3 · One seller session | CPB-P1, CPB-P2 / test H-1 first | Fixture, pack loader and journal / local pilot runner / Commerce product function | CPB-V1 to CPB-V5 passed / observe H-1 and H-4 | 30 active minutes and $0 per session / waits for a solo service seller | Simplify the exercise if the seller cannot set or explain the limit |
+| 4 Recheck at apply | CPB-P5 `unvalidated` / fourth | Existing staged-proposal path / one adapter call and a digest-bound mark | Phase 2; CPB-Q3 and CPB-Q6 / CPB-V6 | 90 active minutes / waits on CPB-Q3 and CPB-Q6 | Stop if an existing stale-base test changes; remove the adapter call |
 | 5 Discovery by switch | Integrator need, unevidenced / fifth | Existing discovery read / filter by pack | Phase 2; CPB-Q2 / CPB-V7 | 60 active minutes | Stop if any enabled operation disappears; restore the unfiltered read |
 | 6 Seller-side writes | CPB-Q4 / after owner contracts | New owner contracts for each write / `bound` and `protected-field` rules | CPB-Q4, CPB-Q5 / stated at that revision | Unknown / waits on backend owners | Keep writes absent |
 | 7 Shared pieces | Second consumer / last | Skills-catalog owner, resolver owner, lifecycle owner | CPB-Q7; a second compatible consumer / each owner's check | Unknown / waits on owners | Retain local |
@@ -419,6 +421,7 @@ Human gates are stated: pack authoring, each approval mark, each open question, 
 |---|---|---|---|
 | `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.1` | C: 28 operations carry no operation class · I: no agent path applies an effect · D: classify each operation in the capability map; record CPB-Q1 for effectful operator paths | R: Commerce product function · A: owner classifies operations · O: CPB-V4 holds · check: operation-classes | 2026-11-30 |
 | `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.1` | C: guards are constants in handlers · I: one readable pack and one record per decision · D: add pack, evaluator and record as pure modules in record-only mode | R: Commerce product function · A: owner adds pure modules · O: CPB-V1 to CPB-V3 hold · check: pack-contract | 2026-11-30 |
+| `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.2` | Protected record-only MVP and sector fixtures. See whether a seller can set and explain a booking rule. | Commerce product function facilitates an offline session and records H-1 and H-4 observations. | 2026-11-30 |
 
 ## GTM
 
@@ -439,31 +442,49 @@ All hypotheses are unvalidated. The only evidenced user is the product's own ope
 
 | As of · stage | Customer / payer · offer / channel | Last outcome · evidence | Delivery owner · next business outcome | Riskiest H-id · threshold / window | Cash / time bound · source | Next decision · trigger |
 |---|---|---|---|---|---|---|
-| 2026-11-30 · discover | Solo seller; no payer · a readable rule pack for agent-assisted commerce; no channel | Targeted read: 3 ready, 9 partial, 5 missing · CPB-B4 | Commerce product function · operations classified, Phase 1 | H-1 · half of nulls set, after Phase 2 | $0; 90 active minutes per slice · this artifact | CPB-Q1 and CPB-Q6 · before Phase 4 |
+| 2026-11-30 · discover | Solo service seller, payer unknown · one booking rule | Protected record-only MVP and three fixtures · [release evidence](#deployment-strategy-and-deploy-boundary-register) | Commerce product function · observe one seller set and explain a rule | H-1 · at least half of exposed nulls set in one sitting | $0 and 30 active minutes · pilot below | H-4 after H-1. Consider CPB-Q2 if the seller wants repeat use, then CPB-Q3 and CPB-Q6 if they need blocking. |
+
+### Solo service seller pilot — reference implementation
+
+Use a prepared checkout with Node 22.22 or later and allow up to 30 minutes. The local runner emits the exact pack and its decision record as JSON and prints a short summary.
+
+1. Ask the seller to describe a recent booking they would have reviewed manually. Use a two-hour sample or supply a representative duration with `--requested-hours`. Run `node scripts/playbook-pilot.mjs` to see `REVIEW` with the maximum unset.
+2. Ask for the maximum number of hours that would pass without extra review. Let the seller choose the value and rerun the same request with `--maximum-hours` set to their answer. Ask what the result means and what they would do next. A request above the maximum gives `FAIL` as a recorded observation.
+3. After they set the limit, ask whether they would pay $1 for setup and one month of maintenance of this rule. Record yes, no, or unsure and their reason. End the interview without a charge.
+
+**Seller session note** · Pending. Fill in locally after the session and omit customer details.
+
+| Booking scenario | Requested hours | Seller maximum | Unset fields filled / shown | Steps and time to configured record | Local decision digest | Seller explanation and friction | Repeat use or blocking | $1 answer and reason |
+|---|---|---|---|---|---|---|---|---|
+| — | — | — | — / 1 | — | — | — | — | — |
+
+Measure from the first view of the unset rule to the first record using the seller's value. Compare with H-1 and the three-step, ten-minute target. If the target is missed, simplify the pack or instructions and run another session. If repeat use is requested, resolve CPB-Q2 before activation. If blocking is requested, resolve CPB-Q3 and CPB-Q6 and rehearse CPB-V6 on one staged theme change.
+
+**Internal rehearsal.** The two-hour request gave `REVIEW` with the maximum unset, `PASS` at a three-hour maximum, and `FAIL` at a one-hour maximum. The Commerce product owner can review H-1 and H-4 when a seller completes the session. The rehearsal is engineering evidence.
 
 ## Coverage record
 
-**Join**: `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.1` · **As of**: 2026-11-30 · **Owner**: Commerce product function
+**Join** · `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.2` · **As of** · 2026-11-30 · **Owner** · Commerce product function
 **0**: guards exist in code for 3 of 17 contract items; seller pain and demand unknown · **1**: `Must` conditions CPB-V1 to CPB-V4 hold in record-only mode, one slice each
 
 | Domain ID | Decision | Source section@revision | Evidence / gap | Owner | Next check / trigger |
 |---|---|---|---|---|---|
-| C01 Purpose, customer, pain | covered | PRD@0.1.1 | Pains `unvalidated`; one evidenced user | Product | H-1 |
-| C02 Market and timing | deferred | GTM@0.1.1 | No sizing | GTM | H-3 |
-| C03 Offer and alternatives | covered | ADR CPB-A1@0.1.1 | Alternatives recorded | Product, ADR | Phase 2 |
-| C04 Product and experience | covered | Stories, metrics, CPB-D1@0.1.1 | TTV unmeasured | Product | Demo Skeleton run |
-| C05 Architecture and data | covered | TAD@0.1.1 | Contract, components, flows | TAD | Phase 2 |
-| C06 Quality, security, AI | covered | Failure table, neutrality@0.1.1 | No model call; invariants CPB-N1 to CPB-N6 | TAD | CPB-V2 |
-| C07 Decisions and tradeoffs | covered | ADR CPB-A1 to CPB-A4@0.1.1 | All Proposed | ADR | Owner review |
-| C08 Smallest validated slice | covered | MVP@0.1.1 | Local pack, evaluator, record and class checks pass | MVP | Phase 2 exit |
-| C09 Acquisition–retention | deferred | GTM@0.1.1 | No channel | GTM | H-3 |
+| C01 Purpose, customer, pain | covered | PRD@0.1.2 | Pains `unvalidated`; one evidenced user | Product | H-1 |
+| C02 Market and timing | deferred | GTM@0.1.2 | No sizing | GTM | H-3 |
+| C03 Offer and alternatives | covered | ADR CPB-A1@0.1.2 | Alternatives recorded | Product, ADR | Phase 2 |
+| C04 Product and experience | covered | Stories, metrics, CPB-D1@0.1.2 | Seller time to first decision unmeasured | Product | Solo service seller pilot |
+| C05 Architecture and data | covered | TAD@0.1.2 | Contract, components, flows | TAD | Phase 2 |
+| C06 Quality, security, AI | covered | Failure table, neutrality@0.1.2 | No model call; invariants CPB-N1 to CPB-N6 | TAD | CPB-V2 |
+| C07 Decisions and tradeoffs | covered | ADR CPB-A1 to CPB-A4@0.1.2 | All Proposed | ADR | Owner review |
+| C08 Smallest validated slice | covered | MVP@0.1.2 | CPB-V1 to CPB-V5 passed in protected CI | MVP | Solo service seller pilot |
+| C09 Acquisition–retention | deferred | GTM@0.1.2 | No channel | GTM | H-3 |
 | C10 Business operations | deferred | — | No support process needed in record-only mode | TAD, GTM | Phase 4 |
-| C11 Organization and obligations | covered | Role bindings@0.1.1 | One owner per concern; no entity or rights change | TAD, ADR | Phase 7 |
-| C12 Financial viability | deferred | Economics@0.1.1 | Unknown; $0 scope | GTM | H-4 |
+| C11 Organization and obligations | covered | Role bindings@0.1.2 | One owner per concern; no entity or rights change | TAD, ADR | Phase 7 |
+| C12 Financial viability | deferred | Economics@0.1.2 | Unknown; $0 scope | GTM | H-4 |
 | C13 Capital and milestones | not-applicable | — | $0; no funding sought; reviewer: Commerce product function | GTM | If funding is sought |
-| C14 ADLC execution | covered | Gates, handoff@0.1.1 | CPB-G0 and CPB-G1 passed | ADLC | Phase 0 |
+| C14 ADLC execution | covered | Gates, handoff@0.1.2 | Record-only MVP integrated and served in canonical Dev | ADLC | Production evidence pending |
 | C15 Audience projections | deferred | — | No deck or model needed for an owner decision | Venture | Audience handoff |
-| C16 Learning and next increment | covered | Decision record, roadmap@0.1.1 | Ranked outcomes with stop conditions | MVP, GTM | Each phase exit |
+| C16 Learning and next increment | covered | Decision record, roadmap@0.1.2 | Ranked outcomes with stop conditions | MVP, GTM | Each phase exit |
 
 **Coverage**: 16/16 dispositioned; 10/15 covered; 5 deferred; 1 not applicable.
 
@@ -499,7 +520,7 @@ Revisions are each repository's protected `main` on 2026-11-30.
 | `pack-contract`, `evaluator-kinds`, `decision-record`, `sector-fixtures` | `npm run test:domain`, new files `test/domain/playbook-*.test.ts` | `check:implementation` |
 | `operation-classes` | `node --test test/domain/playbook-classes.test.ts` | `npm run test:domain` and existing invocation checks |
 | `discovery-switches` | Deferred until CPB-Q2 | Planned |
-| `apply-recheck` | `npm run test:workers`, extending the existing theme-review test | `check:implementation` |
+| `apply-recheck` | Deferred until CPB-Q3 and CPB-Q6. The existing theme-review test covers the native refusal with an observer. | Planned |
 | File and bundle limits | `npm run check:authored-limits`, `npm run check:bundle-size` | Existing |
 
 **Operation classes for the 28 operations in this playbook**
