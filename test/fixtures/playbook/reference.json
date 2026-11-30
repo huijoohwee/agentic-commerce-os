@@ -1,0 +1,70 @@
+{
+  "schema": "commerce.playbook/v1",
+  "identity": {
+    "id": "reference-fixture",
+    "revision": "1",
+    "asOf": "2026-11-30",
+    "authorRole": "fixture-author"
+  },
+  "sides": {
+    "buyer": {
+      "enabled": true,
+      "capabilities": {
+        "offers": true
+      }
+    },
+    "seller": {
+      "enabled": true,
+      "capabilities": {
+        "theme": true
+      }
+    }
+  },
+  "plays": [
+    {
+      "id": "stage",
+      "side": "seller",
+      "operations": [
+        "reference.records.find",
+        "commerce.merchant.theme.stage"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "prior-read",
+      "kind": "prior-read",
+      "operations": [
+        "commerce.merchant.theme.stage"
+      ],
+      "phase": "stage",
+      "parameters": {
+        "read": {
+          "value": "reference.records.find",
+          "source": "reference-fixture"
+        },
+        "maxAgeMs": {
+          "value": 100,
+          "source": "reference-fixture"
+        }
+      }
+    },
+    {
+      "id": "source-join",
+      "kind": "source-join",
+      "operations": [
+        "commerce.merchant.theme.stage"
+      ],
+      "phase": "stage",
+      "parameters": {
+        "record": {
+          "value": "service-terms",
+          "source": "reference-fixture"
+        }
+      }
+    }
+  ],
+  "approvals": [],
+  "halts": [],
+  "retention": null
+}

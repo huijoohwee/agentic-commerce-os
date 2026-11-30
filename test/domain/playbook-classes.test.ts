@@ -4,6 +4,8 @@ import { test } from 'node:test'
 import rows from '../../config/capability-token-map.json' with {type:'json'}
 import { browserOperationClasses, playbookOperations, readCapabilityMap } from '../../src/invocation/capability-map.ts'
 
+import { SME_PACK_TOOLS } from '../../src/local-first/sme-reference-tools.ts'
+
 const source=(file:string)=>readFileSync(new URL('../../'+file,import.meta.url),'utf8')
 test('operation-classes covers every registered MCP and buyer/merchant WebMCP name exactly once',()=>{
   const map=readCapabilityMap(rows)!, ops=playbookOperations(map)
@@ -17,7 +19,8 @@ test('operation-classes covers every registered MCP and buyer/merchant WebMCP na
   const publicTools=group('PUBLIC'), operator=group('OPERATOR')
   const web=[...browser('src/edge/client/webmcp-tools.ts'),...browser('src/edge/client/merchant.client.js')]
   assert.deepEqual(web.sort(),Object.keys(browserOperationClasses).sort())
-  const listed=[...publicTools,...operator,...web]
+  const reference = SME_PACK_TOOLS.filter(tool => tool.name.startsWith('reference.')).map(tool => tool.name)
+  const listed=[...publicTools,...operator,...web,...reference]
   assert.deepEqual([...ops.keys()].sort(),listed.sort())
   const writes=[...ops].filter(([,c])=>c==='apply').map(([op])=>op).sort()
   // CPB-Q1 reserves the credentials used by these existing handlers for human-operated hosts.

@@ -1,0 +1,78 @@
+{
+  "descriptor": {
+    "schema": "reference.source/v1",
+    "identity": {
+      "id": "financial-reference",
+      "revision": "1",
+      "jurisdiction": "XA",
+      "domain": "financial-reference"
+    },
+    "publisher": {
+      "name": "Synthetic XA office",
+      "role": "fixture publisher"
+    },
+    "licence": {
+      "id": "CC0-1.0",
+      "attribution": "Synthetic test records, XA",
+      "reviewerRole": "fixture reviewer",
+      "reviewedOn": "2026-11-29"
+    },
+    "access": {
+      "requiresKey": false,
+      "requiresAccount": false,
+      "requiresFee": false
+    },
+    "key": "id",
+    "fields": [
+      {
+        "name": "id",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "series",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "date",
+        "type": "date",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "rate",
+        "type": "decimal",
+        "unit": "percent",
+        "personal": false
+      }
+    ],
+    "limits": {
+      "maxAgeMs": {
+        "value": 2592000000,
+        "source": "synthetic fixture design"
+      },
+      "maxRows": {
+        "value": 20,
+        "source": "synthetic fixture design"
+      },
+      "maxBytes": {
+        "value": 65536,
+        "source": "synthetic fixture design"
+      },
+      "maxConditions": {
+        "value": 6,
+        "source": "synthetic fixture design"
+      }
+    },
+    "snapshot": {
+      "digest": "811c48b6a6ae29e3913c09e8f0a0d1dd002fc48a1cfe46739252629ed998b783",
+      "byteLength": 176,
+      "asOf": "2026-11-01",
+      "retrievedAt": "2026-11-29T00:00:00.000Z"
+    }
+  },
+  "snapshotText": "{\"schema\":\"reference.snapshot/v1\",\"sourceId\":\"XA/financial-reference\",\"revision\":\"1\",\"asOf\":\"2026-11-01\",\"rows\":[{\"id\":\"F1\",\"series\":\"R\",\"date\":\"2026-11-01\",\"rate\":\"1.2300\"}]}\n"
+}

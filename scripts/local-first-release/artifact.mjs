@@ -488,7 +488,8 @@ export function sourceManifest(revision, selection = readCheckoutRelease()) {
   verifyPlanningPins();
   const paths = ['config/planning-sources.pin.json', CONFIG, 'src/local-first/worker.ts', 'src/local-first/pack-assets.ts', 'src/local-first/workspace-pack.ts', 'src/local-first/workspace-service.ts', 'src/local-first/sme-business-pack.ts', 'public/local-first/sme-business-pack-core.js', 'config/capability-token-map.json', 'config/shared-ui-profile.pin.json', 'config/floating-panel.pin.json', 'config/toolbar.pin.json',
     'config/dashboard-columns.pin.json', 'config/dashboard-renderer.pin.json', 'config/collection-layout.pin.json', 'config/agentic-base-data-view.json', 'config/graph-data-view.json', 'config/workspace-pack-graph.json', 'src/generated/graph-workspace-pack.js', 'src/generated/graph-workspace-pack.d.ts',
-    'scripts/workspace-pack/build-graph.mjs', 'src/edge/production-prefix.ts', 'src/shared/http.ts',
+    'scripts/workspace-pack/build-graph.mjs', 'src/edge/production-prefix.ts', 'src/shared/http.ts', 'src/shared/digest.ts',
+    'src/local-first/sme-reference-tools.ts', 'src/domain/reference-source.ts', 'src/domain/reference-reader.ts', 'src/domain/reference-answer.ts',
     ...['checkout', 'session', 'fulfillment-contract', 'fulfillment-definition', 'fulfillment', 'fulfillment-relay', 'stripe-checkout', 'checkout-offer', 'checkout-recovery', 'stripe-webhook'].map(file => `src/local-first/${file}.ts`),
     'src/sandbox/device-host.ts', 'package.json', 'package-lock.json',
     ...[...FILES, ...PRIVATE_FILES].map(file => 'public/local-first/' + sourceName(file))];

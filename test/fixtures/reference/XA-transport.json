@@ -1,0 +1,78 @@
+{
+  "descriptor": {
+    "schema": "reference.source/v1",
+    "identity": {
+      "id": "transport",
+      "revision": "1",
+      "jurisdiction": "XA",
+      "domain": "transport"
+    },
+    "publisher": {
+      "name": "Synthetic XA office",
+      "role": "fixture publisher"
+    },
+    "licence": {
+      "id": "CC0-1.0",
+      "attribution": "Synthetic test records, XA",
+      "reviewerRole": "fixture reviewer",
+      "reviewedOn": "2026-11-29"
+    },
+    "access": {
+      "requiresKey": false,
+      "requiresAccount": false,
+      "requiresFee": false
+    },
+    "key": "id",
+    "fields": [
+      {
+        "name": "id",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "name",
+        "type": "text",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "lat",
+        "type": "decimal",
+        "unit": "degrees",
+        "personal": false
+      },
+      {
+        "name": "lon",
+        "type": "decimal",
+        "unit": "degrees",
+        "personal": false
+      }
+    ],
+    "limits": {
+      "maxAgeMs": {
+        "value": 2592000000,
+        "source": "synthetic fixture design"
+      },
+      "maxRows": {
+        "value": 20,
+        "source": "synthetic fixture design"
+      },
+      "maxBytes": {
+        "value": 65536,
+        "source": "synthetic fixture design"
+      },
+      "maxConditions": {
+        "value": 6,
+        "source": "synthetic fixture design"
+      }
+    },
+    "snapshot": {
+      "digest": "a3d476aeb15874a938db205e21d99ce32f25c111aad3afa1a6a55f49cdd27be7",
+      "byteLength": 261,
+      "asOf": "2026-11-01",
+      "retrievedAt": "2026-11-29T00:00:00.000Z"
+    }
+  },
+  "snapshotText": "{\"schema\":\"reference.snapshot/v1\",\"sourceId\":\"XA/transport\",\"revision\":\"1\",\"asOf\":\"2026-11-01\",\"rows\":[{\"id\":\"S3\",\"name\":\"East\",\"lat\":\"3.1000\",\"lon\":\"4.20\"},{\"id\":\"S2\",\"name\":\"West\",\"lat\":\"1.00\",\"lon\":\"2.0\"},{\"id\":\"S1\",\"name\":\"North\",\"lat\":\"2.0\",\"lon\":\"3.0\"}]}\n"
+}

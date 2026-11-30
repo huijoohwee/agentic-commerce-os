@@ -1,26 +1,26 @@
 ---
 title: "Agentic Commerce Playbook: headless rule packs for buyer-side and seller-side agents"
 doc_type: "PRD-TAD-ADR-MVP-GTM"
-version: "0.1.2"
-revision: "0.1.2"
+version: "0.1.3"
+revision: "0.1.3"
 date: "2026-11-30"
 lang: "en-US"
 frontmatter_contract: "required"
 owner: "Commerce product function"
 continuity_id: "AGENTIC-COMMERCE-PLAYBOOK-001"
-prd_revision: "0.1.2"
-tad_revision: "0.1.2"
-adr_revision: "0.1.2"
-mvp_revision: "0.1.2"
-gtm_revision: "0.1.2"
+prd_revision: "0.1.3"
+tad_revision: "0.1.3"
+adr_revision: "0.1.3"
+mvp_revision: "0.1.3"
+gtm_revision: "0.1.3"
 local_rung: "dev-proven"
 delivered_rung: "undocumented"
 lifecycle_status: "proposed"
 demand_status: "unvalidated"
 lane: "authoring"
 universal_scope: true
-worktree_id: "device-0232231d4a19--commerce-playbook-seller-pilot"
-agent_id: "codex"
+worktree_id: "device-0232231d4a19--msme-reference-reads"
+agent_id: "cursor-agent"
 guideline_revision: "3.5.1"
 source_docs:
   - "guideline/prd-tad-adr-mvp-gtm"
@@ -39,13 +39,14 @@ source_docs:
   - "agentic-os@476d02d21e8d17c425e3e0b301f99457929a6450:catalog/fleet-ownership.json"
   - "COMMERCE-CONTROL-PLANE-001@0.4.3"
   - "AGENTIC-TRADING-PLAYBOOK-001@0.1.0"
+  - "MSME-REFERENCE-DATA-001@0.1.0"
 ---
 
 # Agentic Commerce Playbook: headless rule packs for buyer-side and seller-side agents
 
 A seller who lets software agents help buyers and help staff needs one written answer to three questions: what may an agent do, what must a person approve, and what is recorded. Today that answer is spread across code. This artifact specifies a playbook: a versioned document of rules, supplied by the seller, that a small pure evaluator applies to every agent-initiated operation.
 
-This artifact is one joined record at `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.2`. The `dev-proven` rung covers the record-only MVP and three sector fixtures. Seller demand is still unvalidated. Product, repository, protocol and vendor names appear only in the reference implementation.
+This artifact is one joined record at `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.3`. The `dev-proven` rung covers the record-only MVP and three sector fixtures. Seller demand is still unvalidated. Product, repository, protocol and vendor names appear only in the reference implementation. Reference answers from published sources are specified in one stated companion, `MSME-REFERENCE-DATA-001@0.1.0`. The split exists because this file is at its line limit and the companion serves a different consumer.
 
 ## Scope and join
 
@@ -56,7 +57,7 @@ This artifact is one joined record at `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.2`. The
 - **Conflict rule.** Where a statement here disagrees with an owner's published contract, the owner governs and this artifact is revised.
 - **0.** A targeted read on 2026-11-30 found 3 of 17 contract items ready, 9 partial and 5 missing in one product. Buyer pain, willingness to pay and market size are unknown.
 - **1.** The four `Must` conditions CPB-V1 to CPB-V4 hold on the product's protected branch, each with its own Evidence Reference, with no change to any existing guard's result.
-- **Not in scope.** Payment or settlement by an agent, a hosted rule service, sector-specific rules, and any production delivery.
+- **Not in scope.** Payment or settlement by an agent, a hosted rule service, sector-specific rules, the content of reference answers, and any production delivery.
 
 ## Decision record (ranked next outcome)
 
@@ -132,14 +133,14 @@ Baselines come from [Baseline observations](#baseline-observations--reference-im
 
 - **Must:** CPB-F1 to CPB-F4. Together they make the rules readable and every decision recorded, with no behavior change.
 - **Should:** CPB-F5 to CPB-F7. Each needs either fixtures from three sectors or a change on an existing path.
-- **Could:** CPB-F8; instruction packages for each side; external systems reached through capability manifests; remembered buyer facts with retention; one shared evaluator for several products.
+- **Could:** CPB-F8; instruction packages for each side; external systems reached through capability manifests; reference reads from published sources, per the companion; remembered buyer facts with retention; one shared evaluator for several products.
 - **Won't (this increment):** payment or settlement by an agent; default values; sector-specific rule kinds; an expression language inside packs; a model loop or prompt; user-interface components; a new registry; a hosted service.
 - **Min-viable scope:** the four `Must` conditions in record-only mode.
 
 ### Out of scope, dependencies and open questions
 
 - **Out of scope:** judging what an agent says in free text. The evaluator gates operations. Guidance on statements is advisory and labelled so.
-- **Dependencies:** the product's existing operations and guards; the lifecycle owner's lane and check tooling; the resolver owner's manifest contract for any external system.
+- **Dependencies:** the product's existing operations and guards; the lifecycle owner's lane and check tooling; the resolver owner's manifest contract for any external system; the companion's answer contract for any reference read.
 - **Ecosystem outcome:** a seller reads and edits one document instead of asking for code. Value exchanged is avoided review effort; payer evidence is absent.
 
 | ID | Open question | Decision owner |
@@ -176,7 +177,7 @@ Three parts: a pack (data), an evaluator (one pure function), and a decision rec
 |---|---|
 | CPB-N1 | An agent-callable operation is `read`, `prepare`, `stage` or `hand-off`. Only the host calls `apply`. |
 | CPB-N2 | The acting principal comes from the session. An argument may name a target. It never names who is acting and never grants authority. |
-| CPB-N3 | Text that did not originate in the seller's own records is returned as labelled data with a size bound. |
+| CPB-N3 | Text that did not originate in the seller's own records is returned as labelled data with a size bound. A reference answer from a published source is such text. It also carries its source and its as-of date. |
 | CPB-N4 | A missing, null or stale input is UNKNOWN. UNKNOWN never becomes PASS. Outcome precedence is HALT, FAIL, REVIEW, PASS. |
 | CPB-N5 | Every evaluation appends one decision record. Rules are evaluated at stage and again at apply against the pack revision in force at apply. |
 | CPB-N6 | A capability a pack switches off is absent from discovery. It is not present and refusing. |
@@ -186,10 +187,10 @@ Three parts: a pack (data), an evaluator (one pure function), and a decision rec
 | Kind | Passes when | Parameters from the pack |
 |---|---|---|
 | `provenance` | Every identifier the operation names was returned by a read in the same session, or is already in session state | Identifier fields; reads that count |
-| `prior-read` | A named read of the target happened in the session within the allowed age | Read name; maximum age |
+| `prior-read` | A named read of the target happened in the session within the allowed age. The pack may name a reference read; an UNKNOWN answer does not count as a read. | Read name; maximum age |
 | `bound` | A typed numeric field is within limits: a count, a quantity, an amount or a relative change | Field; minimum; maximum |
 | `protected-field` | The proposal changes none of the listed fields | Field list |
-| `source-join` | Every term, fee or disclosure in the payload was joined by the host from the seller's record at a stated revision | Record name |
+| `source-join` | Every term, fee or disclosure in the payload was joined by the host from the seller's record at a stated revision. A reference answer is not the seller's record and never satisfies this kind. | Record name |
 | `single-flight` | No other consequential preparation is open for the same session and target | Scope |
 | `base-match` | The state the approver reviewed equals the live state at apply | None |
 | `approval` | The host holds an approval mark for the exact proposal digest, set by a permitted approver role and not expired | Approver role; expiry |
@@ -201,14 +202,14 @@ Three parts: a pack (data), an evaluator (one pure function), and a decision rec
 | `identity` | Pack id, revision, as-of date, author role |
 | `sides` | For the buyer side and the seller side: enabled or not, and a switch per capability |
 | `plays` | Named sequences of operation references that end in `hand-off` or `stage`. A play is what an instruction package teaches and what discovery lists. |
-| `rules` | Rule id, kind, the operations it applies to, the phase (`stage`, `apply` or both), and parameters. Each parameter is `{value, source}` or null. |
+| `rules` | Rule id, kind, the operations it applies to, the phase (`stage`, `apply` or both), and parameters. Each parameter is `{value, source}` or null. A source may cite a reference answer by its digest. The value remains the author's choice. |
 | `approvals` | Operation, approver role, expiry |
 | `halts` | Named host facts. When one is true or unknown, `stage`, `hand-off` and `apply` return HALT. Reads continue. |
 | `retention` | Remembered buyer facts: off, or a maximum age and permitted categories |
 
 **Decision record.** Schema `[decision-schema]/v1`: operation reference and digest, operation class, pack id and revision, phase, rule states with reason codes, outcome, session digest, evaluation time. The record holds digests and never holds the session identifier, a credential or buyer text.
 
-**Advisory guidance (not enforceable here).** An agent states a price, term or availability only from a read in the current conversation. An agent describes a staged change as staged. These bind the agent's instructions, not the evaluator, because the evaluator does not see free text.
+**Advisory guidance (not enforceable here).** An agent states a price, term or availability only from a read in the current conversation. An agent describes a staged change as staged. An agent states an official figure only from a reference read in the current conversation and gives its as-of date. These bind the agent's instructions, not the evaluator, because the evaluator does not see free text.
 
 ### Component specifications and reuse record
 
@@ -223,7 +224,7 @@ Paths and revisions are in [Role bindings](#role-bindings--reference-implementat
 | CPB-C5 Fact adapters | Adapter reports an existing guard's result as a rule state | Extend each existing handler by one call; the native guard stays authoritative | In the existing handler | CPB-V2, CPB-V6 | Native storefront and theme adapter tests pass. Enforcing CPB-V6 remains deferred. | record-only locally / undocumented |
 | CPB-C6 Discovery filter | Discovery omits disabled capabilities | Extend the existing discovery read | Existing route | CPB-V7 | None yet | spec-complete / undocumented |
 | CPB-C7 Instruction packages | Package teaches the plays of one side | Reuse the skills-catalog owner; not specified here | Other owner | That owner's check | None yet | undocumented / undocumented |
-| CPB-C8 External systems | Manifest describes a capability and its routes | Reuse the resolver owner's manifest contract; not specified here | Other owner | That owner's check | None yet | undocumented / undocumented |
+| CPB-C8 External systems and reference sources | Manifest describes a capability and its routes | Reuse the resolver owner's manifest contract; not specified here. Reference reads are class `read` and are specified in `MSME-REFERENCE-DATA-001@0.1.0`. | Other owner; companion | That owner's check; MRD-V7 | [Synthetic prior-read](evidence/reference-reads.md#verification) | dev-proven for reference reads / undocumented |
 
 **Dependency order.** Pack schema, then evaluator, then fact adapters in handlers, then discovery and views. The evaluator imports no handler, no resolver, no lifecycle tool and no user-interface module. Sharing is by declared export or exact pin, never by sibling source import.
 
@@ -375,7 +376,7 @@ Pack authoring, approval, and production promotion remain owner decisions. The l
 
 ## MVP
 
-**Projects** · PRD `Must` features CPB-F1 to CPB-F4 · TAD components CPB-C1 to CPB-C5 · ADR CPB-A1 to CPB-A3 at `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.2`.
+**Projects** · PRD `Must` features CPB-F1 to CPB-F4 · TAD components CPB-C1 to CPB-C5 · ADR CPB-A1 to CPB-A3 at `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.3`.
 
 | Feature | VCC | Evidence Reference | Local rung | Delivered rung |
 |---|---|---|---|---|
@@ -385,7 +386,7 @@ Pack authoring, approval, and production promotion remain owner decisions. The l
 | CPB-F4 | CPB-V4 | `test/domain/playbook-classes.test.ts` | dev-proven | undocumented |
 | CPB-F5 | CPB-V5 | `sector-fixtures` in `test/domain/playbook-evaluator.test.ts` | dev-proven | undocumented |
 
-**Demo Skeleton** — budget 600 seconds.
+**Demo Skeleton** — budget 600 seconds. "Stage one proposal" is the product's own domain action. No device, channel or provider is assumed.
 
 | Beat | Bound | Content |
 |---|---|---|
@@ -395,11 +396,9 @@ Pack authoring, approval, and production promotion remain owner decisions. The l
 | Stage one proposal | 240 s | Stage a seller-side proposal through the existing path; read its decision record; change the proposal and watch the apply-phase result differ |
 | Close | 60 s | Show the null rule producing REVIEW and name the open question that would resolve it |
 
-"Stage one proposal" is the product's own domain action. No device, channel or provider is assumed.
-
 ### Roadmap
 
-**Owner and join** · Commerce product function · `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.2`. Time figures are unmeasured estimates. Spend and model tokens are capped at zero in every phase.
+**Owner and join** · Commerce product function · `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.3`. Time figures are unmeasured estimates. Spend and model tokens are capped at zero in every phase.
 
 | Phase / outcome | Pain evidence / rank | Reuse / new delta / owner | Prerequisite / exit VCC | Bounds / wait condition | Stop, recovery / next check |
 |---|---|---|---|---|---|
@@ -411,6 +410,7 @@ Pack authoring, approval, and production promotion remain owner decisions. The l
 | 4 Recheck at apply | CPB-P5 `unvalidated` / fourth | Existing staged-proposal path / one adapter call and a digest-bound mark | Phase 2; CPB-Q3 and CPB-Q6 / CPB-V6 | 90 active minutes / waits on CPB-Q3 and CPB-Q6 | Stop if an existing stale-base test changes; remove the adapter call |
 | 5 Discovery by switch | Integrator need, unevidenced / fifth | Existing discovery read / filter by pack | Phase 2; CPB-Q2 / CPB-V7 | 60 active minutes | Stop if any enabled operation disappears; restore the unfiltered read |
 | 6 Seller-side writes | CPB-Q4 / after owner contracts | New owner contracts for each write / `bound` and `protected-field` rules | CPB-Q4, CPB-Q5 / stated at that revision | Unknown / waits on backend owners | Keep writes absent |
+| 6a Reference reads | MRD-P1 `unvalidated` / after H-1; independent of 4 to 6 | Companion `MSME-REFERENCE-DATA-001@0.1.0` / reads classified `read`, one `prior-read` fixture, evaluator unchanged / Commerce product function | MRD-G2 owner decisions / MRD-V1 to MRD-V4, then MRD-V7 | 90 active minutes per slice; synthetic fixtures; no network / waits on MRD-Q1 and MRD-Q2 | Keep reference reads absent; never add a kind for them |
 | 7 Shared pieces | Second consumer / last | Skills-catalog owner, resolver owner, lifecycle owner | CPB-Q7; a second compatible consumer / each owner's check | Unknown / waits on owners | Retain local |
 
 **Deferred ideas.** Remembered buyer facts; a visual pack editor; pack signing; a hosted pack service. Reason: no evidenced need. Owner: Commerce product function. Revisit when a seller asks.
@@ -422,6 +422,7 @@ Pack authoring, approval, and production promotion remain owner decisions. The l
 | `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.1` | C: 28 operations carry no operation class · I: no agent path applies an effect · D: classify each operation in the capability map; record CPB-Q1 for effectful operator paths | R: Commerce product function · A: owner classifies operations · O: CPB-V4 holds · check: operation-classes | 2026-11-30 |
 | `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.1` | C: guards are constants in handlers · I: one readable pack and one record per decision · D: add pack, evaluator and record as pure modules in record-only mode | R: Commerce product function · A: owner adds pure modules · O: CPB-V1 to CPB-V3 hold · check: pack-contract | 2026-11-30 |
 | `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.2` | Protected record-only MVP and sector fixtures. See whether a seller can set and explain a booking rule. | Commerce product function facilitates an offline session and records H-1 and H-4 observations. | 2026-11-30 |
+| `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.3` | C: an agent can state an official figure with no source or date · I: a reference answer is labelled third-party data and never the seller's record · D: join the companion; clarify CPB-N3, `prior-read` and `source-join`; add no kind | R: Commerce product function · A: owner reviews the join · O: MRD-V7 holds with the evaluator unchanged · check: playbook-join | 2026-11-30 |
 
 ## GTM
 
@@ -464,27 +465,26 @@ Measure from the first view of the unset rule to the first record using the sell
 
 ## Coverage record
 
-**Join** · `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.2` · **As of** · 2026-11-30 · **Owner** · Commerce product function
-**0**: guards exist in code for 3 of 17 contract items; seller pain and demand unknown · **1**: `Must` conditions CPB-V1 to CPB-V4 hold in record-only mode, one slice each
+**Join** · `AGENTIC-COMMERCE-PLAYBOOK-001@0.1.3` · **As of** · 2026-11-30 · **Owner** · Commerce product function · **0**: guards exist in code for 3 of 17 contract items; seller pain and demand unknown · **1**: `Must` conditions CPB-V1 to CPB-V4 hold in record-only mode, one slice each
 
 | Domain ID | Decision | Source section@revision | Evidence / gap | Owner | Next check / trigger |
 |---|---|---|---|---|---|
-| C01 Purpose, customer, pain | covered | PRD@0.1.2 | Pains `unvalidated`; one evidenced user | Product | H-1 |
-| C02 Market and timing | deferred | GTM@0.1.2 | No sizing | GTM | H-3 |
-| C03 Offer and alternatives | covered | ADR CPB-A1@0.1.2 | Alternatives recorded | Product, ADR | Phase 2 |
-| C04 Product and experience | covered | Stories, metrics, CPB-D1@0.1.2 | Seller time to first decision unmeasured | Product | Solo service seller pilot |
-| C05 Architecture and data | covered | TAD@0.1.2 | Contract, components, flows | TAD | Phase 2 |
-| C06 Quality, security, AI | covered | Failure table, neutrality@0.1.2 | No model call; invariants CPB-N1 to CPB-N6 | TAD | CPB-V2 |
-| C07 Decisions and tradeoffs | covered | ADR CPB-A1 to CPB-A4@0.1.2 | All Proposed | ADR | Owner review |
-| C08 Smallest validated slice | covered | MVP@0.1.2 | CPB-V1 to CPB-V5 passed in protected CI | MVP | Solo service seller pilot |
-| C09 Acquisition–retention | deferred | GTM@0.1.2 | No channel | GTM | H-3 |
+| C01 Purpose, customer, pain | covered | PRD@0.1.3 | Pains `unvalidated`; one evidenced user | Product | H-1 |
+| C02 Market and timing | deferred | GTM@0.1.3 | No sizing | GTM | H-3 |
+| C03 Offer and alternatives | covered | ADR CPB-A1@0.1.3 | Alternatives recorded | Product, ADR | Phase 2 |
+| C04 Product and experience | covered | Stories, metrics, CPB-D1@0.1.3 | Seller time to first decision unmeasured | Product | Solo service seller pilot |
+| C05 Architecture and data | covered | TAD@0.1.3 | Contract, components, flows | TAD | Phase 2 |
+| C06 Quality, security, AI | covered | Failure table, neutrality@0.1.3 | No model call; invariants CPB-N1 to CPB-N6 | TAD | CPB-V2 |
+| C07 Decisions and tradeoffs | covered | ADR CPB-A1 to CPB-A4@0.1.3 | All Proposed | ADR | Owner review |
+| C08 Smallest validated slice | covered | MVP@0.1.3 | CPB-V1 to CPB-V5 passed in protected CI | MVP | Solo service seller pilot |
+| C09 Acquisition–retention | deferred | GTM@0.1.3 | No channel | GTM | H-3 |
 | C10 Business operations | deferred | — | No support process needed in record-only mode | TAD, GTM | Phase 4 |
-| C11 Organization and obligations | covered | Role bindings@0.1.2 | One owner per concern; no entity or rights change | TAD, ADR | Phase 7 |
-| C12 Financial viability | deferred | Economics@0.1.2 | Unknown; $0 scope | GTM | H-4 |
+| C11 Organization and obligations | covered | Role bindings@0.1.3 | One owner per concern; no entity or rights change | TAD, ADR | Phase 7 |
+| C12 Financial viability | deferred | Economics@0.1.3 | Unknown; $0 scope | GTM | H-4 |
 | C13 Capital and milestones | not-applicable | — | $0; no funding sought; reviewer: Commerce product function | GTM | If funding is sought |
-| C14 ADLC execution | covered | Gates, handoff@0.1.2 | Record-only MVP integrated and served in canonical Dev | ADLC | Production evidence pending |
+| C14 ADLC execution | covered | Gates, handoff@0.1.3 | Record-only MVP integrated and served in canonical Dev | ADLC | Production evidence pending |
 | C15 Audience projections | deferred | — | No deck or model needed for an owner decision | Venture | Audience handoff |
-| C16 Learning and next increment | covered | Decision record, roadmap@0.1.2 | Ranked outcomes with stop conditions | MVP, GTM | Each phase exit |
+| C16 Learning and next increment | covered | Decision record, roadmap@0.1.3 | Ranked outcomes with stop conditions | MVP, GTM | Each phase exit |
 
 **Coverage**: 16/16 dispositioned; 10/15 covered; 5 deferred; 1 not applicable.
 

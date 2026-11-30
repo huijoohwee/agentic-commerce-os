@@ -1,0 +1,72 @@
+{
+  "descriptor": {
+    "schema": "reference.source/v1",
+    "identity": {
+      "id": "public-services",
+      "revision": "1",
+      "jurisdiction": "XA",
+      "domain": "public-services"
+    },
+    "publisher": {
+      "name": "Synthetic XA office",
+      "role": "fixture publisher"
+    },
+    "licence": {
+      "id": "CC0-1.0",
+      "attribution": "Synthetic test records, XA",
+      "reviewerRole": "fixture reviewer",
+      "reviewedOn": "2026-11-29"
+    },
+    "access": {
+      "requiresKey": false,
+      "requiresAccount": false,
+      "requiresFee": false
+    },
+    "key": "id",
+    "fields": [
+      {
+        "name": "id",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "activity",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "permit",
+        "type": "text",
+        "unit": null,
+        "personal": false
+      }
+    ],
+    "limits": {
+      "maxAgeMs": {
+        "value": 2592000000,
+        "source": "synthetic fixture design"
+      },
+      "maxRows": {
+        "value": 20,
+        "source": "synthetic fixture design"
+      },
+      "maxBytes": {
+        "value": 65536,
+        "source": "synthetic fixture design"
+      },
+      "maxConditions": {
+        "value": 6,
+        "source": "synthetic fixture design"
+      }
+    },
+    "snapshot": {
+      "digest": "426b77423ecaba2026d044263ad55f551419641d9a54b2d20f5fdd1e2b3ed4bc",
+      "byteLength": 166,
+      "asOf": "2026-11-01",
+      "retrievedAt": "2026-11-29T00:00:00.000Z"
+    }
+  },
+  "snapshotText": "{\"schema\":\"reference.snapshot/v1\",\"sourceId\":\"XA/public-services\",\"revision\":\"1\",\"asOf\":\"2026-11-01\",\"rows\":[{\"id\":\"P1\",\"activity\":\"A2\",\"permit\":\"Workshop permit\"}]}\n"
+}

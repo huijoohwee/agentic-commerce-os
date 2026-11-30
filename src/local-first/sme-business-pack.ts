@@ -3,19 +3,10 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprot
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { isHttpFailure, isRecord, readJsonObject } from '../shared/http.ts'
 // @ts-expect-error The browser-safe JavaScript module is shared by the UI and the Worker.
-import { invokeSmePackTool, smePackFailure, smeToolResult, PACK_INDEX, PACK_PATH, TOOL_SCHEMAS } from '../../public/local-first/sme-business-pack-core.js'
+import { smePackFailure, smeToolResult, PACK_INDEX, PACK_PATH } from '../../public/local-first/sme-business-pack-core.js'
 
-export const SME_PACK_LIMITS = Object.freeze({ requestBytes: 32768, responseBytes: 65536, deadlineMs: 2000 })
-const descriptions: Record<string, string> = {
-  'pack.list': 'List the versioned neutral planning contract available to this runtime. No inference or external data call.',
-  'pack.protocol': 'Read the canonical planning fields, pitch artifact, deterministic model outputs and evidence guidance.',
-  'business.plan.build': 'Build a bounded pitch deck outline, business-plan draft and deterministic monthly model from supplied inputs.',
-  'business.plan.compare': 'Compare two or three plan sets in entry order and one declared currency; no conversion, ranking or winner.',
-}
-export const SME_PACK_TOOLS = Object.freeze(TOOL_SCHEMAS.map((tool: any) => Object.freeze({
-  name: tool.name, title: tool.name.replaceAll('.', ' ').replace(/\b\w/g, (letter: string) => letter.toUpperCase()),
-  description: descriptions[tool.name]!, inputSchema: tool.inputSchema, annotations: tool.annotations,
-})))
+import { invokeSmeServiceTool, SME_PACK_LIMITS, SME_PACK_TOOLS, type ReferenceHost } from './sme-reference-tools.ts'
+export { SME_PACK_LIMITS, SME_PACK_TOOLS } from './sme-reference-tools.ts'
 
 function failure(status: number, code: string, details = {}) {
   return Response.json({ ok: false, code, ...details }, { status, headers: { 'cache-control': 'no-store' } })
@@ -32,7 +23,7 @@ function requestBody(request: Request, signal: AbortSignal) {
 function toolSchemas() { return SME_PACK_TOOLS }
 
 /** Stateless, no-retention R1 API/MCP adapter. Local-first callers use the same pure evaluator offline. */
-export async function handleSmeBusinessPackRequest(request: Request, sourceRevision: string): Promise<Response | null> {
+export async function handleSmeBusinessPackRequest(request: Request, sourceRevision: string, host?: ReferenceHost): Promise<Response | null> {
   const url = new URL(request.url)
   if (url.pathname !== PACK_PATH && !url.pathname.startsWith(PACK_PATH + '/')) return null
   const route = url.pathname.slice(PACK_PATH.length)
@@ -63,14 +54,14 @@ export async function handleSmeBusinessPackRequest(request: Request, sourceRevis
       if (!isRecord(body) || Object.keys(body).sort().join(',') !== 'arguments,tool' || typeof body.tool !== 'string' || !isRecord(body.arguments)) {
         return failure(400, 'sme_pack_arguments_invalid')
       }
-      try { return await responseWithinLimit(Response.json(await invokeSmePackTool(body.tool, body.arguments))) }
+      try { return await responseWithinLimit(Response.json(await invokeSmeServiceTool(body.tool, body.arguments, host))) }
       catch (error) { return failure(422, smePackFailure(error).code, smePackFailure(error)) }
     }
     server = new Server({ name: 'sme-business-pack', version: '1.0.0' }, { capabilities: { tools: {} } })
     server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: toolSchemas() }))
     server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
       try {
-        const value = await invokeSmePackTool(params.name, params.arguments ?? {})
+        const value = await invokeSmeServiceTool(params.name, params.arguments ?? {}, host)
         return smeToolResult(value)
       } catch (error) { const failure = smePackFailure(error); return { isError: true, structuredContent: failure, content: [{ type: 'text' as const, text: failure.reasons ? JSON.stringify(failure) : failure.code }] } }
     })

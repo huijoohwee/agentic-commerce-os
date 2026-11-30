@@ -1,0 +1,84 @@
+{
+  "descriptor": {
+    "schema": "reference.source/v1",
+    "identity": {
+      "id": "premises",
+      "revision": "1",
+      "jurisdiction": "XB",
+      "domain": "premises"
+    },
+    "publisher": {
+      "name": "Synthetic XB office",
+      "role": "fixture publisher"
+    },
+    "licence": {
+      "id": "CC0-1.0",
+      "attribution": "Synthetic test records, XB",
+      "reviewerRole": "fixture reviewer",
+      "reviewedOn": "2026-11-29"
+    },
+    "access": {
+      "requiresKey": false,
+      "requiresAccount": false,
+      "requiresFee": false
+    },
+    "key": "id",
+    "fields": [
+      {
+        "name": "id",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "type",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "area",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "period",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "rent",
+        "type": "decimal",
+        "unit": "fixture units",
+        "personal": false
+      }
+    ],
+    "limits": {
+      "maxAgeMs": {
+        "value": 2592000000,
+        "source": "synthetic fixture design"
+      },
+      "maxRows": {
+        "value": 20,
+        "source": "synthetic fixture design"
+      },
+      "maxBytes": {
+        "value": 65536,
+        "source": "synthetic fixture design"
+      },
+      "maxConditions": {
+        "value": 6,
+        "source": "synthetic fixture design"
+      }
+    },
+    "snapshot": {
+      "digest": "4e006a2671cbb77a495d66fc2c88e78e0e8104031d65e6c7c662e7f2132a065a",
+      "byteLength": 175,
+      "asOf": "2026-11-01",
+      "retrievedAt": "2026-11-29T00:00:00.000Z"
+    }
+  },
+  "snapshotText": "{\"schema\":\"reference.snapshot/v1\",\"sourceId\":\"XB/premises\",\"revision\":\"1\",\"asOf\":\"2026-11-01\",\"rows\":[{\"id\":\"P2\",\"type\":\"shop\",\"area\":\"A\",\"period\":\"2026-11\",\"rent\":\"90.00\"}]}\n"
+}
