@@ -1,0 +1,78 @@
+{
+  "descriptor": {
+    "schema": "reference.source/v1",
+    "identity": {
+      "id": "economy",
+      "revision": "1",
+      "jurisdiction": "XA",
+      "domain": "economy"
+    },
+    "publisher": {
+      "name": "Synthetic XA office",
+      "role": "fixture publisher"
+    },
+    "licence": {
+      "id": "CC0-1.0",
+      "attribution": "Synthetic test records, XA",
+      "reviewerRole": "fixture reviewer",
+      "reviewedOn": "2026-11-29"
+    },
+    "access": {
+      "requiresKey": false,
+      "requiresAccount": false,
+      "requiresFee": false
+    },
+    "key": "id",
+    "fields": [
+      {
+        "name": "id",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "indicator",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "period",
+        "type": "code",
+        "unit": null,
+        "personal": false
+      },
+      {
+        "name": "value",
+        "type": "integer",
+        "unit": "index points",
+        "personal": false
+      }
+    ],
+    "limits": {
+      "maxAgeMs": {
+        "value": 2592000000,
+        "source": "synthetic fixture design"
+      },
+      "maxRows": {
+        "value": 20,
+        "source": "synthetic fixture design"
+      },
+      "maxBytes": {
+        "value": 65536,
+        "source": "synthetic fixture design"
+      },
+      "maxConditions": {
+        "value": 6,
+        "source": "synthetic fixture design"
+      }
+    },
+    "snapshot": {
+      "digest": "0196c35315e1720d2b79fbfc3154dfd706a43baa4dae53af106d39c85f30d043",
+      "byteLength": 221,
+      "asOf": "2026-11-01",
+      "retrievedAt": "2026-11-29T00:00:00.000Z"
+    }
+  },
+  "snapshotText": "{\"schema\":\"reference.snapshot/v1\",\"sourceId\":\"XA/economy\",\"revision\":\"1\",\"asOf\":\"2026-11-01\",\"rows\":[{\"id\":\"E1\",\"indicator\":\"I\",\"period\":\"2026-10\",\"value\":105},{\"id\":\"E2\",\"indicator\":\"I\",\"period\":\"2026-11\",\"value\":107}]}\n"
+}

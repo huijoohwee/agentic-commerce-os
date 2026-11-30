@@ -1,3 +1,4 @@
+import { referenceOperations } from '../domain/reference-answer.ts'
 import type { InvocationCatalogSnapshot } from './catalog.ts'
 
 export const OPERATION_CLASSES = ['read', 'prepare', 'stage', 'hand-off', 'apply'] as const
@@ -13,6 +14,7 @@ export const browserOperationClasses = Object.freeze({
 
 export function playbookOperations(map: readonly CapabilityTokens[]): ReadonlyMap<string, OperationClass> {
   const operations = new Map<string, OperationClass>(Object.entries(browserOperationClasses))
+  for (const name of referenceOperations) operations.set(name, 'read')
   for (const entry of map) {
     if (!entry.operationClass || operations.has(entry.mcpTool)) throw new Error('operation_class_invalid')
     operations.set(entry.mcpTool, entry.operationClass)

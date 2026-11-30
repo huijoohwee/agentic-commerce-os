@@ -350,7 +350,7 @@ describe('SME business plan contract', () => {
       expect(response?.status).toBe(200)
       const body: any = await response?.json()
       expect(body.error).toBeUndefined(); expect(body.result.isError).not.toBe(true)
-      if (method === 'tools/list') expect(body.result.tools.map((tool: any) => tool.name)).toEqual(TOOL_NAMES)
+      if (method === 'tools/list') expect(body.result.tools.map((tool: any) => tool.name)).toEqual([...TOOL_NAMES, 'reference.sources.list', 'reference.source.describe', 'reference.records.find'])
       else if (params.name === 'pack.protocol') expect(body.result.structuredContent.input_fields).toHaveLength(38)
       else expect(body.result.structuredContent).toMatchObject({ model: local.model, next_checks: local.next_checks })
     }
@@ -490,4 +490,66 @@ describe('native decision rehearsal', () => {
     await expect(readSmeWorksheets(JSON.stringify(bad), 'json', protocol.pack)).rejects.toThrow('sme_pack_arguments_invalid')
     expect(JSON.stringify(sheets)).not.toContain('v99')
   })
+})
+
+describe('service-listing and offline reference reads', () => {
+  it('serves three reference tools over the existing API and MCP service with an empty default catalog', async () => {
+    const { openReferenceReader } = await import('../../src/domain/reference-reader.ts')
+    const { default: pack } = await import('../fixtures/reference/XA-financial-reference.json')
+    const { descriptor, snapshotText } = pack
+    const bytes = new Map([[descriptor.snapshot.digest, snapshotText]])
+    let reads = 0
+    const get = bytes.get.bind(bytes)
+    bytes.get = key => { reads++; return get(key) }
+    const host = { reader: openReferenceReader([JSON.stringify(descriptor)], bytes,
+      { maxDescriptorBytes: 32768, maxSnapshotBytes: 65536, maxAnswerBytes: 65536, maxReviewAgeMs: 7 * 86400000 }),
+      now: () => Date.parse('2026-11-30T00:00:00Z') }
+    const service = await handleSmeBusinessPackRequest(new Request(`https://local.test${PACK_PATH}/service.json`), 'local-unreleased', host)
+    const info: any = await service!.json()
+    expect(info.limits).toEqual({ requestBytes: 32768, responseBytes: 65536, deadlineMs: 2000 })
+    const reference = info.tools.filter((tool: any) => tool.name.startsWith('reference.'))
+    expect(reference).toHaveLength(3)
+    expect(reference.every((tool: any) => tool.annotations.readOnlyHint && !tool.annotations.openWorldHint)).toBe(true)
+    const list = { tool: 'reference.sources.list', arguments: {} }
+    const empty = await handleSmeBusinessPackRequest(request(list), 'local-unreleased')
+    expect(await empty!.json()).toEqual({ sources: [] })
+    const admitted = await handleSmeBusinessPackRequest(request(list), 'local-unreleased', host)
+    const sourceId = 'XA/financial-reference'
+    expect(await admitted!.json()).toMatchObject({ sources: [{ sourceId }] })
+    const describe = await handleSmeBusinessPackRequest(request({ tool: 'reference.source.describe', arguments: { sourceId } }), 'local-unreleased', host)
+    expect(await describe!.json()).toEqual({ source: descriptor })
+    expect(reads).toBe(0)
+    const args = { sourceId, key: 'F1' }, name = 'reference.records.find'
+    const api = await handleSmeBusinessPackRequest(request({ tool: name, arguments: args }), 'local-unreleased', host)
+    const answer = await api!.json()
+    expect(answer).toMatchObject({ state: 'KNOWN', rows: [{ rate: '1.2300' }], asOf: '2026-11-01' })
+    const mcp = await handleSmeBusinessPackRequest(new Request(`https://local.test${PACK_PATH}/mcp`, { method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) }), 'local-unreleased', host)
+    expect(await mcp!.json()).toMatchObject({ result: { structuredContent: answer } })
+    expect(reads).toBe(2)
+    const withKey = request(list); withKey.headers.set('authorization', 'fixture')
+    expect((await handleSmeBusinessPackRequest(withKey, 'local-unreleased', host))!.status).toBe(403)
+  })
+})
+
+it('returns the complete matched count when the MCP envelope exceeds the transport budget', async () => {
+  const { default: fixture } = await import('../fixtures/reference/XA-premises.json')
+  const { openReferenceReader } = await import('../../src/domain/reference-reader.ts')
+  const { sha256Hex } = await import('../../src/shared/digest.ts')
+  const { invokeSmeServiceTool } = await import('../../src/local-first/sme-reference-tools.ts')
+  const snapshot = JSON.parse(fixture.snapshotText)
+  for (const count of [878, 879]) {
+    const rows = Array.from({ length: count }, (_, index) => ({ ...snapshot.rows[0], id: String(index).padStart(4, '0') }))
+    const body = JSON.stringify({ ...snapshot, rows }), digest = await sha256Hex(body)
+    const descriptor = structuredClone(fixture.descriptor)
+    descriptor.limits.maxRows.value = 10000
+    descriptor.snapshot = { ...descriptor.snapshot, byteLength: new TextEncoder().encode(body).length, digest }
+    const reader = openReferenceReader([JSON.stringify(descriptor)], new Map([[digest, body]]),
+      { maxDescriptorBytes: 32768, maxSnapshotBytes: 65536, maxAnswerBytes: 65536, maxReviewAgeMs: 7 * 86400000 })
+    const answer = await invokeSmeServiceTool('reference.records.find', { sourceId: snapshot.sourceId },
+      { reader, now: () => Date.parse('2026-11-30T00:00:00Z') })
+    expect(answer).toMatchObject({ matchedCount: count, reason: count === 878 ? 'matched' : 'result-over-bound' })
+    expect(answer.rows).toHaveLength(count === 878 ? count : 0)
+  }
 })

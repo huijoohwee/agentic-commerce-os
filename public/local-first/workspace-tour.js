@@ -33,7 +33,7 @@ function initializeWorkspaceTour() {
     sme: {
       label: 'SME business pack',
       steps: [
-        ['Choose a country pack.', 'Select a provisional Singapore or Malaysia reference pack before entering business details.'],
+        ['Choose a planning pack.', 'Select a provisional planning pack before entering business details.'],
         ['Use the closest available band.', 'Enter seller-reported categories. The form does not verify records or documents.'],
         ['Read the indicators carefully.', 'The report shows completeness and simple midpoint ratios. It is not a valuation.'],
         ['Keep inputs on this device.', 'Checks run locally, and facts entered in the form are not saved.']
