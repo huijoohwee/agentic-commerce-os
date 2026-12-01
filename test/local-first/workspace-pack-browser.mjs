@@ -36,6 +36,7 @@ export async function checkWorkspacePack({ browser, url, output, revision }) {
     const panel = page.locator('#commerce-workspace-panel > .agentic-base-floating-panel');
     const panelTabs = page.getByRole('tablist', { name: 'Workspace panels' });
     await expect(panel).toBeVisible();
+    await expect(panel).toHaveAttribute('data-selection-target', 'commerce-workspace-panel');
     await expect(panelTabs.getByRole('tab', { name: 'Agent tools' })).toBeVisible();
     await expect(panelTabs.getByRole('tab', { name: 'Console' })).toBeVisible();
     await expect(panelTabs.getByRole('tab', { name: 'Setup Guide' })).toBeVisible();

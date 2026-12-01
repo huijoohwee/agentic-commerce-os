@@ -135,6 +135,7 @@ function attachWorkspacePanel(button) {
   button.addEventListener('click', () => { returnFocus = button })
   const native = mountFloatingPanel(button, popover, {
     label: 'Commerce workspace panels', tablistLabel: 'Workspace panels',
+    selectionTarget: 'commerce-workspace-panel',
     returnFocus: () => { if (returnFocus.isConnected) returnFocus.focus({ preventScroll: true }) },
     onChange: ({ open, key: view }) => {
       const dialog = popover.querySelector('[role="dialog"]'), selected = popover.querySelector('[role="tab"][aria-selected="true"]')

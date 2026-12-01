@@ -210,7 +210,7 @@ test('storefront and service navigation use the pinned Toolbar without a local s
   }
 });
 
-test('Commerce panel close reuses the canonical semantic role and icon', () => {
+test('Commerce panel chrome and selection reuse the Design System owner', () => {
   const icons = JSON.parse(fs.readFileSync('public/local-first/icons.json', 'utf8'));
   const source = fs.readFileSync('public/local-first/toolbar-icons.js', 'utf8');
   assert.equal(source, fs.readFileSync('public/agentic-design-system/toolbar-icons.js', 'utf8'));
@@ -224,8 +224,11 @@ test('Commerce panel close reuses the canonical semantic role and icon', () => {
   assert.match(source, /cannot override its canonical/);
   assert.match(source, /cannot replace its existing semantic role/);
   assert.match(owner, /mountFloatingPanel\(button, popover,/);
+  assert.match(owner, /selectionTarget: 'commerce-workspace-panel'/);
   assert.doesNotMatch(owner, /createPanelControlButton|setAttribute\('role', 'tablist'\)/);
-  assert.match(fs.readFileSync('public/local-first/floating-panel.js', 'utf8'), /updatePanelControlGroup\(controls, \{ actions: \{ close \}/);
+  const floatingPanel = fs.readFileSync('public/local-first/floating-panel.js', 'utf8');
+  assert.match(floatingPanel, /if \(selectionTarget\) dialog\.dataset\.selectionTarget = selectionTarget/);
+  assert.match(floatingPanel, /updatePanelControlGroup\(controls, \{ actions: \{ close \}/);
   assert.match(fs.readFileSync('public/local-first/floating-panel.css', 'utf8'), /\.agentic-base-floating-panel-close/);
 });
 
