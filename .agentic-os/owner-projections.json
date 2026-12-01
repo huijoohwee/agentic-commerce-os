@@ -7,7 +7,7 @@
   "public/local-first/planning-explorer.css": {
     "owner": "agentic-design-system",
     "source": "site/source-explorer.css",
-    "pin": "efb6c8e3b19898ccfe48b060a9ecc99c24a4000e"
+    "pin": "722675615dd15f82070762ac65419de4c0373079"
   },
   "public/local-first/schema.mjs": {
     "owner": "agentic-sheets",
@@ -17,6 +17,6 @@
   "public/local-first/source-explorer.js": {
     "owner": "agentic-design-system",
     "source": "site/source-explorer.js",
-    "pin": "efb6c8e3b19898ccfe48b060a9ecc99c24a4000e"
+    "pin": "722675615dd15f82070762ac65419de4c0373079"
   }
 }
