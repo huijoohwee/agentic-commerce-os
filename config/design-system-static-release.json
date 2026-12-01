@@ -2,24 +2,24 @@
   "schema": "agentic-commerce-design-system-static-release/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-design-system",
-    "revision": "efb6c8e3b19898ccfe48b060a9ecc99c24a4000e"
+    "revision": "9920d1a3ab1a180b944276561d61c1830243c7d3"
   },
   "route": "https://airvio.co/agentic-design-system/",
   "files": [
     {
       "path": "app.js",
-      "bytes": 23076,
-      "sha256": "105aad175760cf06190008c0ac6d229082ecc62f5811134573be92e9dfb49d55"
+      "bytes": 23128,
+      "sha256": "71313c2fdd7e0a39925630265920f72cc7ae57e7542a5940b7abdd8cc103cfe1"
     },
     {
       "path": "catalog.json",
       "bytes": 15251,
-      "sha256": "d6213edfaeaa8d3bca96c771bd3180cb13ae781f4cb8f6e15f0e8cd51f06d2d2"
+      "sha256": "65be4e7f00d1b741e14feae355777cdd3b62169d8b38d1b4348aba17a3f5eae6"
     },
     {
       "path": "catalog.schema.json",
       "bytes": 13998,
-      "sha256": "9a97ac3167f89eaf8e9198969d3b0d7fa4e227670b0108290f4307270b090033"
+      "sha256": "141efb36e962e905c562dfc7a33aedaaa3350e6433c0f29a2accfe0fa9f1baa7"
     },
     {
       "path": "collection-layout.css",
@@ -48,13 +48,13 @@
     },
     {
       "path": "floating-panel.css",
-      "bytes": 16518,
-      "sha256": "6f7c56b6b07a460c1b812460bcb8f3d8c18aa7bc3c783de402991cef4925fe8e"
+      "bytes": 17504,
+      "sha256": "984cec62b09a70dbd4d89a3ba2ceea5e32d4fd5b453882c24d7fa298317c9220"
     },
     {
       "path": "floating-panel.js",
-      "bytes": 6880,
-      "sha256": "831f4ba466f40645fc58927798cba5ff579974945cdddee7e57c47382b0fefad"
+      "bytes": 6972,
+      "sha256": "824e4efd321eef3f07f8e6dbb73ea6f76a3fae619e3a043f94ecffe99b49f1ee"
     },
     {
       "path": "hover-text.js",
@@ -73,13 +73,13 @@
     },
     {
       "path": "icons.json",
-      "bytes": 14205,
-      "sha256": "c01cbadd47648837bb8514f6f88f20ad72ee36e1e53aaabff950be2e6214a0b6"
+      "bytes": 14901,
+      "sha256": "0ff7210da4c9594adca2807b7e439abbcfe32771115d3d9327d5c22cfdd40ef6"
     },
     {
       "path": "index.html",
-      "bytes": 8290,
-      "sha256": "b584a0fdc0332cad715b68a4808729cfc0d0b3957533a3caba89928ef1d72d51"
+      "bytes": 8795,
+      "sha256": "ffec43d6ea4f08a0d621f9ccf8b0d0a7d57c3fb22e37cf32fe36e395c48ab248"
     },
     {
       "path": "inline-editor.js",
@@ -128,8 +128,8 @@
     },
     {
       "path": "registry.css",
-      "bytes": 2092,
-      "sha256": "c3c74d6e5bd84360dfaf2991c898037fd13bec33b98b88d0fdd7c65649b11324"
+      "bytes": 3122,
+      "sha256": "07576d36f88d471a4342570d8073a5eb84cd6b45b8def3064e6a4cfdf99a405b"
     },
     {
       "path": "rich-text.css",
@@ -149,7 +149,7 @@
     {
       "path": "sw.js",
       "bytes": 2384,
-      "sha256": "a43b1da93cebfb7ee27c551799c5e3d213940e26ba2749739fe652d9aecc043c"
+      "sha256": "c4488584b6e49efab4da87102cbcce4d4a586dad45f1fbea842113be09942cb4"
     },
     {
       "path": "THIRD-PARTY-NOTICES.txt",
@@ -173,8 +173,8 @@
     },
     {
       "path": "tokens/shared-ui-profile.json",
-      "bytes": 11576,
-      "sha256": "bab5811bcd4aa82065d4671d7876c6d9085a25f1c10e63932f8b81a53255bdb3"
+      "bytes": 11625,
+      "sha256": "6bd5664d4a46edeeef95ca8423964a991cc3007ce9acd0cb3779326caefbc04c"
     },
     {
       "path": "toolbar-icons.js",
@@ -203,13 +203,13 @@
     },
     {
       "path": "vendor/shared-ui-profile.css",
-      "bytes": 26122,
-      "sha256": "0b0436192730bf99e90896bf1668ff4c69c8c6539c76b06312196b979a31a047"
+      "bytes": 26180,
+      "sha256": "1d9a522cad46ba14490fcd6bd544360f2471a322f7785eb9725e0c899ee16be2"
     },
     {
       "path": "vendor/typography.css",
-      "bytes": 1089,
-      "sha256": "22db5d9e9e138a076f6ad5901dcd53742a68d7f146968a7349c56a90fc608cf6"
+      "bytes": 1111,
+      "sha256": "6f429cc79c643ea5843448f411ddf73cded25ab2f61a349c8ec601c9c778908a"
     },
     {
       "path": "viewer-surface.css",
@@ -226,16 +226,16 @@
     "sharedUi": {
       "id": "shared-ui",
       "owner": "github.com/huijoohwee/agentic-design-system",
-      "sourceRevision": "0e1a21ff98a02604b7f733c6705380133c3d7d1c",
-      "registryRevision": "9f2b1ca2b7246041bd8f212f46146c67716d47dd",
+      "sourceRevision": "6e4685490f206ce462865d6af3e1549c0b1cd9f8",
+      "registryRevision": "722675615dd15f82070762ac65419de4c0373079",
       "sourcePath": "site/tokens/shared-ui-profile.json",
-      "sourceSha256": "sha256:bab5811bcd4aa82065d4671d7876c6d9085a25f1c10e63932f8b81a53255bdb3",
+      "sourceSha256": "sha256:6bd5664d4a46edeeef95ca8423964a991cc3007ce9acd0cb3779326caefbc04c",
       "projectionPath": "site/vendor/shared-ui-profile.css",
-      "projectionSha256": "sha256:0b0436192730bf99e90896bf1668ff4c69c8c6539c76b06312196b979a31a047"
+      "projectionSha256": "sha256:1d9a522cad46ba14490fcd6bd544360f2471a322f7785eb9725e0c899ee16be2"
     }
   },
-  "totalBytes": 324302,
-  "payloadDigest": "3cdd17c5d98a3f52321bbf9ba5ebb0769e30b8d5ec6f60d07c5c717cfdfe75c4",
+  "totalBytes": 327792,
+  "payloadDigest": "de96fe09bc6facd7c9bfe24934e562199f0dc698bc4b0b9ab940f854eff82b16",
   "excluded": [
     "registry/",
     "site/review-inventory.json",
