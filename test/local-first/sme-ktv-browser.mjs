@@ -44,6 +44,15 @@ export async function checkSmeKtvBrowser({ browser, url, output }) {
       }
     }
     await assertKtv('#sme-workflow')
+    const assertSharedEdge = async control => {
+      await control.press('ArrowLeft')
+      const edge = await control.evaluate(node => {
+        const css = getComputedStyle(node)
+        return [css.borderTopWidth, css.borderTopColor, css.outlineWidth, css.outlineColor, css.outlineOffset, css.boxShadow]
+      })
+      assert.deepEqual(edge, ['1px', 'rgb(59, 130, 246)', '1px', 'rgb(59, 130, 246)', '-1px', 'none'])
+    }
+    await assertSharedEdge(page.locator('#compare-a-fixed_costs_per_month-low'))
     await page.locator('#compare-a-venture_name').focus()
     await expect(page.locator('#sme-workflow-parameter-details .agentic-ktv-row')).toHaveCount(6)
     await page.locator('#compare-evidence-market_basis').fill('Observed test context')
@@ -80,6 +89,8 @@ export async function checkSmeKtvBrowser({ browser, url, output }) {
     await page.locator('#title').waitFor({ state: 'visible' })
     await expect(page.locator('#save')).toBeEnabled()
     await assertKtv('#draft-form')
+    await assertSharedEdge(page.locator('#description'))
+    await assertSharedEdge(page.locator('#price'))
     await page.locator('#title').fill('KTV verification offer')
     await page.locator('#description').fill('An illustrative local draft to verify the existing save action.')
     await page.locator('#save').click()
