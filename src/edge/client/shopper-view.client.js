@@ -80,7 +80,7 @@ const selectListingOffer = async (listing, offer) => {
 const offerButton = (listing, offer) => {
   const button = node('button', formatMinorCurrency(offer.amountMinor, offer.currency) + ' · Select');
   button.type = 'button'; button.dataset.offer = offer.offerId; button.dataset.listing = listing.listingId;
-  button.setAttribute('aria-pressed', String(selectedOffer?.offerId === offer.offerId && selectedListingId === listing.listingId));
+  setSelectionOutline(button, selectedOffer?.offerId === offer.offerId && selectedListingId === listing.listingId);
   button.setAttribute('aria-label', 'Select offer ' + offer.offerId + ' from ' + listing.title + ' · ' + button.textContent);
   button.disabled = checkoutPreparing;
   button.addEventListener('click', () => void selectListingOffer(listing, offer));
@@ -151,12 +151,12 @@ const renderCatalog = listings => {
     const save = node('button', savedListingIds.includes(listing.listingId) ? 'Saved' : 'Save', 'secondary');
     save.type = 'button'; save.dataset.saveListing = listing.listingId;
     save.setAttribute('aria-label', (savedListingIds.includes(listing.listingId) ? 'Remove saved ' : 'Save ') + listing.title);
-    save.setAttribute('aria-pressed', String(savedListingIds.includes(listing.listingId)));
+    setSelectionOutline(save, savedListingIds.includes(listing.listingId));
     save.addEventListener('click', () => toggleSaved(listing)); buttons.append(save);
     const compare = node('button', comparedListingIds.includes(listing.listingId) ? 'Comparing' : 'Compare', 'secondary');
     compare.type = 'button'; compare.dataset.compareListing = listing.listingId;
     compare.setAttribute('aria-label', (comparedListingIds.includes(listing.listingId) ? 'Remove ' : 'Compare ') + listing.title);
-    compare.setAttribute('aria-pressed', String(comparedListingIds.includes(listing.listingId)));
+    setSelectionOutline(compare, comparedListingIds.includes(listing.listingId));
     compare.disabled = !comparedListingIds.includes(listing.listingId) && comparedListingIds.length >= 3;
     compare.addEventListener('click', () => toggleCompared(listing)); buttons.append(compare);
     for (const offer of listing.offers) buttons.append(offerButton(listing, offer));
@@ -171,10 +171,10 @@ const runCatalogSearch = async () => {
 };
 searchForm.addEventListener('submit', event => { event.preventDefault(); void runCatalogSearch(); });
 for (const control of [categoryFilter, availabilityFilter, sortFilter]) control.addEventListener('change', () => { catalogPage = 1; renderCatalog(catalog); });
-savedOnlyButton.addEventListener('click', () => { savedOnly = !savedOnly; savedOnlyButton.setAttribute('aria-pressed', String(savedOnly)); catalogPage = 1; renderCatalog(catalog); });
+savedOnlyButton.addEventListener('click', () => { savedOnly = !savedOnly; setSelectionOutline(savedOnlyButton, savedOnly); catalogPage = 1; renderCatalog(catalog); });
 document.querySelector('#catalog-reset').addEventListener('click', () => {
   categoryFilter.value = ''; availabilityFilter.value = ''; sortFilter.value = 'relevance'; savedOnly = false;
-  savedOnlyButton.setAttribute('aria-pressed', 'false'); catalogPage = 1; renderCatalog(catalog);
+  setSelectionOutline(savedOnlyButton, false); catalogPage = 1; renderCatalog(catalog);
 });
 for (const [id, direction] of [['catalog-previous', -1], ['catalog-next', 1]]) document.getElementById(id).addEventListener('click', () => {
   catalogPage += direction; renderCatalog(catalog); document.querySelector('#catalog-heading').scrollIntoView({ block: 'start' });

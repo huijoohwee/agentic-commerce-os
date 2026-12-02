@@ -2,13 +2,13 @@
   "schema": "agentic-base/consumer-artifact/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-base",
-    "revision": "110b3bb8cf6209a720113e2254fd6724ee34dc0d",
+    "revision": "6f0d040c52a36c84aea6bbec97202ae0b10b19cf",
     "sourceDirty": false,
     "package": "@agentic-base/views-react",
     "packageVersion": "0.1.0",
     "packagePath": "packages/views-react",
     "buildManifest": "packages/views-react/dist/browser-data-view.manifest.json",
-    "buildManifestSha256": "8a9a804b840cf0d2671d12b529edeba5544f4398daa4ac54a37be442f9b34005"
+    "buildManifestSha256": "ef231fc2b0778b9d6ecf41501a87f8ab2bf5db1c4a23f8fbbd603d835466e3fa"
   },
   "contract": {
     "source": "agentic-base/browser-data-view/v1",
@@ -94,13 +94,13 @@
     },
     {
       "path": "packages/views-react/src/browser/shared-ui-profile.css",
-      "bytes": 26180,
-      "sha256": "1d9a522cad46ba14490fcd6bd544360f2471a322f7785eb9725e0c899ee16be2"
+      "bytes": 26275,
+      "sha256": "91f6b9b633054af68ebe5b67b06f0c8596bf0c6bf320b7869b95978badfbad66"
     },
     {
       "path": "packages/views-react/src/browser/shared-ui-profile.pin.json",
       "bytes": 1024,
-      "sha256": "c7f8d22e7389116cc96e1a26f9a9e41ffefc4f26bf138eea15a69fae37c624f1"
+      "sha256": "3b31ddd32ad5cbe25d37539d27bfc67412b838a15acd86f16d565c1e326fcae3"
     },
     {
       "path": "packages/views-react/src/controls/MenuControls.tsx",
@@ -120,7 +120,7 @@
     {
       "path": "packages/views-react/src/controls/icons.pin.json",
       "bytes": 285,
-      "sha256": "be54bffef74389c7b399c9c69565fe697c86800bc6f3347d30d6c26b2988fe76"
+      "sha256": "62d4838580136154a581f6a17e2135a5b9a8a95363bdaef99da5467d929eb02f"
     },
     {
       "path": "packages/views-react/src/controls/nativeSelect.ts",
@@ -129,8 +129,8 @@
     },
     {
       "path": "packages/views-react/src/dashboard/DashboardCharts.tsx",
-      "bytes": 10564,
-      "sha256": "7e6f252084cfb288bf599b728ed039920a8221a58f36ffe0863ccfbb7f7c10e9"
+      "bytes": 10925,
+      "sha256": "01097d751eff5cd4a887097e9f04a404c40dc932f331d5ea476390987087e9e3"
     },
     {
       "path": "packages/views-react/src/kanban/KanbanCard.tsx",
@@ -276,8 +276,8 @@
   "outputs": [
     {
       "path": "agentic-base-data-view.js",
-      "bytes": 393352,
-      "sha256": "9692a26fabd664286b1163ec3d8813fee3e1ec08a3adcebeb86112f6faf67fd6",
+      "bytes": 393483,
+      "sha256": "26866b37be265c765fd4b86eed36b4b6e0c1c939844a0fb517daddfdd07d2a96",
       "sourcePath": "browser-data-view.js"
     },
     {
@@ -288,8 +288,8 @@
     },
     {
       "path": "agentic-base-data-view.css",
-      "bytes": 56186,
-      "sha256": "61912c9d0a375adedaf1336f3f3d92a317a26d2dbcf5522db8780bb5482608bf",
+      "bytes": 56281,
+      "sha256": "d645312ee5df9c921fce7c78c992a6ea21a79a9b796a52290ebc204e032e77e4",
       "sourcePath": "browser-data-view.css"
     }
   ]

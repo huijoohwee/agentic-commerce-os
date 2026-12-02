@@ -69,7 +69,6 @@ figure { margin: 0; } .product-art { min-height: 136px; margin: 0; background: c
 .product-copy .summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .product-copy .actions { margin-top: 8px; flex-wrap: wrap; gap: 6px; align-items: stretch; }
 .product-copy button { flex: 1; font-size: 12px; padding: 8px; }
-button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--accent); }
 .empty-state { grid-column: 1 / -1; padding: 48px 24px; text-align: center; border: 1px dashed var(--line); border-radius: 10px; background: var(--panel); }
 .empty-state p { max-width: 460px; margin-inline: auto; }
 .pagination { justify-content: flex-end; font-size: 13px; margin-top: 18px; }
