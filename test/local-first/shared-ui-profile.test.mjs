@@ -227,6 +227,8 @@ test('Commerce panel chrome and selection reuse the Design System owner', () => 
   assert.match(owner, /selectionTarget: 'commerce-workspace-panel'/);
   assert.doesNotMatch(owner, /createPanelControlButton|setAttribute\('role', 'tablist'\)/);
   const floatingPanel = fs.readFileSync('public/local-first/floating-panel.js', 'utf8');
+  const sharedProfile = fs.readFileSync('public/agentic-design-system/vendor/shared-ui-profile.css', 'utf8');
+  assert.match(sharedProfile, /\.agentic-selection-outline \{\n  outline: 1px solid var\(--agentic-control-selected-foreground\);\n  outline-offset: 0;/u);
   assert.match(floatingPanel, /if \(selectionTarget\) dialog\.dataset\.selectionTarget = selectionTarget/);
   assert.match(floatingPanel, /updatePanelControlGroup\(controls, \{ actions: \{ close \}/);
   assert.match(fs.readFileSync('public/local-first/floating-panel.css', 'utf8'), /\.agentic-base-floating-panel-close/);

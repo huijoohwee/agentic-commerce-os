@@ -56,7 +56,7 @@ const actions = Object.freeze({
     checkoutButton.disabled = !navigator.onLine;
     document.querySelector('#offer-selection').textContent = listing.title + ' · ' + formatMinorCurrency(offer.amountMinor, offer.currency);
     resultsRegion.querySelectorAll('button[data-offer]').forEach(button => {
-      button.setAttribute('aria-pressed', String(button.dataset.offer === offerId && button.dataset.listing === listingId));
+      setSelectionOutline(button, button.dataset.offer === offerId && button.dataset.listing === listingId);
     });
     return {
       ok: true,

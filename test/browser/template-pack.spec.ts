@@ -1,5 +1,7 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { consoleResponse } from '../../src/edge/dashboard.ts'
+import { EXPERIENCE_STYLES } from '../../src/edge/experience-styles.ts'
 import { THEME_MANIFEST_DEFAULTS } from '../../src/shared/theme-manifest.ts'
 
 const NETWORK_BYTES_PER_SECOND = 1_600_000 / 8
@@ -72,6 +74,23 @@ test('mobile canvas navigation opens a separate workspace without eager loading'
   expect(await popup.evaluate('window.opener === null')).toBe(true)
   await expect(page.locator('#catalog-search')).toBeVisible()
   await popup.close()
+})
+
+test('storefront serves the pinned selection profile with same-origin CSP', async ({ request }) => {
+  const response = consoleResponse({ lane: 'Dev', releaseCandidateSha: 'dev-unreleased', version: { id: 'local' } },
+    THEME_MANIFEST_DEFAULTS, { basePath: '/agentic-commerce-os' })
+  const html = await response.text()
+  expect(html).toContain('<link rel="stylesheet" href="/agentic-commerce-os/assets/shared-ui-profile.css">')
+  const asset = await request.get('/agentic-commerce-os/assets/shared-ui-profile.css')
+  expect(asset.ok()).toBe(true)
+  expect(asset.headers()['content-type']).toContain('text/css')
+  expect(await asset.body()).toEqual(await readFile('public/agentic-design-system/vendor/shared-ui-profile.css'))
+  expect(response.headers.get('content-security-policy')).toContain("style-src 'self' 'unsafe-inline'")
+  const closed = consoleResponse({ lane: 'Dev', releaseCandidateSha: 'dev-unreleased', version: { id: 'local' } },
+    THEME_MANIFEST_DEFAULTS, { deliveryBoundary: 'closed' })
+  expect(await closed.text()).not.toContain('shared-ui-profile.css')
+  expect(EXPERIENCE_STYLES).not.toMatch(/button\[aria-pressed=true\][^{]*\{[^}]*box-shadow/u)
+  expect(EXPERIENCE_STYLES).toContain(':focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }')
 })
 
 test('shipped WebMCP registration has explicit count and two-second bounds', async ({ request }) => {

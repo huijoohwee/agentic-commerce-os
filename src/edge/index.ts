@@ -7,7 +7,8 @@ import { isHttpFailure, isRecord, jsonResponse, readJsonObject, readJsonResponse
 import { rejectLegacyIdentity, type LegacyIdentity } from '../shared/terminology-guard'
 import { validateThemeManifest } from '../shared/theme-manifest'
 import { storefrontClientModule } from './client/browser-module'
-import { consoleResponse, dashboardResponse, type ConsoleMetadata } from './dashboard'
+import { consoleResponse, dashboardResponse, SHARED_UI_PROFILE_PATH, type ConsoleMetadata } from './dashboard'
+import sharedUiProfile from '../../public/agentic-design-system/vendor/shared-ui-profile.css'
 import {
   edgeExternalHumanPresenceRequired,
   edgeLoopbackAllowed,
@@ -242,6 +243,13 @@ async function routePublic(
   }
   if (request.method === 'GET' && ['/vendor', '/admin'].includes(url.pathname)) {
     return consoleResponse(metadata(env), undefined, { basePath, workspaceRole: url.pathname === '/admin' ? 'admin' : 'vendor' })
+  }
+  if (request.method === 'GET' && url.pathname === SHARED_UI_PROFILE_PATH) {
+    return new Response(sharedUiProfile, { headers: {
+      'cache-control': 'public, max-age=300',
+      'content-type': 'text/css; charset=utf-8',
+      'x-content-type-options': 'nosniff',
+    } })
   }
   if (request.method === 'GET' && ['/assets/storefront.js', '/assets/merchant.js'].includes(url.pathname)) {
     const headers = new Headers({
