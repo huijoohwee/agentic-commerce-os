@@ -2,7 +2,7 @@
   "schema": "agentic-commerce-design-system-static-release/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-design-system",
-    "revision": "916821e3d0a33692093f29279edcd0c8bb9b16fd"
+    "revision": "b2ab884008d5f3defecd7ac1149184ecc62048f5"
   },
   "route": "https://airvio.co/agentic-design-system/",
   "files": [
@@ -14,7 +14,7 @@
     {
       "path": "catalog.json",
       "bytes": 15251,
-      "sha256": "06637ee1bd2b4270ed66a11e9c886146379d07a8c1a7f95b1efcacb00eda6393"
+      "sha256": "2e98c91a01bf953e372247ba03b1491828ca9047299532fb7fb1b7df43847b88"
     },
     {
       "path": "catalog.schema.json",
@@ -133,8 +133,8 @@
     },
     {
       "path": "rich-text.css",
-      "bytes": 2974,
-      "sha256": "ee3da59b4122f517a9da0f2c8a2924ff47eb74ddbefb48c9af591ca27a1a108a"
+      "bytes": 2713,
+      "sha256": "6f60024f4ad235d05824310ac52b7275f34e7d09305c059ad61cbc50b159ff22"
     },
     {
       "path": "skills-commands.css",
@@ -148,8 +148,8 @@
     },
     {
       "path": "sw.js",
-      "bytes": 2384,
-      "sha256": "c4488584b6e49efab4da87102cbcce4d4a586dad45f1fbea842113be09942cb4"
+      "bytes": 2409,
+      "sha256": "095575205b45dc190b5bb40157d6bd0be9180549ca67f92d73b479f5d9e81fad"
     },
     {
       "path": "THIRD-PARTY-NOTICES.txt",
@@ -173,8 +173,8 @@
     },
     {
       "path": "tokens/shared-ui-profile.json",
-      "bytes": 11625,
-      "sha256": "6bd5664d4a46edeeef95ca8423964a991cc3007ce9acd0cb3779326caefbc04c"
+      "bytes": 12027,
+      "sha256": "f1ff7d4e0c012c7f05b152d6507d10b7f6241a9e246ea0c8f66b767dd10df34c"
     },
     {
       "path": "toolbar-icons.js",
@@ -203,8 +203,8 @@
     },
     {
       "path": "vendor/shared-ui-profile.css",
-      "bytes": 26275,
-      "sha256": "91f6b9b633054af68ebe5b67b06f0c8596bf0c6bf320b7869b95978badfbad66"
+      "bytes": 27713,
+      "sha256": "b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740"
     },
     {
       "path": "vendor/typography.css",
@@ -226,16 +226,30 @@
     "sharedUi": {
       "id": "shared-ui",
       "owner": "github.com/huijoohwee/agentic-design-system",
-      "sourceRevision": "6e4685490f206ce462865d6af3e1549c0b1cd9f8",
-      "registryRevision": "984e98dd7c75a5893017bd3d1b9987fe802eb01c",
+      "sourceRevision": "2654029c6b930412fd83eac5751ed988feecc37f",
+      "registryRevision": "e37e76f469147daa27822850c2babb06dc2640bd",
       "sourcePath": "site/tokens/shared-ui-profile.json",
-      "sourceSha256": "sha256:6bd5664d4a46edeeef95ca8423964a991cc3007ce9acd0cb3779326caefbc04c",
+      "sourceSha256": "sha256:f1ff7d4e0c012c7f05b152d6507d10b7f6241a9e246ea0c8f66b767dd10df34c",
       "projectionPath": "site/vendor/shared-ui-profile.css",
-      "projectionSha256": "sha256:91f6b9b633054af68ebe5b67b06f0c8596bf0c6bf320b7869b95978badfbad66"
+      "projectionSha256": "sha256:b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740"
     }
   },
-  "totalBytes": 336091,
-  "payloadDigest": "dd211b90297095b7911b973c172dde7407e80b5b9f879341de4beb664c56ad8b",
+  "localControls": [
+    {
+      "path": "calendar.mjs",
+      "sha256": "7bd3299fc17482de78e307c586b4c9d6d57c0803c679b31f6c632b6300a3bd30"
+    },
+    {
+      "path": "calendar.css",
+      "sha256": "cb5d6e4c83134f8d87126f85549ecb134e68f3b75be9a50d841d437bb205e30e"
+    },
+    {
+      "path": "popover-surface.css",
+      "sha256": "6b5cb5633821ef11a54e49c723e108eabd36ea6a74844ecd98888a60cba30ae0"
+    }
+  ],
+  "totalBytes": 337695,
+  "payloadDigest": "c51f13465ca9f7300b0f710d190da78e31185fd81398bf71e11d6b8a4b77d7fe",
   "excluded": [
     "registry/",
     "site/review-inventory.json",

@@ -2,13 +2,13 @@
   "schema": "agentic-base/consumer-artifact/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-base",
-    "revision": "6f0d040c52a36c84aea6bbec97202ae0b10b19cf",
+    "revision": "57b7018fffe2352089b01b319aeff760ac0b79f3",
     "sourceDirty": false,
     "package": "@agentic-base/views-react",
     "packageVersion": "0.1.0",
     "packagePath": "packages/views-react",
     "buildManifest": "packages/views-react/dist/browser-data-view.manifest.json",
-    "buildManifestSha256": "ef231fc2b0778b9d6ecf41501a87f8ab2bf5db1c4a23f8fbbd603d835466e3fa"
+    "buildManifestSha256": "b4d969ab7c3c68e0771b478b93bfba083d3016d390d250f7a4971e835f211493"
   },
   "contract": {
     "source": "agentic-base/browser-data-view/v1",
@@ -79,8 +79,8 @@
     },
     {
       "path": "packages/views-react/src/browser/browserDataView.css",
-      "bytes": 19373,
-      "sha256": "ef97cfb2e305c2b17e9840184c921c53aec44a8b982f727331044826bdbe16ba"
+      "bytes": 19613,
+      "sha256": "4138547caffd2ab5e0e4c6eb9d2aaf1e13f3f0258f4465b990b003b7db8ee44a"
     },
     {
       "path": "packages/views-react/src/browser/index.ts",
@@ -94,13 +94,13 @@
     },
     {
       "path": "packages/views-react/src/browser/shared-ui-profile.css",
-      "bytes": 26275,
-      "sha256": "91f6b9b633054af68ebe5b67b06f0c8596bf0c6bf320b7869b95978badfbad66"
+      "bytes": 27713,
+      "sha256": "b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740"
     },
     {
       "path": "packages/views-react/src/browser/shared-ui-profile.pin.json",
       "bytes": 1024,
-      "sha256": "3b31ddd32ad5cbe25d37539d27bfc67412b838a15acd86f16d565c1e326fcae3"
+      "sha256": "9be7c0b82206dba683e8b6de9f671b5065c84e5a0c5d9d5a3a75f8c246ca25a5"
     },
     {
       "path": "packages/views-react/src/controls/MenuControls.tsx",
@@ -120,7 +120,7 @@
     {
       "path": "packages/views-react/src/controls/icons.pin.json",
       "bytes": 285,
-      "sha256": "62d4838580136154a581f6a17e2135a5b9a8a95363bdaef99da5467d929eb02f"
+      "sha256": "ef8da013aebca414be3052de04af312021ecda312679f15c2b050b75c1fb1b99"
     },
     {
       "path": "packages/views-react/src/controls/nativeSelect.ts",
@@ -277,7 +277,7 @@
     {
       "path": "agentic-base-data-view.js",
       "bytes": 393483,
-      "sha256": "26866b37be265c765fd4b86eed36b4b6e0c1c939844a0fb517daddfdd07d2a96",
+      "sha256": "db3b1693d55dbd70ce56f6d9879dcbe7f5c6182c2854a780cebd6fc62316383b",
       "sourcePath": "browser-data-view.js"
     },
     {
@@ -288,8 +288,8 @@
     },
     {
       "path": "agentic-base-data-view.css",
-      "bytes": 56281,
-      "sha256": "d645312ee5df9c921fce7c78c992a6ea21a79a9b796a52290ebc204e032e77e4",
+      "bytes": 57962,
+      "sha256": "cb9ccd327e5216db615ed8956a22802914400f030ded63226d8bbb1e2ebe9cbe",
       "sourcePath": "browser-data-view.css"
     }
   ]

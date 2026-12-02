@@ -2,7 +2,6 @@
 
 /* Shared workspace layout owner for Shopper, Vendor, Admin, and SME surfaces. */
 :root {
-  --agentic-control-focus: var(--commerce-focus);
   --agentic-section-offset: var(--workspace-header-height);
   --panel-bg: var(--commerce-surface);
   --workspace-header-height: var(--workspace-chrome-height);
@@ -151,7 +150,6 @@ body.console-mode main { max-width: none; margin: 0; padding: 0; }
   --agentic-theme-text-tertiary: var(--kg-text-tertiary);
   --agentic-theme-text-xs: var(--kg-text-xs);
   --agentic-theme-text-xs-line: var(--kg-text-xs-line);
-  --agentic-theme-control-border: var(--commerce-control-border);
 }
 .agentic-hover-panel {
   --agentic-theme-panel-bg: var(--kg-panel-bg);
