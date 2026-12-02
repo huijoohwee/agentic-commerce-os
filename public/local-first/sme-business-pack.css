@@ -1,6 +1,6 @@
 #sme .workspace-content h2 { font-size: 1.2rem; font-weight: 600; letter-spacing: -.035em; }
 #sme .workspace-content button, #sme .workspace-content a { -webkit-tap-highlight-color: transparent; }
-#sme .workspace-content :focus-visible:not(#sme-heading) { outline: 3px solid var(--commerce-focus); outline-offset: 3px; }
+:where(#sme .workspace-content :focus-visible:not(#sme-heading)) { outline: var(--agentic-control-focus-width) solid var(--agentic-control-active-border-color, Highlight); outline-offset: var(--agentic-control-focus-offset); }
 #sme-overview, #sme-workflow, #sme-agent-tools { scroll-margin-top: 104px; }
 #sme :is(#sme-workflow-editor, #sme-decision-panel, #sme-workflow-evidence, #sme-workflow-table-region, #sme-worksheet-actions) { scroll-margin-top: 104px; }
 #sme .eyebrow { margin: 0 0 9px; color: var(--commerce-action); font-size: .68rem; font-weight: 700; letter-spacing: .14em; }
