@@ -1,10 +1,21 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import * as installed from 'agentic-geo/core';
-import * as projected from '../../public/local-first/agentic-geo-core.mjs';
+import { readLocalFirstAsset } from '../../scripts/local-first-release/artifact.mjs';
 import { longitudeCases, observeLongitudeCase } from 'agentic-geo/testing/longitude-cases';
-import { previewListingLongitudes, LISTING_GEO_LIMITS } from '../../public/local-first/listing-geo.js';
 import { verifyGeoProjection } from '../../scripts/agentic-geo-projection.mjs';
+
+const directory = mkdtempSync(join(tmpdir(), 'commerce-listing-geo-'));
+after(() => rmSync(directory, { recursive: true, force: true }));
+for (const file of ['agentic-geo-core.mjs', 'listing-geo.js']) {
+  writeFileSync(join(directory, file), readLocalFirstAsset(file));
+}
+const projected = await import(pathToFileURL(join(directory, 'agentic-geo-core.mjs')));
+const { previewListingLongitudes, LISTING_GEO_LIMITS } = await import(pathToFileURL(join(directory, 'listing-geo.js')));
 
 for (const [label, name, args, expected] of longitudeCases) {
   test(`installed and browser geo core: ${label}`, () => {

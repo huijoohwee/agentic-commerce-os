@@ -6,7 +6,6 @@ import { generateFile } from 'agentic-os/generation';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const source = fileURLToPath(import.meta.resolve('agentic-geo/core'));
-const output = path.join(root, 'public/local-first/agentic-geo-core.mjs');
 const pinPath = path.join(root, 'config/agentic-geo-core.pin.json');
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -27,23 +26,24 @@ function installedSource() {
     path: 'src/core.mjs', bytes: bytes.length, sha256: digest(bytes) } };
 }
 
-export function verifyGeoProjection() {
+export function readGeoProjection() {
   const expected = installedSource();
   const pin = JSON.parse(fs.readFileSync(pinPath, 'utf8'));
-  if (JSON.stringify(pin) !== JSON.stringify(expected.pin) || !fs.readFileSync(output).equals(expected.bytes)) {
-    throw Error('geo_projection_drift');
-  }
-  return pin;
+  if (JSON.stringify(pin) !== JSON.stringify(expected.pin)) throw Error('geo_projection_drift');
+  return expected;
+}
+
+export function verifyGeoProjection() {
+  return readGeoProjection().pin;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--write')) {
-    await generateFile({ destination: output,
+    await generateFile({ destination: pinPath,
       receipt: path.join(root, 'node_modules/.cache/agentic-geo-projection.json'),
       maxOutputBytes: 30000, timeoutMs: 5000,
       inputs: () => installedSource().pin,
-      produce: async () => installedSource().bytes });
-    fs.writeFileSync(pinPath, JSON.stringify(installedSource().pin, null, 2) + '\n');
+      produce: async () => Buffer.from(JSON.stringify(installedSource().pin, null, 2) + '\n') });
   }
   console.log(JSON.stringify(verifyGeoProjection()));
 }

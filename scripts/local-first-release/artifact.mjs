@@ -1,6 +1,6 @@
 import { verifyPlanningPins } from './planning-pins.mjs';
 import { gunzipSync } from 'node:zlib';
-import { verifyGeoProjection } from '../agentic-geo-projection.mjs';
+import { readGeoProjection } from '../agentic-geo-projection.mjs';
 import fs from 'node:fs';
 import { verifyTimelineBundle } from '../sme-review/build-timeline.mjs';
 import path from 'node:path';
@@ -65,7 +65,9 @@ export function assertLocalFirstConfig(config) {
 }
 const baseBundle = 'agentic-base-data-view.js';
 const sourceName = name => name === baseBundle ? name + '.gz' : name;
+const geoAsset = 'agentic-geo-core.mjs';
 export function readLocalFirstAsset(name) {
+  if (name === geoAsset) return readGeoProjection().bytes;
   const source = path.resolve('public/local-first'), input = path.resolve(source, sourceName(name));
   if (!input.startsWith(source + path.sep)) throw Error('Local-first asset escaped its source directory');
   const stat = fs.lstatSync(input);
@@ -475,7 +477,7 @@ export function verifySharedUiIconProfile(directory = 'public/local-first') {
 }
 export function sourceManifest(revision, selection = readCheckoutRelease()) {
   if (!/^[0-9a-f]{40}$/.test(revision) || git('rev-parse', 'HEAD') !== revision) throw Error('Candidate source mismatch');
-  verifyGeoProjection();
+  readGeoProjection();
   verifyGraphBundle();
   verifyAgenticBaseDataView();
   verifyGraphDataView();
@@ -490,7 +492,8 @@ export function sourceManifest(revision, selection = readCheckoutRelease()) {
   }
   verifyStorageManagementSourceIndex();
   assertLocalFirstConfig(JSON.parse(fs.readFileSync(CONFIG, 'utf8')));
-  if (listRegularFiles('public/local-first').join() !== [...FILES.map(sourceName), ...PRIVATE_FILES, ...STORAGE_MANAGEMENT_SOURCE_FILES].sort().join()) throw Error('Unexpected static asset inventory');
+  const checkoutAssets = [...FILES.filter(file => file !== geoAsset).map(sourceName), ...PRIVATE_FILES];
+  if (listRegularFiles('public/local-first').join() !== [...checkoutAssets, ...STORAGE_MANAGEMENT_SOURCE_FILES].sort().join()) throw Error('Unexpected static asset inventory');
   verifyPlanningPins();
   const paths = ['config/planning-sources.pin.json', CONFIG, 'src/local-first/worker.ts', 'src/local-first/pack-assets.ts', 'src/local-first/workspace-pack.ts', 'src/local-first/workspace-service.ts', 'src/local-first/sme-business-pack.ts', 'public/local-first/sme-business-pack-core.js', 'config/capability-token-map.json', 'config/shared-ui-profile.pin.json', 'config/floating-panel.pin.json', 'config/toolbar.pin.json',
     'config/dashboard-columns.pin.json', 'config/dashboard-renderer.pin.json', 'config/collection-layout.pin.json', 'config/agentic-base-data-view.json', 'config/graph-data-view.json', 'config/workspace-pack-graph.json', 'src/generated/graph-workspace-pack.js', 'src/generated/graph-workspace-pack.d.ts',
@@ -498,7 +501,8 @@ export function sourceManifest(revision, selection = readCheckoutRelease()) {
     'src/local-first/sme-reference-tools.ts', 'src/domain/reference-source.ts', 'src/domain/reference-reader.ts', 'src/domain/reference-answer.ts',
     ...['checkout', 'session', 'fulfillment-contract', 'fulfillment-definition', 'fulfillment', 'fulfillment-relay', 'stripe-checkout', 'checkout-offer', 'checkout-recovery', 'stripe-webhook'].map(file => `src/local-first/${file}.ts`),
     'src/sandbox/device-host.ts', 'package.json', 'package-lock.json',
-    ...[...FILES, ...PRIVATE_FILES].map(file => 'public/local-first/' + sourceName(file))];
+    'config/agentic-geo-core.pin.json', 'scripts/agentic-geo-projection.mjs',
+    ...checkoutAssets.map(file => 'public/local-first/' + file)];
   if (readFulfillmentRelease()) paths.push(FULFILLMENT_CONFIG);
   const entries = paths.sort().map(file => {
     const stat = fs.lstatSync(file); if (!stat.isFile() || stat.isSymbolicLink()) throw Error('Non-regular artifact source');
