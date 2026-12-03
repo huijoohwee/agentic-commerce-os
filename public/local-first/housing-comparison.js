@@ -3,6 +3,7 @@ import { createKeyTypeValueRow } from './key-type-value.js'
 import { createDesignIcon } from './toolbar-icons.js'
 import { prepareViewStylesheet } from './workspace-view-styles.js'
 import { assessListing, parseComparison, SAMPLE_PROFILE, serializeComparison, validateListing, validatePhotoBatch, validateProfile, validateSelection } from './housing-engine.js'
+import { createDestinationComparison } from './housing-destination.js'
 import { SAMPLE_LISTINGS } from './housing-sample.js'
 
 const FAVOURITES_KEY = 'commerce.housing.saved-ids/v1'
@@ -15,7 +16,7 @@ const readSaved = () => { try { const value = JSON.parse(localStore()?.getItem(F
 let offlineAssetWarm, offlineAssetsReady = false
 const housingOfflineUrls = () => {
   const moduleUrl = new URL(import.meta.url); moduleUrl.search = ''
-  return [moduleUrl.href, ...['housing-engine.js', 'housing-sample.js', 'housing-comparison.css'].map(file => new URL(file, moduleUrl).href)]
+  return [moduleUrl.href, ...['housing-engine.js', 'housing-sample.js', 'housing-comparison.css', 'housing-destination.js', 'agentic-geo-core.mjs'].map(file => new URL(file, moduleUrl).href)]
 }
 function setHousingOfflineStatus(state, text) {
   if (!offlineStatus) return
@@ -49,7 +50,7 @@ if ('serviceWorker' in navigator) {
 }
 const baseViewCss = new URL('./agentic-base-data-view.css?v=base-0cd7602-multi-dimensional-table-v1', import.meta.url).href
 let state, live = false, saved = readSaved(), activeHash = 'housing', importTicket = 0, photoAssets = new Map(), photoIndexes = new Map(), tableAdapter, tableHandle, tableViewState, tableGeneration = 0
-const freshState = () => ({ profile: null, listings: SAMPLE_LISTINGS.map(item => structuredClone(item)), selected: SAMPLE_LISTINGS.slice(0, 3).map(item => item.id), priorities: [], manualIds: new Set(), query: '', dimensionQuery: '', savedOnly: false, editingId: null, inputsOpen: false, contextOpen: true, listingsOpen: true, orientation: 'columns' })
+const freshState = () => ({ destination: createDestinationComparison(updateComparisonDimensions, SAMPLE_LISTINGS.map(item => item.id)), profile: null, listings: SAMPLE_LISTINGS.map(item => structuredClone(item)), selected: SAMPLE_LISTINGS.slice(0, 3).map(item => item.id), priorities: [], manualIds: new Set(), query: '', dimensionQuery: '', savedOnly: false, editingId: null, inputsOpen: false, contextOpen: true, listingsOpen: true, orientation: 'columns' })
 const orientationStatus = orientation => orientation === 'columns'
   ? 'Each listing is a column. Scroll horizontally to compare all options.'
   : 'Each listing is a row. Scroll horizontally to compare every fact.'
@@ -118,6 +119,7 @@ function comparisonFields() {
     { id: 'credit', name: 'Local credit history required', value: report => report.creditAccepted === 'yes' ? 'Not required · Confirmed' : report.creditAccepted === 'no' ? 'Required · Confirmed' : 'Unknown' },
     { id: 'lease', name: 'Lease dates / fit', value: report => { const listing = currentListing(report.id); return !state.profile ? `${listing.leaseStart || 'Start unknown'} to ${listing.leaseEnd || 'end unknown'} · enter stay dates to compare` : `${listing.leaseStart || 'Start unknown'} to ${listing.leaseEnd || 'end unknown'} · dates Confirmed · ${report.leaseMonths ?? 'Unknown'} lease months / ${report.stayMonths} planned · Inferred` } },
     { id: 'overhang', name: 'Rent after planned stay', value: report => !state.profile ? 'Enter stay dates to calculate' : report.leaseMonths === null ? 'Unknown' : report.overhangMonths ? `${report.overhangMonths} extra month(s) · about ${money(report.overhangCost, report.currency)} · Inferred` : 'No extra month found by month count · Inferred' },
+    ...state.destination.fields(),
     { id: 'commute', name: 'Commute estimate', value: report => report.commute === null ? 'Unknown' : `${report.commute} minutes · ${report.commuteBasis} · Inferred` },
     { id: 'furnished', name: 'Furnished', value: report => evidence(report.furnished) },
     { id: 'quiet', name: 'Quiet hours', value: report => evidence(report.quiet) },
@@ -135,11 +137,11 @@ function matchingComparisonFields(reports) {
 }
 function displayedComparisonFields(matched, all) {
   const listing = all.find(field => field.id === 'listing')
-  return state.orientation === 'rows' && matched.length && !matched.some(field => field.id === 'listing') && listing
+  return matched.length && !matched.some(field => field.id === 'listing') && listing
     ? [listing, ...matched] : matched
 }
 function dimensionCountText(matched, all) {
-  const keepsListing = state.orientation === 'rows' && matched.length > 0 && !matched.some(field => field.id === 'listing')
+  const keepsListing = matched.length > 0 && !matched.some(field => field.id === 'listing')
   return `Showing ${matched.length} of ${all.length} dimensions.${keepsListing ? ' Listing names remain visible in this pivot.' : ''}`
 }
 function updateComparisonDimensions() {
@@ -327,7 +329,7 @@ function comparisonPanel(reports) {
   const table = reports.length
     ? `<div class="housing-comparison-table-scroll" data-orientation="${state.orientation}" tabindex="0" role="region" aria-label="${regionLabel}"><div class="housing-comparison-table-host" data-housing-table-host></div></div><p class="housing-status" data-housing-table-status role="status" aria-live="polite">Loading the shared comparison table…</p>`
     : `<div class="housing-table-empty" role="status">Choose up to three options to add listings to the table.<button type="button" class="secondary" data-action="show-inputs">Choose listings</button></div>`
-  return `<section data-commerce-dashboard class="agentic-dashboard-region" aria-labelledby="housing-table-title"><header class="agentic-dashboard-header"><p class="agentic-dashboard-observation">HOUSING · LOCAL WORKSPACE</p><h1 data-dashboard-primitive="heading" id="housing-table-title" tabindex="-1">Multi-dimensional Table</h1><p data-dashboard-primitive="text">Stay context and listing facts share one matrix. Pivot to place each listing in rows or columns; shared facts stay the same. Samples are fictional and unverified.</p></header><details data-agentic-section data-agentic-sticky="false" data-dashboard-primitive="disclosure" data-housing-workflow${state.inputsOpen ? ' open' : ''}><summary>Workflow inputs &amp; listing actions <span>${selectedCount} of 3 listings selected</span></summary><div class="agentic-ktv-container" data-housing-inputs>${profilePanel()}${listingPanel()}</div>${listingActions(reports)}</details>${dimensionControls}${table}${reports.map(planDialog).join('')}<p>No listing is contacted, submitted, or saved remotely.</p>${statusLine('Local only · no listing search or contact.')}</section>`
+  return `<section data-commerce-dashboard class="agentic-dashboard-region" aria-labelledby="housing-table-title"><header class="agentic-dashboard-header"><p class="agentic-dashboard-observation">HOUSING · LOCAL WORKSPACE</p><h1 data-dashboard-primitive="heading" id="housing-table-title" tabindex="-1">Multi-dimensional Table</h1><p data-dashboard-primitive="text">Stay context and listing facts share one matrix. Pivot to place each listing in rows or columns; shared facts stay the same. Samples are fictional and unverified.</p></header><details data-agentic-section data-agentic-sticky="false" data-dashboard-primitive="disclosure" data-housing-workflow${state.inputsOpen ? ' open' : ''}><summary>Workflow inputs &amp; listing actions <span>${selectedCount} of 3 listings selected</span></summary><div class="agentic-ktv-container" data-housing-inputs>${profilePanel()}${listingPanel()}</div>${listingActions(reports)}</details><div data-destination-slot></div>${dimensionControls}${table}${reports.map(planDialog).join('')}<p>No listing is contacted, submitted, or saved remotely.</p>${statusLine('Local only · no listing search or contact.')}</section>`
 }
 function syncComparisonOrientation() {
   const orientation = state.orientation
@@ -389,6 +391,7 @@ function housingWorkspace() {
   root.innerHTML = comparisonPanel(reports)
   mountCommerceDashboards(root)
   bindHousingRows()
+  state.destination.mount(root.querySelector('[data-destination-slot]'), reports)
   filterChoices()
   if (reports.length) mountComparisonTable(reports, tableGeneration)
 }
@@ -427,6 +430,7 @@ function favorite(id) {
 function removeListing(id) {
   if (!state.manualIds.has(id)) return
   state.listings = state.listings.filter(item => item.id !== id)
+  state.destination.remove(id)
   state.manualIds.delete(id); state.selected = state.selected.filter(value => value !== id)
   const wasSaved = saved.includes(id)
   if (wasSaved) saved = saved.filter(value => value !== id)
@@ -452,6 +456,7 @@ async function importComparison(input) {
     if (file.size > 65536) throw Error('Choose a comparison JSON file under 64 KiB.')
     const listings = parseComparison(await file.text())
     if (!live || ticket !== importTicket || route !== activeHash || session !== state || selection !== state?.selected) return
+    state.destination = createDestinationComparison(updateComparisonDimensions, [])
     clearPhotos(); state.listings = listings; state.manualIds = new Set(listings.map(item => item.id)); state.selected = listings.map(item => item.id)
     state.profile = null; state.priorities = []; state.editingId = null; state.query = ''; state.dimensionQuery = ''; state.savedOnly = false
     const message = `Imported ${listings.length} listings. Enter stay details to compare.`
@@ -529,6 +534,7 @@ export function mountHousingWorkspace(target = root) {
       if (event.target.checked && state.selected.length >= 3) { event.target.checked = false; showError({ message: 'Compare up to three listings at a time.' }); return }
       state.selected = event.target.checked ? [...state.selected, id] : state.selected.filter(value => value !== id)
       render('housing')
+      root.querySelector(`input[name="listing"][value="${CSS.escape(id)}"]`)?.focus({ preventScroll: true })
     }
   }
   function activate() { if (!live) return; warmHousingOfflineAssets(); state ??= freshState(); render() }

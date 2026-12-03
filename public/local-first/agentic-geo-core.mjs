@@ -54,3 +54,33 @@ export function unwrapRegionalPoiLongitude(longitude, span) {
   const normalized = normalizeRegionalPoiLongitude(longitude)
   return span.west + ((normalized - span.west) % 360 + 360) % 360
 }
+
+function validatePoint(point) {
+  if (!Array.isArray(point) || point.length !== 2) throw new TypeError('Expected [longitude, latitude]')
+  const [longitude, latitude] = point
+  if (!Number.isFinite(longitude) || Math.abs(longitude) > 180 || !Number.isFinite(latitude) || Math.abs(latitude) > 90) {
+    throw new RangeError('Coordinates must be finite longitude and latitude in degrees')
+  }
+}
+
+/** Shortest surface distance on a sphere with the supplied radius, in metres. */
+export function sphericalDistanceMeters(from, to, radiusMeters) {
+  validatePoint(from)
+  validatePoint(to)
+  if (!Number.isFinite(radiusMeters) || radiusMeters <= 0) throw new RangeError('Radius must be positive and finite')
+  const radians = Math.PI / 180
+  const lat1 = from[1] * radians, lat2 = to[1] * radians
+  let deltaDegrees = to[0] - from[0]
+  if (deltaDegrees > 180) deltaDegrees -= 360
+  if (deltaDegrees < -180) deltaDegrees += 360
+  const delta = deltaDegrees * radians
+  const cos1 = Math.abs(from[1]) === 90 ? 0 : Math.cos(lat1)
+  const cos2 = Math.abs(to[1]) === 90 ? 0 : Math.cos(lat2)
+  const sin1 = Math.sin(lat1), sin2 = Math.sin(lat2)
+  const east = cos2 * Math.sin(delta)
+  const north = cos1 * sin2 - sin1 * cos2 * Math.cos(delta)
+  const dot = sin1 * sin2 + cos1 * cos2 * Math.cos(delta)
+  const distance = radiusMeters * Math.atan2(Math.hypot(east, north), dot)
+  if (!Number.isFinite(distance)) throw new RangeError('Distance exceeds numeric range')
+  return distance
+}

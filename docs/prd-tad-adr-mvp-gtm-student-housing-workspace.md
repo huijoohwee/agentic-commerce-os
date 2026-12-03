@@ -113,7 +113,7 @@ Only saved listing IDs persist in origin-local storage. Profile answers, unsaved
 | HU-V08 | The shared Base table pivots the same selected records between row and column orientations with unchanged facts; its region scrolls by touch or keyboard while the page itself has no horizontal overflow. No cross-listing winner, rank, or score appears. | Shared-table rendering and mobile/keyboard browser assertions |
 | HU-V09 | Per-listing plan actions, next steps, questions, and message draft match the listing/context; Copy requires a direct click and no network send occurs. The plan stays a dialog on the same route. | Browser interaction and request capture |
 | HU-V10 | Saved IDs survive reload; profile, listing facts, photos, and reports do not persist. Export excludes private/session-only values; malformed import leaves the current set intact. | Storage, export/import fixtures |
-| HU-V11 | After the first Housing visit and service-worker control, all four lazy Housing files are cached and the UI reports Housing readiness. A reload of the one `#housing` route with network access disabled supports the table, local context, plans, and saved-ID reads; an uncached network probe fails, and no third-party requests or service writes occur. | Offline browser proof and request log |
+| HU-V11 | After the first Housing visit and service-worker control, the lazy Housing files and their Geo dependency are cached and the UI reports Housing readiness. A reload of the one `#housing` route with network access disabled supports the table, local context, plans, and saved-ID reads; an uncached network probe fails, and no third-party requests or service writes occur. | Offline browser proof and request log |
 | HU-V12 | At 320, 360, 390, 768, and 1280 CSS px, plus keyboard navigation, controls remain reachable, images/rows reflow, focus is visible, and page-level horizontal overflow is zero. | Responsive browser matrix |
 | HU-V13 | Housing code is lazy-loaded; all authored files are under 600 lines, each emitted JavaScript chunk is below 500,000 bytes, and no paid service or new dependency is introduced. | Source/asset manifest and authored-limits checks |
 | HU-V14 | Search and saved-only filters operate only on local listing selectors; selected facts appear in the shared table, and filtering never silently removes a selected listing. | Live browser filter and table assertions |
@@ -156,3 +156,17 @@ One local candidate, one primary Housing route, and one subordinate plan action.
 ## Release boundary
 
 This is a local, unreleased feature candidate. Passing local tests or browser checks does not establish independent acceptance, production readiness, housing advice, safety, demand, or authority to publish/deploy. Follow the product Release and Deploy workflows for any later effect; no production action is in scope.
+
+
+### Destination comparison
+
+A renter can compare up to three selected listings with one destination. The Housing route keeps coordinates
+and optional walking observations in memory. The protected Geo core computes spherical direct distances
+from [longitude, latitude] degrees using a host-selected radius of 6,371,000 metres. Walking distance or
+time requires an entered source and observation date. A coordinate or destination change invalidates
+the affected walking evidence. The sample action uses fictional places and walking observations.
+
+The same selection drives the existing Base table and the compact list. Design System collection items,
+panel disclosures and key/type/value rows retain their pinned owners. Offline readiness covers the new
+lazy module and Geo projection. Re-entry and v1 import clear location inputs. Existing exports contain
+listing facts only. Rollback restores the predecessor Commerce assets and Geo pin without a data migration.
