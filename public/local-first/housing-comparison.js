@@ -16,7 +16,7 @@ const readSaved = () => { try { const value = JSON.parse(localStore()?.getItem(F
 let offlineAssetWarm, offlineAssetsReady = false
 const housingOfflineUrls = () => {
   const moduleUrl = new URL(import.meta.url); moduleUrl.search = ''
-  return [moduleUrl.href, ...['housing-engine.js', 'housing-sample.js', 'housing-comparison.css', 'housing-destination.js', 'housing-nearby.js', 'housing-places.js', 'agentic-geo-core.mjs'].map(file => new URL(file, moduleUrl).href)]
+  return [moduleUrl.href, ...['housing-engine.js', 'housing-sample.js', 'housing-comparison.css', 'housing-destination.js', 'housing-nearby.js', 'housing-nearby-storage.js', 'housing-places.js', 'agentic-geo-core.mjs'].map(file => new URL(file, moduleUrl).href)]
 }
 function setHousingOfflineStatus(state, text) {
   if (!offlineStatus) return

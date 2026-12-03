@@ -97,7 +97,7 @@ Photos use a local gallery with accessible previous/next controls, a keyboard-op
 
 ### Saved and portable state
 
-Only saved listing IDs persist in origin-local storage. Profile answers, unsaved listing facts, image bytes, reports, and message drafts exist in memory only and clear on workspace exit. Export is explicit and excludes profile answers, image bytes, and clipboard contents. Import validates exact keys, value bounds, payload size, and schema before replacing any current state. No sync server, telemetry, cookie, remote backup, or third-party analytics is added.
+Saved listing IDs and explicitly saved nearby searches persist in origin-local storage. Profile answers, unsaved listing facts, image bytes, reports, and message drafts exist in memory only and clear on workspace exit. Export is explicit and excludes profile answers, image bytes, and clipboard contents. Import validates exact keys, value bounds, payload size, and schema before replacing any current state. No sync server, telemetry, cookie, remote backup, or third-party analytics is added.
 
 ## Acceptance criteria
 
@@ -143,7 +143,7 @@ Display exact data basis, incomplete totals, and rule-triggered mismatches per l
 
 ### ADR-H3 — Session-only profile and explicit local shortlist
 
-Keep profile, listings, images, report, and message in memory; persist only a user's saved IDs. Use explicit bounded export/import for portability. Do not add an account or remote synchronization service.
+Keep profile, listings, images, report and message in memory. Persist saved listing IDs and explicitly saved nearby searches. Use explicit bounded export/import for portability. Do not add an account or remote synchronization service.
 
 ### ADR-H4 — Manage a device-local listing library
 
@@ -178,8 +178,14 @@ The category and maximum direct distance apply together. The radius includes its
 unrounded spherical metres and stable feature IDs for ties. The list and tile-free map share a selection.
 Panning or zooming the map preserves the housing shortlist. A selected place can become the comparison destination.
 
-The bundled places are fictional. A local GeoJSON FeatureCollection can replace them for this visit.
+The bundled places are fictional. A local GeoJSON FeatureCollection can replace them.
 Accept up to 100 two-dimensional Point features in a file of up to 64 KiB. Each feature supplies a unique
-ID and name and category properties. Invalid files preserve the current dataset. Local place data and
-search choices stay in memory. Open Housing online once to warm its assets for offline reload.
-Rollback restores the prior Housing assets without a data migration.
+ID and name and category properties. Invalid files preserve the current dataset. Open Housing online
+once to prepare its assets for offline reload.
+
+Save up to five named searches on the current device. Each stores the category, distance and the points
+used by search. Extra file properties, home coordinates and comparison choices stay outside the saved
+search. Saving the same name replaces that entry. Reloading restores the last saved or opened search.
+Remove an entry from the Saved searches panel. A Housing shortlist import starts a fresh comparison
+and still allows reopening saved searches. Rollback restores the prior Housing assets. The versioned
+search key stays available for a later re-upgrade.

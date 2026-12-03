@@ -18,7 +18,10 @@ function textField(value, limit) {
 }
 
 export function readPlaces(text) {
-  const data = JSON.parse(text)
+  return readPlaceCollection(JSON.parse(text))
+}
+
+export function readPlaceCollection(data) {
   if (data?.type !== 'FeatureCollection' || !Array.isArray(data.features) || data.features.length > maxPlaces) {
     throw Error('Choose a GeoJSON FeatureCollection with up to 100 points.')
   }

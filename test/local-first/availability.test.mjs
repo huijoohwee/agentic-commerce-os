@@ -6,7 +6,7 @@ import { authoredAssets, waitForAssets } from '../../scripts/local-first-release
 const revision = 'a'.repeat(40);
 const assets = ['app.js', 'drafts.js'].map(path => ({ path, bytes: path.length, digest: digest(path), contentType: /javascript/ }));
 test('Housing modules are covered by source asset convergence and loaded lazily', () => {
-  const names = ['housing-comparison.js', 'housing-engine.js', 'housing-sample.js', 'housing-destination.js', 'housing-nearby.js', 'housing-places.js', 'housing-comparison.css', 'agentic-geo-core.mjs'];
+  const names = ['housing-comparison.js', 'housing-engine.js', 'housing-sample.js', 'housing-destination.js', 'housing-nearby.js', 'housing-nearby-storage.js', 'housing-places.js', 'housing-comparison.css', 'agentic-geo-core.mjs'];
   const inventory = authoredAssets(revision).map(asset => asset.path);
   for (const name of names) assert(inventory.includes(name));
   assert(inventory.includes('sme-pack-business-plan.js'));

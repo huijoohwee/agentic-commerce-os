@@ -1,5 +1,6 @@
 import { createFieldTypeIcon, createKeyTypeValueRow } from './key-type-value.js'
-import { mapPositions, maxPlaceBytes, nearbyPlaces, readPlaces, samplePlaces } from './housing-places.js'
+import { mapPositions, maxPlaceBytes, nearbyPlaces, readPlaceCollection, readPlaces, samplePlaces } from './housing-places.js'
+import { changeSearches, maxSearches, maxSearchName, nearbyStorageKey, readSearches, searchPoints } from './housing-nearby-storage.js'
 
 function element(tag, text, className) {
   const node = document.createElement(tag)
@@ -39,8 +40,21 @@ export function createNearbySearch({ section, originFor, editOrigin, usePlace, s
   files.append(element('p', 'Choose a GeoJSON FeatureCollection, up to 100 points and 64 KiB. Each point needs a unique feature ID, longitude and latitude, and name and category properties.'),
     row('Open GeoJSON file', upload, 'object'), button('Use sample places', () => {
       ++loadTicket
-      setDataset(samplePlaces, 'Fictional sample places')
+      setDataset(samplePlaces)
     }), loadMessage)
+  const saved = section('Saved searches', 3), searchName = element('input'), searchPicker = element('select')
+  searchName.maxLength = maxSearchName
+  const savedStatus = element('p')
+  savedStatus.setAttribute('role', 'status')
+  const save = button('Save or replace search', saveSearch)
+  const open = button('Open saved search', () => selectSaved(false))
+  const remove = button('Remove saved search', () => selectSaved(true))
+  const savedFields = element('div', undefined, 'housing-form')
+  savedFields.append(row('Search name', searchName, 'text'), row('Saved search', searchPicker, 'list'))
+  const savedActions = element('div', undefined, 'agentic-dashboard-actions')
+  savedActions.append(save, open, remove)
+  saved.append(element('p', 'Keep up to five searches on this device. Saving the same name replaces that search. The last saved or opened search returns on reload.'),
+    savedFields, savedActions, savedStatus)
   const status = element('p'), list = element('ol', undefined, 'agentic-collection nearby-results')
   status.setAttribute('role', 'status')
   list.dataset.layout = 'list'
@@ -65,9 +79,10 @@ export function createNearbySearch({ section, originFor, editOrigin, usePlace, s
     if (place) usePlace(place)
   })
   detail.append(heading, facts, use)
-  panel.append(controls, source, files, status, fix, map, list, detail)
+  panel.append(controls, source, files, saved, status, fix, map, list, detail)
 
   let places = null, loadTicket = 0, selectedId = null, results = [], mapOrigin = null
+  let filename = '', library = [], writing = false, disposed = false
   const resultButtons = new Map(), mapButtons = new Map()
 
   function selectPlace(id) {
@@ -136,14 +151,95 @@ export function createNearbySearch({ section, originFor, editOrigin, usePlace, s
     selectPlace(resultButtons.has(selectedId) ? selectedId : null)
   }
 
-  function setDataset(data, label) {
-    places = data; selectedId = null; loadMessage.textContent = ''
-    source.textContent = label
-    source.hidden = !label
+  function setDataset(data, file = '', filter = '') {
+    places = data; filename = file; selectedId = null; loadMessage.textContent = ''
+    source.textContent = file ? 'Local file · ' + file : data ? 'Fictional sample places' : ''
+    source.hidden = !data
     const categories = [...new Set((places ?? []).map(place => place.category))].sort()
     category.replaceChildren(new Option('All categories', ''), ...categories.map(value => new Option(value, value)))
+    category.value = filter
     refresh()
   }
+
+  function updateSaved(searches, preferred = searchPicker.value) {
+    library = searches
+    searchPicker.replaceChildren(...(searches.length ? searches.map(({ name }) => new Option(name, name))
+      : [new Option('No saved searches', '')]))
+    if (searches.some(({ name }) => name === preferred)) searchPicker.value = preferred
+    open.disabled = remove.disabled = writing || !searches.length
+  }
+
+  function restore(search) {
+    limit.value = String(search.distance)
+    searchName.value = search.name
+    setDataset(search.geojson === null ? samplePlaces : readPlaceCollection(search.geojson), search.filename, search.category)
+  }
+
+  function syncSaved(initial = false) {
+    try {
+      const { searches, active } = readSearches()
+      updateSaved(searches, initial ? active : searchPicker.value)
+      if (initial && active) restore(searches.find(({ name }) => name === active))
+    } catch (error) { updateSaved([]); savedStatus.textContent = error.message }
+  }
+
+  async function changeSaved(action, name, change, completed) {
+    if (writing) return
+    const expected = library.find(search => search.name === name)?.revision
+    writing = save.disabled = open.disabled = remove.disabled = true
+    try {
+      const next = await changeSearches(current => {
+        if (disposed) return null
+        const found = current.searches.find(search => search.name === name)
+        if (found?.revision !== expected) throw Error('This search changed in another tab. Review the saved list and try again.')
+        return change(current, found)
+      })
+      if (disposed || !next) return
+      updateSaved(next.searches, name)
+      completed?.()
+      savedStatus.textContent = action + ' “' + name + '”.'
+    } catch (error) {
+      if (!disposed) { syncSaved(); savedStatus.textContent = error.message }
+    } finally {
+      writing = save.disabled = false
+      open.disabled = remove.disabled = !library.length
+    }
+  }
+
+  function saveSearch() {
+    const name = searchName.value.trim(), distance = limit.valueAsNumber
+    if (!name || !places || !Number.isFinite(distance) || distance < 0) {
+      savedStatus.textContent = 'Enter a search name, load place data, and enter a distance of zero or more metres.'
+      return
+    }
+    const search = { name, revision: crypto.randomUUID(), category: category.value, distance, filename,
+      geojson: filename ? searchPoints(places) : null }
+    return changeSaved('Saved', name, ({ searches }, previous) => {
+      if (!previous && searches.length >= maxSearches) throw Error('Remove a saved search before adding another.')
+      return { searches: [...searches.filter(item => item.name !== name), search], active: name }
+    })
+  }
+
+  function selectSaved(deleting) {
+    const name = searchPicker.value
+    if (!name || writing) return
+    const ticket = deleting ? loadTicket : ++loadTicket
+    let opened
+    return changeSaved(deleting ? 'Removed' : 'Opened', name, ({ searches, active }, search) => {
+      if (deleting) return { searches: searches.filter(item => item !== search), active: active === name ? null : active }
+      if (ticket !== loadTicket) return null
+      opened = search
+      return { searches, active: name }
+    }, () => {
+      if (opened && ticket === loadTicket) restore(opened)
+      if (deleting && searchName.value === name) searchName.value = ''
+    })
+  }
+
+  const onStorage = event => {
+    if (event.key === nearbyStorageKey || event.key === null) syncSaved()
+  }
+  window.addEventListener('storage', onStorage)
   upload.addEventListener('change', async () => {
     const file = upload.files[0], ticket = ++loadTicket
     upload.value = ''
@@ -151,7 +247,7 @@ export function createNearbySearch({ section, originFor, editOrigin, usePlace, s
     try {
       if (file.size > maxPlaceBytes) throw Error('Choose a GeoJSON file of 64 KiB or less.')
       const data = readPlaces(await file.text())
-      if (ticket === loadTicket) setDataset(data, 'Local file · ' + file.name)
+      if (ticket === loadTicket) setDataset(data, file.name.slice(0, 128))
     } catch (error) {
       if (ticket === loadTicket) loadMessage.textContent = error instanceof SyntaxError ? 'The selected file contains invalid JSON.' : error.message
     }
@@ -165,12 +261,18 @@ export function createNearbySearch({ section, originFor, editOrigin, usePlace, s
   home.addEventListener('change', refresh)
   category.addEventListener('change', refresh)
   limit.addEventListener('input', refresh)
-  setDataset(startWithSamples ? samplePlaces : null, startWithSamples ? 'Fictional sample places' : '')
+  setDataset(startWithSamples ? samplePlaces : null)
+  syncSaved(startWithSamples)
   function setHomes(homes) {
     const previous = home.value
     home.replaceChildren(...homes.map(item => new Option(item.label, item.id)))
     if (homes.some(item => item.id === previous)) home.value = previous
     refresh()
   }
-  return { panel, setHomes, refresh, dispose: () => { ++loadTicket; resize.disconnect() } }
+  return { panel, setHomes, refresh, dispose() {
+    disposed = true
+    ++loadTicket
+    window.removeEventListener('storage', onStorage)
+    resize.disconnect()
+  } }
 }

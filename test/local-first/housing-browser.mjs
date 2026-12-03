@@ -399,7 +399,7 @@ export async function checkHousingWorkspace({ browser, url, output, observeConte
     const module = performance.getEntriesByType('resource').find(entry => /\/housing-comparison\.js(?:\?|$)/u.test(entry.name))
     if (!module) return false
     const base = new URL(module.name).pathname.replace(/housing-comparison\.js$/u, '')
-    const targets = ['housing-comparison.js', 'housing-engine.js', 'housing-sample.js', 'housing-destination.js', 'housing-nearby.js', 'housing-places.js', 'housing-comparison.css', 'agentic-geo-core.mjs']
+    const targets = ['housing-comparison.js', 'housing-engine.js', 'housing-sample.js', 'housing-destination.js', 'housing-nearby.js', 'housing-nearby-storage.js', 'housing-places.js', 'housing-comparison.css', 'agentic-geo-core.mjs']
     for (const name of await caches.keys()) {
       const cache = await caches.open(name)
       const entries = await Promise.all(targets.map(file => cache.match(new URL(base + file, location.origin))))

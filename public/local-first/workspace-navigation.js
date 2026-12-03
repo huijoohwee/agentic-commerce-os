@@ -57,7 +57,7 @@ const SIDEBAR_NOTES = Object.freeze({
   vendor: Object.freeze({ label: 'Workspace information', status: 'Private workspace status', title: 'Local-first workspace', body: 'Private drafts on this device. Human review before publication.' }),
   admin: Object.freeze({ label: 'Workspace information', status: 'Private workspace status', title: 'Local-first workspace', body: 'Private drafts on this device. Human review before publication.' }),
   sme: Object.freeze({ label: 'Privacy details', status: 'Local input', title: 'Your facts stay here', body: 'Checks run on this device. Inputs are not saved.' }),
-  housing: Object.freeze({ label: 'Privacy details', status: 'Local input', title: 'Compare on this device', body: 'Listing facts stay in this visit. Only saved listing IDs persist.' })
+  housing: Object.freeze({ label: 'Privacy details', status: 'Local input', title: 'Compare on this device', body: 'Listing facts stay in this visit. Saved listing IDs and nearby searches stay on this device.' })
 })
 
 function createSidebarNote(variant) {
