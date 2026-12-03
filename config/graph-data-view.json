@@ -1,6 +1,6 @@
 {
   "schema": "agentic-graph/data-view-artifact/v1",
-  "sourceRevision": "7aad14ea13ed59c7ad78eb043e5b0cb40f81569f",
+  "sourceRevision": "42edc59935cd4638b786fbf44e8bcbdcb04075cb",
   "sourceDirty": false,
   "entry": "canvas/src/features/markdown/ui/dataViewBrowserAdapter.tsx",
   "browserExport": "mountDataView",
@@ -31,9 +31,9 @@
     {"package":"lucide-react","path":"node_modules/lucide-react/LICENSE","license":"ISC AND MIT"},
     {"package":"tailwindcss","path":"node_modules/tailwindcss/LICENSE","license":"MIT"}
   ],
-  "inputDigest": "be3c5c8a2c865594fcdda40aa523e7d42629c9fef7046ac4a29f924d763acd5f",
+  "inputDigest": "2f7f65387201217630313fd18cabd5815a7f0e8ea62ee5cf671957436aef8a48",
   "inputs": [
-    {"path":"canvas/package.json","bytes":14586,"sha256":"8161c129aee8a3644feb43bbd78871308024dccaf8b601e4d2e257d575f583cf"},
+    {"path":"canvas/package.json","bytes":14586,"sha256":"bc009842f6556b6326318ac4139e8ab387702144c888558d75266ec354b62770"},
     {"path":"canvas/scripts/build-data-view-adapter.mjs","bytes":18146,"sha256":"6af946751f160137162c581e66e478e6eb8b44172e848bfe5793773d5bc68b40"},
     {"path":"canvas/src/features/markdown/ui/dataViewBrowserAdapter.tsx","bytes":391,"sha256":"c87b2af69b517ac3728c9a693e0f73942d5ad98a53696c1d9fbf079f4c940491"},
     {"path":"canvas/src/features/sequence/SequenceFlow.css","bytes":6865,"sha256":"599061cd76be964b1fd404572f132c95fa1af25aad810cbf26a388b681d5fe95"},
@@ -47,7 +47,7 @@
     {"path":"canvas/src/styles/shared-ui-profile.css","bytes":27713,"sha256":"b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740"},
     {"path":"canvas/src/styles/shared-ui-profile.pin.json","bytes":889,"sha256":"6dc2d93cb723f5d6f2fad37068077f3b01cff1f0a0700e20131c90781cfc6ed0"},
     {"path":"canvas/src/styles/tailwind-theme.css","bytes":1309,"sha256":"4f2984eb181ffd7c0600f3df41e46c2e6b28ad6d3fb8a536b8f7618e3f2667a7"},
-    {"path":"grph-shared/package.json","bytes":21553,"sha256":"3b9437219fcae4cf160a0842e9a791629d2626a26ba26207b7e4e7c488f69711"},
+    {"path":"grph-shared/package.json","bytes":21553,"sha256":"1b026880d6165770bb51d0703c80863352819fc0bae3b57b9f6ee10a399c2a84"},
     {"path":"grph-shared/src/ui/design-runtime-profile.json","bytes":11318,"sha256":"c1eb26cd8693aa14545e6b332654acf495d07393473e7268fa920262a09536eb"},
     {"path":"grph-shared/src/ui/graph-profile.json","bytes":27044,"sha256":"31c443f1d69714a10d8b5d658a3b42475e534d6134f94fcc55e6775604c13b1b"},
     {"path":"grph-shared/src/ui/graph-profile.pin.json","bytes":820,"sha256":"92586079c0d650cdc6945ecdb25c084882de030ba589f8feaa3def0d1fd7a011"},
@@ -89,7 +89,7 @@
     {"path":"node_modules/@agentic-base/views-react/packages/views-react/src/table/stickyHierarchy.ts","bytes":7950,"sha256":"69a2d79dfa288b8084a437f3862e04a7ae1dfcdcb83749a1f4df1c3021bc36c7"},
     {"path":"node_modules/@tailwindcss/node/package.json","bytes":1247,"sha256":"2afa932dc85e4edc27126e83f8b31df2d5ec5b15f86b5033182d6a82466ed43f"},
     {"path":"node_modules/@tailwindcss/oxide/package.json","bytes":2221,"sha256":"d57385a0a2f680b35a488f9a9816490a6580cc7a989a430e3e426b4c24af212e"},
-    {"path":"node_modules/agentic-design-system/package.json","bytes":5294,"sha256":"b151e8b3ca0d5be7ccbc42bfc9405af8629c061431661d520b234894c063ff92"},
+    {"path":"node_modules/agentic-design-system/package.json","bytes":5447,"sha256":"a5f00283782d13c526c5cf55263a156c99de16ccd5c9a7260b5eedc481b5aed1"},
     {"path":"node_modules/agentic-design-system/packages/react-dropdown/src/index.tsx","bytes":8478,"sha256":"a9a84d7c1e0aba5be3b591a84496eca48193c227787bca57b6ca992ad277594c"},
     {"path":"node_modules/agentic-design-system/packages/react-panels/src/CanvasToolIcon.tsx","bytes":682,"sha256":"551494d419ac61286e891ab7a99a7193f7cc7bdaff0457385b61824e431eb846"},
     {"path":"node_modules/agentic-design-system/packages/react-panels/src/FloatingPanelCloseButton.tsx","bytes":529,"sha256":"c60f5bf288eb671edcf996101a16dd99c2857c3457faae6c58d7a13bfabe0963"},
@@ -101,7 +101,7 @@
     {"path":"node_modules/agentic-design-system/packages/react-viewer/src/document-blocks.tsx","bytes":2203,"sha256":"f63a966c506cc59142b3814494334c2b2a9f9a55dacab27193311787ba4800c9"},
     {"path":"node_modules/agentic-design-system/packages/react-viewer/src/index.tsx","bytes":3484,"sha256":"046222157fd4119ff900e98ec5af090cefacea9ea561a577e9e43234083e4e2b"},
     {"path":"node_modules/agentic-design-system/site/dropdown-menu.js","bytes":8965,"sha256":"116ba43a5c140c99ee6b1d7fbea0e5e15e3b8dcc48ee46802ecdefd0ed746e71"},
-    {"path":"node_modules/agentic-design-system/site/floating-panel.css","bytes":18511,"sha256":"6b7a7fa915c1972054c70b8ed338f887ca489e869d683d25f37497c9daf4bb91"},
+    {"path":"node_modules/agentic-design-system/site/floating-panel.css","bytes":18543,"sha256":"ad84068ebe6eb25cde5c40bb844df2421fc78daa3922b5d319169e5a89b07e9b"},
     {"path":"node_modules/agentic-design-system/site/hover.css","bytes":1958,"sha256":"7293388a1834d819bedca41a3b21d477efc404c2e7fb252ce00a9cb32e52b45a"},
     {"path":"node_modules/agentic-design-system/site/icons.json","bytes":14901,"sha256":"0ff7210da4c9594adca2807b7e439abbcfe32771115d3d9327d5c22cfdd40ef6"},
     {"path":"node_modules/agentic-design-system/site/panel-section.css","bytes":7491,"sha256":"17f2e78037b50c01c1e39438cc3f5cc4e1d4543872038bc9cdd0e4ea0824980b"},
@@ -176,12 +176,12 @@
     {"path":"node_modules/tailwindcss/package.json","bytes":2493,"sha256":"3dc86b46c511947ca00838aa3f1776243abe923ac347c092e60a0cbc7ae68559"},
     {"path":"node_modules/tailwindcss/preflight.css","bytes":8489,"sha256":"ace8310eed6dc5568a56fc16e1d695cf58da7528d81d66d81649e93cce644df6"},
     {"path":"node_modules/tailwindcss/theme.css","bytes":19586,"sha256":"443d7af364200f8ec8352dc78e39485a118a1840d498c97967bf0ae402b39167"},
-    {"path":"package-lock.json","bytes":643990,"sha256":"4c22e6426e8c3c4ac0d519e4735aa77ec7f92a9eab84e0ce6f8677e0b7a7b608"},
-    {"path":"package.json","bytes":51460,"sha256":"0fac2a5aa24008d2a850e277d2a3760f9012af62a4968142f3948978bcd56c5c"}
+    {"path":"package-lock.json","bytes":643990,"sha256":"3cbf2351c65e277b3dffeceb2255749d65a6ee387212f76a6064408989c82c43"},
+    {"path":"package.json","bytes":51513,"sha256":"1af1d2637514dcda146bdc7bf916bc5f4046016b66a76f6101f77769d2e8d417"}
   ],
   "outputs": [
     {"path":"graph-data-view.js","bytes":313402,"sha256":"709685e6faa1030b5b4013645ddbe0315801b9059ec5a889e9f28ce5d5774eb6"},
-    {"path":"graph-data-view.css","bytes":99962,"sha256":"4384897ec25adf6fdab2f23521e6d603feba864e18eb299e33d74d917831e7f0"},
+    {"path":"graph-data-view.css","bytes":99994,"sha256":"0f20e212ea2c05126b811f1a715a92c95514647c742439f2294dbebbf0600498"},
     {"path":"graph-ui-tokens.css","bytes":8849,"sha256":"8a3d598568fd4d6c31dd9f531a2bcbbb6e94b05842779c3c68e6d78570947c62"}
   ]
 }

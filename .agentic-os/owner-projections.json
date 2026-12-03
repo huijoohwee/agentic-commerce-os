@@ -1,28 +1,58 @@
 {
+  "public/agentic-design-system/floating-panel.css": {
+    "owner": "agentic-design-system",
+    "source": "site/floating-panel.css",
+    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+  },
+  "public/agentic-design-system/map-panel.css": {
+    "owner": "agentic-design-system",
+    "source": "site/map-panel.css",
+    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+  },
+  "public/agentic-design-system/map-panel.js": {
+    "owner": "agentic-design-system",
+    "source": "site/map-panel.js",
+    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+  },
+  "public/local-first/agentic-geo-core.mjs": {
+    "owner": "agentic-geo",
+    "source": "src/core.mjs",
+    "pin": "7c4cdb10a3e9d355d784f451b64881e80cd748bb"
+  },
   "public/local-first/calendar.css": {
     "owner": "agentic-design-system",
     "source": "site/calendar.css",
-    "pin": "43a9b1db9f66ddfe97b927558aff3dbe3a538f08"
+    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
   },
   "public/local-first/calendar.mjs": {
     "owner": "agentic-design-system",
     "source": "site/calendar.mjs",
-    "pin": "43a9b1db9f66ddfe97b927558aff3dbe3a538f08"
+    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+  },
+  "public/local-first/floating-panel.css": {
+    "owner": "agentic-design-system",
+    "source": "site/floating-panel.css",
+    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
   },
   "public/local-first/formula.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula.mjs",
     "pin": "87a0f0f95f1fc08a5db4871e49005da351b96e61"
   },
+  "public/local-first/map-panel.css": {
+    "owner": "agentic-design-system",
+    "source": "site/map-panel.css",
+    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+  },
   "public/local-first/planning-explorer.css": {
     "owner": "agentic-design-system",
     "source": "site/source-explorer.css",
-    "pin": "43a9b1db9f66ddfe97b927558aff3dbe3a538f08"
+    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
   },
   "public/local-first/popover-surface.css": {
     "owner": "agentic-design-system",
     "source": "site/popover-surface.css",
-    "pin": "43a9b1db9f66ddfe97b927558aff3dbe3a538f08"
+    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
   },
   "public/local-first/schema.mjs": {
     "owner": "agentic-sheets",
@@ -32,6 +62,6 @@
   "public/local-first/source-explorer.js": {
     "owner": "agentic-design-system",
     "source": "site/source-explorer.js",
-    "pin": "43a9b1db9f66ddfe97b927558aff3dbe3a538f08"
+    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
   }
 }

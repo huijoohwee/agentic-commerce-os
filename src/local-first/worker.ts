@@ -23,7 +23,7 @@ const packDirectory = '/services/workspace-pack/'
 const sharedPackFiles = import.meta.commerceLiveCheckout === false ? packAssets : [...packAssets, 'viewer-surface.js', 'viewer-surface.css']
 const primaryFiles = [
   ...filesWithExtension('app offer-simulator offer-simulator-view drafts record-links listing-geo checkout launch workspace workspace-graph agentic-base-data-view graph-data-view sw workflow workspace-capabilities workspace-tools', 'js'),
-  'agentic-geo-core.mjs', 'agentic-base-data-view.css', 'graph-data-view.css', 'style.css',
+  'agentic-geo-core.mjs', 'geo-svg-view.mjs', 'map-panel.css', 'agentic-base-data-view.css', 'graph-data-view.css', 'style.css',
   ...(import.meta.commerceLiveCheckout === false ? ['dropdown-menus.js', 'graph-ui-tokens.css'] : [
     ...sharedPackFiles, 'formula.mjs', 'schema.mjs', 'planning-explorer.css', 'calendar.mjs', 'calendar.css', 'popover-surface.css',
     ...filesWithExtension('planning-workspace planning-catalog planning-grid planning-scenarios planning-model planning-sources source-explorer', 'js'),
