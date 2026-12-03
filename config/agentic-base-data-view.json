@@ -2,13 +2,13 @@
   "schema": "agentic-base/consumer-artifact/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-base",
-    "revision": "16a7747e832a7b9bdc93c0b2216293a17352f9d0",
+    "revision": "482e07261160736c6ffa44c9ca54e0da3ed7fe7b",
     "sourceDirty": false,
     "package": "@agentic-base/views-react",
     "packageVersion": "0.1.0",
     "packagePath": "packages/views-react",
     "buildManifest": "packages/views-react/dist/browser-data-view.manifest.json",
-    "buildManifestSha256": "22d8f84c406c09f95e7a95c12689130f8c53e58764f4e592e7074f30115a3259"
+    "buildManifestSha256": "b00ad1b626f4687f405aad27c1dc183d5d8f7078acda9009ebeab1531ea0a031"
   },
   "contract": {
     "source": "agentic-base/browser-data-view/v1",
@@ -69,13 +69,13 @@
     },
     {
       "path": "packages/views-react/src/browser/base-profile.css",
-      "bytes": 1984,
-      "sha256": "aeeebf62854d76f79dedd2771a46aa55312f835840249db998ac6c3f37097f5f"
+      "bytes": 2022,
+      "sha256": "d7b34f1b882c972c4b2ec882688550ce2de1ceb43099ea9bc9035e4584140b2b"
     },
     {
       "path": "packages/views-react/src/browser/base-profile.pin.json",
       "bytes": 652,
-      "sha256": "e833e7252b1798c6d75f0da83cb75cc7ea5f5012d31120dfc1942bb533747c65"
+      "sha256": "818654f0fd489fea552c98113392c5f7dfce5af48c7e8fbfaceee3886120e298"
     },
     {
       "path": "packages/views-react/src/browser/browserDataView.css",
@@ -273,8 +273,8 @@
     },
     {
       "path": "agentic-base-data-view.css",
-      "bytes": 57962,
-      "sha256": "cb9ccd327e5216db615ed8956a22802914400f030ded63226d8bbb1e2ebe9cbe",
+      "bytes": 58000,
+      "sha256": "be259c65dab2377d0c370553b73d162089e806d92ba831608f24b774cb5254eb",
       "sourcePath": "browser-data-view.css"
     }
   ]

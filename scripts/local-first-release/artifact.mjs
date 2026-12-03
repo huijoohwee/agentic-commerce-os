@@ -275,8 +275,7 @@ export function verifyGraphDataView() {
     'grph-shared/src/ui/shared-ui-profile.json', 'node_modules/agentic-design-system/packages/react-panels/src/PanelSection.tsx',
     'node_modules/agentic-design-system/site/panels.css',
     'grph-shared/src/ui/graph-profile.json', 'grph-shared/src/ui/graph-profile.pin.json', 'grph-shared/src/ui/design-runtime-profile.json',
-    'canvas/src/styles/shared-ui-profile.pin.json', 'canvas/src/styles/kgTokens.generated.css',
-    'node_modules/@agentic-base/views-react/packages/views-react/src/controls/icons.json'];
+    'canvas/src/styles/shared-ui-profile.pin.json', 'canvas/src/styles/kgTokens.generated.css'];
   if (totalInputBytes > 8000000 || owners.some(owner => !paths.has(owner))) throw Error('Graph data view native owner missing or over budget');
   const panelIndex = fs.readFileSync('public/agentic-design-system/panels.css', 'utf8');
   // The Graph data-view adapter bundle excludes collection-layout.css (see agentic-graph

@@ -244,7 +244,7 @@ test('Commerce leaves dashboard primitive and column styles to the pinned Design
 test('all Commerce form borders come from the pinned shared control token', () => {
   const style = fs.readFileSync('public/local-first/style.css', 'utf8');
   const profile = fs.readFileSync('public/local-first/shared-ui-profile.css', 'utf8');
-  assert.match(profile, /--agentic-control-border:\s*1px solid var\(--agentic-base-border,[^;]+\);/u);
+  assert.match(profile, /--agentic-control-border:\s*var\(--agentic-control-border-width\) solid var\(--agentic-base-border,[^;}]+\)\s*[;}]/u);
   assert.match(profile, /\.agentic-form-control,[\s\S]+?\.agentic-select-trigger\s*\{[^}]*border:\s*var\(--agentic-panel-control-border,\s*var\(--agentic-control-border\)\)/u);
   const controlRules = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/gu)]
     .filter(([, selector]) => /\b(?:input|textarea|select)\b|\.agentic-select-trigger/u.test(selector))
@@ -261,8 +261,8 @@ test('Base browser controls reuse the central shared border utility', () => {
   const profileDigest = digest(profile);
   assert.equal(pin.inputs.find(input => input.path === 'packages/views-react/src/browser/shared-ui-profile.css')?.sha256,
     profileDigest);
-  assert.match(profile, /--agentic-control-border:\s*1px solid var\(--agentic-base-border,/u);
-  assert.match(css, /--agentic-control-border:\s*1px solid var\(--agentic-base-border,/u);
+  assert.match(profile, /--agentic-control-border:\s*var\(--agentic-control-border-width\) solid var\(--agentic-base-border,/u);
+  assert.match(css, /--agentic-control-border:\s*var\(--agentic-control-border-width\) solid var\(--agentic-base-border,/u);
   assert.match(css, /\.agentic-form-control,[\s\S]+?border:\s*var\(--agentic-panel-control-border,\s*var\(--agentic-control-border\)\)/u);
 });
 
