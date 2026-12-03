@@ -1,5 +1,6 @@
 import { createFieldTypeIcon, createKeyTypeValueRow } from './key-type-value.js'
-import { mapPositions, maxPlaceBytes, nearbyPlaces, readPlaceCollection, readPlaces, samplePlaces } from './housing-places.js'
+import { renderSvgView } from './geo-svg-view.mjs'
+import { maxPlaceBytes, nearbyPlaces, readPlaceCollection, readPlaces, samplePlaces } from './housing-places.js'
 import { changeSearches, maxSearches, maxSearchName, nearbyStorageKey, readSearches, searchPoints } from './housing-nearby-storage.js'
 
 function element(tag, text, className) {
@@ -99,27 +100,22 @@ export function createNearbySearch({ section, originFor, editOrigin, usePlace, s
 
   function positionMap() {
     if (!panel.open || !map.open || !mapOrigin || !results.length || !viewport.clientHeight || !viewport.clientWidth) return
-    const points = [mapOrigin, ...results.map(place => place.point)]
-    const positions = mapPositions(points, viewport.clientWidth / viewport.clientHeight)
-    positions.forEach(({ x, y }, index) => {
-      const marker = plot.children[index]
-      marker.style.left = x + '%'; marker.style.top = y + '%'
-    })
-  }
-  function drawMap() {
-    const nodes = Array.from({ length: results.length + 1 }, (_, index) => {
-      const place = results[index - 1]
-      const marker = place ? button(String(index), () => selectPlace(place.id)) : element('span', 'Home')
-      marker.className = 'nearby-marker' + (place ? '' : ' nearby-home')
-      if (place) {
-        marker.setAttribute('aria-label', 'Map place ' + index + ', ' + place.name)
-        marker.title = place.name
-        mapButtons.set(place.id, marker)
-      }
-      return marker
-    })
-    plot.replaceChildren(...nodes)
-    positionMap()
+    const places = [
+      { id:'', label:'Home', glyph:'Home', point:mapOrigin, selectable:false },
+      ...results.map((place,index)=>({ id:place.id, label:'Map place '+(index+1)+', '+place.name,
+        glyph:String(index+1), point:place.point })),
+    ]
+    const focused = plot.contains(document.activeElement) ? document.activeElement.dataset.placeId : null
+    const svg = renderSvgView(document,{label:'Nearby places',places,width:viewport.clientWidth,
+      height:viewport.clientHeight,onSelect:selectPlace})
+    mapButtons.clear()
+    for (const control of svg.querySelectorAll('[role="button"]')) {
+      const id=control.dataset.placeId
+      control.setAttribute('aria-pressed',String(id===selectedId))
+      mapButtons.set(id,control)
+    }
+    plot.replaceChildren(svg)
+    if (focused) mapButtons.get(focused)?.focus({preventScroll:true})
   }
 
   function refresh() {
@@ -146,7 +142,7 @@ export function createNearbySearch({ section, originFor, editOrigin, usePlace, s
       return item
     }))
     map.hidden = !results.length
-    if (results.length) drawMap()
+    if (results.length) positionMap()
     else plot.replaceChildren()
     selectPlace(resultButtons.has(selectedId) ? selectedId : null)
   }

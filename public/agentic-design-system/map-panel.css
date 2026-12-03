@@ -1,0 +1,61 @@
+@import './floating-panel.css';
+@import './toolbar.css';
+
+.agentic-map-panel {
+  display: grid; overflow: hidden; padding: 0;
+  --agentic-map-water: var(--kg-accent-soft-bg);
+  --agentic-map-land: var(--island-bg);
+  --agentic-map-area: var(--kg-surface-bg);
+  --agentic-map-area-muted: var(--kg-app-bg);
+  --agentic-map-boundary: var(--kg-text-tertiary);
+  --agentic-map-label: var(--kg-text-secondary);
+  --agentic-map-halo: var(--kg-surface-bg);
+}
+.agentic-map-viewport {
+  position: relative; flex: none; overflow: hidden;
+  block-size: clamp(20rem, 56svh, 44rem);
+  background: var(--agentic-map-water);
+}
+.agentic-map-selection, .agentic-map-status, .agentic-map-attribution {
+  margin: 0; padding: var(--agentic-control-padding-block) var(--agentic-control-padding-inline);
+}
+.agentic-map-selection {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: var(--agentic-panel-gap); border-block-end: var(--agentic-panel-border);
+}
+.agentic-map-selection[hidden] { display: none; }
+.agentic-map-status, .agentic-map-attribution {
+  font-size: var(--kg-text-xs); color: var(--kg-text-secondary); line-height: 1.5;
+}
+.agentic-map-marker {
+  display: grid; place-items: center; padding: 0; border: 0; background: transparent;
+  min-inline-size: 2rem; min-block-size: 2rem; cursor: pointer;
+}
+.agentic-map-marker-glyph {
+  display: grid; place-items: center; border-radius: 50%; inline-size: 1.65rem; block-size: 1.65rem;
+  border: 2px solid var(--agentic-map-halo); background: var(--kg-text-primary);
+  color: var(--kg-surface-bg); font: 650 var(--kg-text-xs)/1 var(--agentic-font-sans);
+}
+.agentic-map-marker:is(:focus-visible, [aria-pressed="true"]) { z-index: 2; }
+.agentic-map-marker[aria-pressed="true"] .agentic-map-marker-glyph {
+  background: var(--kg-accent); color: var(--kg-accent-contrast);
+}
+.agentic-map-marker[data-caption]::after {
+  content: attr(data-caption); position: absolute; inset-block-start: 90%;
+  pointer-events: none; white-space: nowrap; padding: 0 .3em; border-radius: var(--agentic-control-radius);
+  color: var(--kg-text-primary); background: var(--agentic-map-halo); font: 600 var(--kg-text-xs)/1.4 var(--agentic-font-sans);
+}
+@media (max-width: 730px) {
+  .agentic-map-viewport { block-size: clamp(14rem, 38svh, 28rem); }
+}
+@media (pointer: coarse) {
+  .agentic-map-marker { min-inline-size: 44px; min-block-size: 44px; }
+}
+.agentic-geo-svg { display: block; background: var(--kg-surface-bg); }
+.agentic-geo-area { fill: var(--kg-app-bg); stroke: var(--kg-text-tertiary); stroke-width: 1; }
+.agentic-geo-line { stroke: var(--kg-accent); stroke-width: 2; }
+.agentic-geo-point { fill: var(--kg-text-primary); stroke: var(--kg-surface-bg); stroke-width: 2; }
+.agentic-geo-glyph { fill: var(--kg-surface-bg); font: 600 var(--kg-text-xs)/1 var(--agentic-font-sans); pointer-events: none; }
+.agentic-geo-svg [role="button"] { cursor: pointer; }
+.agentic-geo-svg [aria-pressed="true"] .agentic-geo-point,
+.agentic-geo-svg [role="button"]:focus-visible .agentic-geo-point { fill: var(--kg-accent); }

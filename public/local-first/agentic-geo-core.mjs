@@ -55,10 +55,10 @@ export function unwrapRegionalPoiLongitude(longitude, span) {
   return span.west + ((normalized - span.west) % 360 + 360) % 360
 }
 
-function validatePoint(point) {
+function validatePoint(point, allowWrappedLongitude = false) {
   if (!Array.isArray(point) || point.length !== 2) throw new TypeError('Expected [longitude, latitude]')
   const [longitude, latitude] = point
-  if (!Number.isFinite(longitude) || Math.abs(longitude) > 180 || !Number.isFinite(latitude) || Math.abs(latitude) > 90) {
+  if (!Number.isFinite(longitude) || (!allowWrappedLongitude && Math.abs(longitude) > 180) || !Number.isFinite(latitude) || Math.abs(latitude) > 90) {
     throw new RangeError('Coordinates must be finite longitude and latitude in degrees')
   }
 }
@@ -83,4 +83,20 @@ export function sphericalDistanceMeters(from, to, radiusMeters) {
   const distance = radiusMeters * Math.atan2(Math.hypot(east, north), dot)
   if (!Number.isFinite(distance)) throw new RangeError('Distance exceeds numeric range')
   return distance
+}
+
+/** Immutable southwest/northeast bounds in degrees. East can exceed 180 at the dateline. */
+export function geographicBounds(points) {
+  const longitudes = []
+  let south = Infinity
+  let north = -Infinity
+  for (const point of points) {
+    validatePoint(point, true)
+    const [longitude, latitude] = point
+    longitudes.push(longitude)
+    south = Math.min(south, latitude)
+    north = Math.max(north, latitude)
+  }
+  const { west, east } = deriveRegionalPoiLongitudeSpan(longitudes)
+  return Object.freeze([Object.freeze([west, south]), Object.freeze([east, north])])
 }

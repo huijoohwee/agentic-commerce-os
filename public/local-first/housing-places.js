@@ -1,4 +1,4 @@
-import { deriveRegionalPoiLongitudeSpan, sphericalDistanceMeters, unwrapRegionalPoiLongitude } from './agentic-geo-core.mjs'
+import { sphericalDistanceMeters } from './agentic-geo-core.mjs'
 
 export const earthRadiusMeters = 6371000
 export const maxPlaceBytes = 65536
@@ -48,18 +48,5 @@ export function nearbyPlaces(places, origin, category, limit) {
     .sort((a, b) => a.meters - b.meters || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 
-// Positions are relative to the smallest wrapped longitude span that includes the home and results.
-export function mapPositions(points, aspect = 1) {
-  const span = deriveRegionalPoiLongitudeSpan(points.map(point => point[0]))
-  const latitudes = points.map(point => point[1])
-  const north = Math.max(...latitudes), south = Math.min(...latitudes)
-  const midLatitude = (north + south) / 2
-  const longitudeScale = Math.abs(midLatitude) === 90 ? 0 : Math.cos(midLatitude * Math.PI / 180)
-  const width = span.spanDegrees * longitudeScale, height = north - south
-  const scale = Math.min(width ? 84 * aspect / width : Infinity, height ? 76 / height : Infinity)
-  if (!Number.isFinite(scale)) return points.map(() => ({ x: 50, y: 50 }))
-  return points.map(([longitude, latitude]) => ({
-    x: 50 + (unwrapRegionalPoiLongitude(longitude, span) - span.west - span.spanDegrees / 2) * longitudeScale * scale / aspect,
-    y: 50 + (midLatitude - latitude) * scale,
-  }))
-}
+// Retain the published housing helper name while using the same fit as the rendered SVG.
+export { projectGeographicPoints as mapPositions } from './geo-svg-view.mjs'

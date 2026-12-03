@@ -62,7 +62,12 @@ export async function checkHousingNearby({ browser, url, output }) {
         await expect(list.getByRole('button')).toHaveText(['Courtyard market', 'Station grocer'])
         await activate(list.getByRole('button', { name: 'Station grocer' }))
         await activate(panel.locator('summary').filter({ hasText: 'Place map' }))
+        await expect(map.locator('svg.agentic-geo-svg')).toBeVisible()
         const station = map.getByRole('button', { name: 'Map place 2, Station grocer' })
+        if (device === 'mobile') {
+          const hit = await station.boundingBox()
+          assert.ok(hit && hit.width >= 44 && hit.height >= 44, 'Numbered pins retain their touch target at fit zoom')
+        }
         await expect(station).toHaveAttribute('aria-pressed', 'true')
         await activate(map.getByRole('button', { name: 'Map place 1, Courtyard market' }))
         await expect(list.getByRole('button', { name: 'Courtyard market' })).toHaveAttribute('aria-pressed', 'true')

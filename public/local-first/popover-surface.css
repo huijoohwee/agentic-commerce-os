@@ -6,6 +6,6 @@
   padding: 12px;
   color: var(--agentic-panel-foreground, currentColor);
   background: var(--agentic-panel-background, Canvas);
-  border: 1px solid var(--agentic-color-border, GrayText);
+  border: var(--agentic-control-border-width) solid var(--agentic-color-border, GrayText);
   border-radius: var(--agentic-control-radius, 6px);
 }
