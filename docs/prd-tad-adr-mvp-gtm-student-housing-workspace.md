@@ -170,3 +170,16 @@ The same selection drives the existing Base table and the compact list. Design S
 panel disclosures and key/type/value rows retain their pinned owners. Offline readiness covers the new
 lazy module and Geo projection. Re-entry and v1 import clear location inputs. Existing exports contain
 listing facts only. Rollback restores the predecessor Commerce assets and Geo pin without a data migration.
+
+### Nearby places
+
+Search around a selected home using its entered coordinates or its original fictional sample location.
+The category and maximum direct distance apply together. The radius includes its boundary. Results use
+unrounded spherical metres and stable feature IDs for ties. The list and tile-free map share a selection.
+Panning or zooming the map preserves the housing shortlist. A selected place can become the comparison destination.
+
+The bundled places are fictional. A local GeoJSON FeatureCollection can replace them for this visit.
+Accept up to 100 two-dimensional Point features in a file of up to 64 KiB. Each feature supplies a unique
+ID and name and category properties. Invalid files preserve the current dataset. Local place data and
+search choices stay in memory. Open Housing online once to warm its assets for offline reload.
+Rollback restores the prior Housing assets without a data migration.

@@ -16,7 +16,7 @@ const readSaved = () => { try { const value = JSON.parse(localStore()?.getItem(F
 let offlineAssetWarm, offlineAssetsReady = false
 const housingOfflineUrls = () => {
   const moduleUrl = new URL(import.meta.url); moduleUrl.search = ''
-  return [moduleUrl.href, ...['housing-engine.js', 'housing-sample.js', 'housing-comparison.css', 'housing-destination.js', 'agentic-geo-core.mjs'].map(file => new URL(file, moduleUrl).href)]
+  return [moduleUrl.href, ...['housing-engine.js', 'housing-sample.js', 'housing-comparison.css', 'housing-destination.js', 'housing-nearby.js', 'housing-places.js', 'agentic-geo-core.mjs'].map(file => new URL(file, moduleUrl).href)]
 }
 function setHousingOfflineStatus(state, text) {
   if (!offlineStatus) return
@@ -456,6 +456,7 @@ async function importComparison(input) {
     if (file.size > 65536) throw Error('Choose a comparison JSON file under 64 KiB.')
     const listings = parseComparison(await file.text())
     if (!live || ticket !== importTicket || route !== activeHash || session !== state || selection !== state?.selected) return
+    state.destination.dispose()
     state.destination = createDestinationComparison(updateComparisonDimensions, [])
     clearPhotos(); state.listings = listings; state.manualIds = new Set(listings.map(item => item.id)); state.selected = listings.map(item => item.id)
     state.profile = null; state.priorities = []; state.editingId = null; state.query = ''; state.dimensionQuery = ''; state.savedOnly = false
@@ -538,7 +539,7 @@ export function mountHousingWorkspace(target = root) {
     }
   }
   function activate() { if (!live) return; warmHousingOfflineAssets(); state ??= freshState(); render() }
-  function deactivate() { if (!live) return; live = false; importTicket++; disposeComparisonTable(); target.removeEventListener('submit', onSubmit); target.removeEventListener('click', onClick); target.removeEventListener('change', onChange); target.removeEventListener('input', onInput); target.removeEventListener('keydown', onKeyDown); target.replaceChildren(); clearPhotos(); state = null; if (offlineStatus) { delete offlineStatus.dataset.housingOfflineState; offlineStatus.textContent = 'Offline access is ready. Core workspace is cached; open Housing to prepare its offline files.' } }
+  function deactivate() { if (!live) return; live = false; importTicket++; disposeComparisonTable(); target.removeEventListener('submit', onSubmit); target.removeEventListener('click', onClick); target.removeEventListener('change', onChange); target.removeEventListener('input', onInput); target.removeEventListener('keydown', onKeyDown); target.replaceChildren(); clearPhotos(); state?.destination.dispose(); state = null; if (offlineStatus) { delete offlineStatus.dataset.housingOfflineState; offlineStatus.textContent = 'Offline access is ready. Core workspace is cached; open Housing to prepare its offline files.' } }
   activate('housing')
   return { activate, deactivate }
 }

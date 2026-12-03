@@ -1,0 +1,38 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { earthRadiusMeters, mapPositions, nearbyPlaces, readPlaces } from '../../public/local-first/housing-places.js'
+import { sphericalDistanceMeters } from '../../public/local-first/agentic-geo-core.mjs'
+
+const origin = [179.999, 20]
+const place = (id, point, category = 'Park') => ({ id, point, category, name: id })
+const feature = (id = 'x') => ({ type: 'Feature', id, geometry: { type: 'Point', coordinates: [1, 2] }, properties: { name: 'Place', category: 'Food' } })
+const dataset = features => JSON.stringify({ type: 'FeatureCollection', features })
+
+test('category, inclusive distance, zero and stable IDs use unrounded native Geo metres', () => {
+  const across = [-179.999, 20], boundary = sphericalDistanceMeters(origin, across, earthRadiusMeters)
+  const places = [place('z', across), place('other', origin, 'Shop'), place('a', across), place('here', origin)]
+  assert.deepEqual(nearbyPlaces(places, origin, 'Park', boundary).map(row => row.id), ['here', 'a', 'z'])
+  assert.deepEqual(nearbyPlaces(places, origin, 'Park', boundary - 0.001).map(row => row.id), ['here'])
+  assert.deepEqual(nearbyPlaces(places, origin, '', 0).map(row => row.id), ['here', 'other'])
+  assert.deepEqual(nearbyPlaces(places, origin, 'Transit', boundary), [])
+  for (const invalid of [-1, NaN, Infinity]) assert.throws(() => nearbyPlaces(places, origin, '', invalid))
+})
+
+test('map positions frame the date line and include coincident and axis-aligned points', () => {
+  assert.deepEqual(mapPositions([origin, origin]), [{ x: 50, y: 50 }, { x: 50, y: 50 }])
+  assert.deepEqual(mapPositions([[1,90], [120,90]]), [{ x: 50, y: 50 }, { x: 50, y: 50 }])
+  const [west, center, east] = mapPositions([[179,1], [180,0], [-179,-1]])
+  assert.deepEqual([west.x, center.x, east.x], [12, 50, 88])
+  const [wideWest, wideEast] = mapPositions([[179,0], [-179,0]], 3)
+  assert.deepEqual([wideWest.x, wideEast.x], [8,92])
+  assert.deepEqual([west.y, center.y, east.y], [12, 50, 88])
+})
+
+test('local GeoJSON accepts caller categories and rejects ambiguous IDs, invalid coordinates and oversized collections', () => {
+  assert.deepEqual(readPlaces(dataset([feature(0)])), [{ id: '0', name: 'Place', category: 'Food', point: [1, 2] }])
+  assert.deepEqual(readPlaces(dataset([])), [])
+  const invalid = feature(); invalid.geometry.coordinates = [181, 0]
+  const missing = feature(); delete missing.properties.category
+  for (const value of ['{}', dataset([null]), dataset([invalid]), dataset([missing]), dataset([feature(1),feature('1')]),
+    dataset(Array.from({length:101}, (_, i) => feature(i)))]) assert.throws(() => readPlaces(value))
+})
