@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 import { assertAnnotationTargets } from 'agentic-design-system/annotation-targets'
 import { serializeComparison } from '../../public/local-first/housing-engine.js'
+import { nearbyStorageKey } from '../../public/local-first/housing-nearby-storage.js'
 import { SAMPLE_LISTINGS } from '../../public/local-first/housing-sample.js'
 
 const scenarios = [
@@ -128,11 +129,110 @@ export async function checkHousingNearby({ browser, url, output }) {
         evidence.push({ device, viewport: options.viewport, offline, uncachedProbe: network,
           categoryAndDistance: true, sharedMapSelection: true, localFile: true, shortlistPreserved: true, annotationTargets: audit.ok })
       }
+      await checkSavedSearches({ page, device, output, activate, choose, toggle, panel, list, limit, category, dataSummary })
+      evidence.push({ device, viewport: options.viewport, offline: true, savedSearches: true, localFileRestored: true,
+        resaved: true, removed: true, staleWriteRefused: true, invalidStoragePreserved: true })
       assert.deepEqual(errors, [])
     } finally { await context.close() }
   }
   await writeFile(join(output, 'nearby-browser-results.json'), JSON.stringify(evidence, null, 2) + '\n')
   return evidence
+}
+
+async function checkSavedSearches({ page, device, output, activate, choose, toggle, panel, list, limit, category, dataSummary }) {
+  async function reloadSearch() {
+    await page.reload()
+    await expect(page.locator('#offline-ready')).toHaveAttribute('data-housing-offline-state', 'ready')
+    await activate(toggle)
+  }
+  const saved = panel.locator('details').filter({ has: page.getByLabel('Search name') })
+  const savedSummary = panel.locator('summary').filter({ hasText: 'Saved searches' })
+  const picker = saved.getByLabel('Saved search', { exact: true })
+  const name = saved.getByLabel('Search name')
+  const save = saved.getByRole('button', { name: 'Save or replace search' })
+  const open = saved.getByRole('button', { name: 'Open saved search' })
+  const remove = saved.getByRole('button', { name: 'Remove saved search' })
+  const nearby = list.getByRole('button')
+  await reloadSearch()
+  await activate(dataSummary)
+  const feature = (id, label, category, longitude) => ({ ...point, id, properties: { name: label, category, privateNote: 'excluded' },
+    geometry: { ...point.geometry, coordinates: [longitude, 0] } })
+  const data = { type: 'FeatureCollection', features: [
+    feature('bench', 'Courtyard bench', 'Rest', 0.004),
+    feature('lake', 'Lake bench', 'Rest', 0.014),
+    feature('grocer', 'Local grocer', 'Groceries', 0.0042),
+  ] }
+  await panel.getByLabel('Open GeoJSON file').setInputFiles(localFile('local-search.geojson', data))
+  await choose(category, 'Rest')
+  await limit.fill('125.5')
+  await expect(nearby).toHaveText(['Courtyard bench'])
+  await activate(dataSummary)
+  await activate(savedSummary)
+  await name.fill('Quiet spots')
+  await activate(save)
+  await expect(saved.getByRole('status')).toHaveText('Saved “Quiet spots”.')
+  await choose(category, 'Groceries')
+  await limit.fill('450')
+  await name.fill('Groceries near home')
+  await activate(save)
+  await expect(saved.getByRole('status')).toHaveText('Saved “Groceries near home”.')
+  const stored = await page.evaluate(key => localStorage.getItem(key), nearbyStorageKey)
+  assert(!stored.includes('privateNote'))
+  assert(!stored.includes('cedar-study-lofts'))
+  await limit.fill('25')
+  await reloadSearch()
+  await expect(category).toHaveAttribute('data-value', 'Groceries')
+  await expect(limit).toHaveValue('450')
+  await expect(panel.getByText('Local file · local-search.geojson')).toBeVisible()
+  await expect(nearby).toHaveText(['Local grocer'])
+  await activate(savedSummary)
+  await choose(picker, 'Quiet spots')
+  await activate(open)
+  await expect(category).toHaveAttribute('data-value', 'Rest')
+  await expect(limit).toHaveValue('125.5')
+  await expect(nearby).toHaveText(['Courtyard bench'])
+  await limit.fill('0')
+  await activate(save)
+  await expect(saved.getByRole('status')).toHaveText('Saved “Quiet spots”.')
+  await reloadSearch()
+  await expect(category).toHaveAttribute('data-value', 'Rest')
+  await expect(limit).toHaveValue('0')
+  await expect(nearby).toHaveText(['Courtyard bench'])
+  await activate(savedSummary)
+  await expect(picker).toHaveAttribute('data-value', 'Quiet spots')
+  await saved.evaluate(section => section.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await page.screenshot({ path: join(output, 'saved-nearby-' + device + '-offline.png') })
+  await activate(remove)
+  await expect(saved.getByRole('status')).toHaveText('Removed “Quiet spots”.')
+  await reloadSearch()
+  await expect(panel.getByText('Fictional sample places')).toBeVisible()
+  await activate(savedSummary)
+  await expect(picker).toHaveAttribute('data-value', 'Groceries near home')
+  // A queued save must not overwrite a newer revision another writer commits under the same lock.
+  await name.fill('Groceries near home')
+  await page.evaluate(key => new Promise(resolve => {
+    void navigator.locks.request(key, async () => {
+      await new Promise(release => { window.releaseSearchTestLock = release; resolve() })
+      const current = JSON.parse(localStorage.getItem(key))
+      current.searches[0].revision = crypto.randomUUID()
+      current.searches[0].distance = 725
+      localStorage.setItem(key, JSON.stringify(current))
+    })
+  }), nearbyStorageKey)
+  await activate(save)
+  await expect(save).toBeDisabled()
+  await page.evaluate(() => window.releaseSearchTestLock())
+  await expect(saved.getByRole('status')).toContainText('This search changed in another tab.')
+  await activate(open)
+  await expect(limit).toHaveValue('725')
+  await page.evaluate(key => localStorage.setItem(key, '{invalid'), nearbyStorageKey)
+  await reloadSearch()
+  await activate(savedSummary)
+  await expect(saved.getByRole('status')).toContainText('Saved searches could not be read.')
+  await name.fill('Another search')
+  await activate(save)
+  await expect(saved.getByRole('status')).toContainText('Saved searches could not be read.')
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), nearbyStorageKey), '{invalid')
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
