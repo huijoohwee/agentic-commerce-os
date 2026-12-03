@@ -88,6 +88,7 @@
       "decisionRef": "https://github.com/huijoohwee/agentic-commerce-os/actions/runs/43015411359",
       "reason": null
     },
+    {"schema":"agentic-os/delivery-disposition/v1","ref":"agent/device-0232231d4a19/driver-planning-model","laneHead":"290f41fb270b82adaa5278a2a195e99604389ae6","paths":["docs/prd-tad-adr-mvp-gtm-driver-planning-model.md"],"disposition":"no-deploy","candidateRevision":"90c1672386263092e57cede94acc6f3368cb12fc","candidateDigest":"2648b4da5a2e44709b59f1964037c5bba40a6f4d83718917f33f7635fb1f2c8a","sourceReleaseReceiptDigest":null,"deploymentReceiptDigest":null,"runtimeVerificationReceiptDigest":null,"evidencePath":"scripts/local-first-release/artifact.mjs","evidenceDigest":"2357830c986694567261b217414ee1e3add992b1a8358df8b3c2f8384a3364d2","decisionRef":"https://github.com/huijoohwee/agentic-commerce-os/pull/306","reason":"PR #306 adds only docs/prd-tad-adr-mvp-gtm-driver-planning-model.md. This path is excluded from the product artifact. The local-first release builder selects Worker source, configuration, and an explicit allowlist under public/local-first. The planning document is outside those inputs and changes no Worker, published static assets, mirror content, route, migration, or storage state. The candidate digest binds the repository, exact integrated source revision, and Git tree."},
     {
       "schema": "agentic-os/delivery-disposition/v1",
       "ref": "agent/device-0232231d4a19/isolate-local-first-release-mirror",
@@ -234,5 +235,5 @@
       "reason": "The exact follow-up paths docs/prd-tad-adr-mvp-gtm-storage-management-route-preserving-live.md and docs/reports/storage-management-static-route-release-43015411359.json are excluded from the Commerce Worker and static public product artifact; the follow-up changes no runtime input and requires no deployment."
     }
   ],
-  "receiptDigest": "a481997d176ef3c10fa277b183233e8122241ffa67d0dbe1353d42b4ac8a3d45"
+  "receiptDigest": "15b6d05b2cf56ee73c9b6beabd565da2a504501fad16d9f29ed5f4d1c2697046"
 }
