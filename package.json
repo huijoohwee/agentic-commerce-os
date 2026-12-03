@@ -94,7 +94,7 @@
     "@types/node": "26.3.0",
     "agentic-design-system": "github:huijoohwee/agentic-design-system#916821e3d0a33692093f29279edcd0c8bb9b16fd",
     "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/cdb000925729a729732206a32de36e6bc7db011c",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/99f7fe39b17915f56e9a191a8edec514a2c8fd5c",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/3f0529c0a5a9c4cae69974ba3d9c1e5590767f4c",
     "fast-check": "4.9.0",
     "rolldown": "1.2.5",
     "typescript": "5.9.3",
