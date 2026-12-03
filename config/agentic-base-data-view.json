@@ -2,13 +2,13 @@
   "schema": "agentic-base/consumer-artifact/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-base",
-    "revision": "57b7018fffe2352089b01b319aeff760ac0b79f3",
+    "revision": "16a7747e832a7b9bdc93c0b2216293a17352f9d0",
     "sourceDirty": false,
     "package": "@agentic-base/views-react",
     "packageVersion": "0.1.0",
     "packagePath": "packages/views-react",
     "buildManifest": "packages/views-react/dist/browser-data-view.manifest.json",
-    "buildManifestSha256": "b4d969ab7c3c68e0771b478b93bfba083d3016d390d250f7a4971e835f211493"
+    "buildManifestSha256": "22d8f84c406c09f95e7a95c12689130f8c53e58764f4e592e7074f30115a3259"
   },
   "contract": {
     "source": "agentic-base/browser-data-view/v1",
@@ -100,17 +100,7 @@
     {
       "path": "packages/views-react/src/browser/shared-ui-profile.pin.json",
       "bytes": 1024,
-      "sha256": "9be7c0b82206dba683e8b6de9f671b5065c84e5a0c5d9d5a3a75f8c246ca25a5"
-    },
-    {
-      "path": "packages/views-react/src/controls/MenuControls.tsx",
-      "bytes": 9808,
-      "sha256": "cef335d346617edd185439028e0dca52c3d2cd03453387e2ecaee384d4aed5f4"
-    },
-    {
-      "path": "packages/views-react/src/controls/dropdownMenu.ts",
-      "bytes": 9118,
-      "sha256": "e3a08bfa7fec688b43ab2c77acc73cda72450bd54ad9f914adbdf5fb00fe8944"
+      "sha256": "bbfce204d3bc7944dc7d788920f21d1ab0e6536b1b89fda6ff4da64a64a0d612"
     },
     {
       "path": "packages/views-react/src/controls/icons.json",
@@ -120,12 +110,7 @@
     {
       "path": "packages/views-react/src/controls/icons.pin.json",
       "bytes": 285,
-      "sha256": "ef8da013aebca414be3052de04af312021ecda312679f15c2b050b75c1fb1b99"
-    },
-    {
-      "path": "packages/views-react/src/controls/nativeSelect.ts",
-      "bytes": 8852,
-      "sha256": "5e0c64e5d53ecd4778d5553d02a71dd87cc1be915be94abf3f32c53814cfae78"
+      "sha256": "3cccae756dfdc06c917020a66945fe303d81a170394f42fcc5c89d672521186c"
     },
     {
       "path": "packages/views-react/src/dashboard/DashboardCharts.tsx",
@@ -209,13 +194,13 @@
     },
     {
       "path": "packages/views-react/src/table/BaseColumnHeaderMenu.tsx",
-      "bytes": 10222,
-      "sha256": "3acf43d743e622aaca56786440a9557fb13f28667bbae4ea9e5a934bdf8064e5"
+      "bytes": 10234,
+      "sha256": "04d73b78e8bd805bc5c4be01771daff8e4bd583b305b0a2ae0b5316d7ad7f165"
     },
     {
       "path": "packages/views-react/src/table/BaseTableHost.tsx",
-      "bytes": 30418,
-      "sha256": "7711f52e17712da5d1dd3eb5f3bd445dc05b4d0d8ca9cea84d7d71bec8bedcee"
+      "bytes": 30430,
+      "sha256": "2b7683e3f42db751ae3ac1a57e9c305d82a8a4f47fae18f121b3573c3dcb74a6"
     },
     {
       "path": "packages/views-react/src/table/ColumnsTableView.tsx",
@@ -276,14 +261,14 @@
   "outputs": [
     {
       "path": "agentic-base-data-view.js",
-      "bytes": 393483,
-      "sha256": "db3b1693d55dbd70ce56f6d9879dcbe7f5c6182c2854a780cebd6fc62316383b",
+      "bytes": 392842,
+      "sha256": "4f8c7cfefbde38e5cf8570a2e1b99aac9252c67d5b1fd98226ded12c95c877ad",
       "sourcePath": "browser-data-view.js"
     },
     {
       "path": "dropdown-menus.js",
-      "bytes": 22871,
-      "sha256": "080a4e2d9b21f5dd41b1537497f73eb53aae8ce02204f97a3389b3cc64c49799",
+      "bytes": 22902,
+      "sha256": "81c1ce28eac49df19811596fe2aec58bd5943a32c4e2881db874106b7263d189",
       "sourcePath": "dropdown-menus.js"
     },
     {
