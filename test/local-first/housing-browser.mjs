@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { checkHousingDestination } from './housing-destination-browser.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { deflateSync } from 'node:zlib'
@@ -345,6 +346,8 @@ export async function checkHousingWorkspace({ browser, url, output, observeConte
   await page.keyboard.press('Tab')
   await expect(workflowSummary).toBeFocused()
   await page.keyboard.press('Tab')
+  await expect(page.locator('[data-selection-target="housing.destination"]')).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(page.locator('.housing-table-toolbar .agentic-ktv-key label')).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(dimensionSearch).toBeFocused()
@@ -393,7 +396,7 @@ export async function checkHousingWorkspace({ browser, url, output, observeConte
     const module = performance.getEntriesByType('resource').find(entry => /\/housing-comparison\.js(?:\?|$)/u.test(entry.name))
     if (!module) return false
     const base = new URL(module.name).pathname.replace(/housing-comparison\.js$/u, '')
-    const targets = ['housing-comparison.js', 'housing-engine.js', 'housing-sample.js', 'housing-comparison.css']
+    const targets = ['housing-comparison.js', 'housing-engine.js', 'housing-sample.js', 'housing-destination.js', 'housing-comparison.css', 'agentic-geo-core.mjs']
     for (const name of await caches.keys()) {
       const cache = await caches.open(name)
       const entries = await Promise.all(targets.map(file => cache.match(new URL(base + file, location.origin))))
@@ -442,5 +445,6 @@ export async function checkHousingWorkspace({ browser, url, output, observeConte
   record(BROWSER_CHECKS.housing)
   await context.setOffline(false)
   await context.close()
+  await checkHousingDestination({ browser, url, output })
   return housingProof
 }
