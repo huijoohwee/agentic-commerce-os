@@ -9,6 +9,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public/agentic-design-system');
 const CONFIG = join(ROOT, 'config/design-system-static-release.json');
 const PREFIX = '/agentic-design-system';
+const LOCAL_CONTROLS = ['calendar.mjs', 'calendar.css', 'popover-surface.css'];
 const FILES = Object.freeze([
   ['LICENSE', 'LICENSE'],
   ...['THIRD-PARTY-NOTICES.txt', 'app.js', 'catalog.json', 'catalog.schema.json', 'dashboard-columns.js', 'favicon.svg', 'floating-panel.js', 'inline-editor.js', 'skills-commands.js', 'skills-commands.css', 'collection-layout.js', 'collection-layout.css', 'panels.css', 'floating-panel.css', 'icons.json', 'index.html', 'registry-query.js', 'registry.css', 'sw.js', 'tokens/base-profile.json', 'tokens/commerce-profile.json', 'tokens/graph-profile.json', 'tokens/shared-ui-profile.json', 'toolbar-icons.js', 'toolbar.css', 'key-type-value.js', 'markdown.js', 'markdown-parser.js', 'color.js', 'rich-text.css', 'viewer-surface.js', 'viewer-surface.css', 'panel-section.js', 'panel-section.css', 'hover.js', 'hover-text.js', 'hover.css', 'vendor/base-profile.css', 'vendor/commerce-theme.css', 'vendor/graph-profile.css', 'vendor/shared-ui-profile.css', 'vendor/typography.css'].map(path => ['site/' + path, path]),
@@ -82,7 +83,8 @@ function syncSource(sourceRoot, expectedRevision) {
   if (!/^[0-9a-f]{40}$/u.test(expectedRevision ?? '') || gitHead(source) !== expectedRevision) fail('source_revision_mismatch');
   // Read only immutable Git blobs. Untracked plans and another writer's working
   // bytes cannot enter the projection or force a second checkout.
-  const blobs = new Map(FILES.map(([file]) => {
+  const localControls = LOCAL_CONTROLS.map(file => ['site/' + file, file]);
+  const blobs = new Map([...FILES, ...localControls].map(([file]) => {
     const mode = execFileSync('git', ['-C', source, 'ls-tree', expectedRevision, '--', file], { encoding: 'utf8' });
     if (!mode.startsWith('100644 blob ')) fail('source_file_invalid');
     const bytes = execFileSync('git', ['-C', source, 'show', `${expectedRevision}:${file}`], { maxBuffer: 500000 });
@@ -125,6 +127,7 @@ function syncSource(sourceRoot, expectedRevision) {
     writeFileSync(target, sourceBytes(from));
   }
   const localFirst = join(ROOT, 'public/local-first');
+  for (const [from, to] of localControls) writeFileSync(join(localFirst, to), sourceBytes(from));
   for (const file of ['floating-panel.js', 'collection-layout.css', 'skills-commands.css', 'floating-panel.css', 'icons.json', 'toolbar-icons.js', 'toolbar.css', 'key-type-value.js', 'markdown.js', 'markdown-parser.js', 'color.js', 'rich-text.css', 'viewer-surface.js', 'viewer-surface.css', 'panel-section.js', 'panel-section.css', 'hover.js', 'hover-text.js', 'hover.css']) {
     writeFileSync(join(localFirst, file), sourceBytes('site/' + file));
   }
@@ -162,6 +165,7 @@ function syncSource(sourceRoot, expectedRevision) {
     route: 'https://airvio.co/agentic-design-system/',
     files: records,
     profilePins: { sharedUi: sharedUiPin },
+    localControls: localControls.map(([from, to]) => ({ path: to, sha256: hash(sourceBytes(from)) })),
     totalBytes: records.reduce((sum, item) => sum + item.bytes, 0),
     payloadDigest,
     excluded: ['registry/', 'site/review-inventory.json', 'site/vendor/agentic-base-browser-data-view.manifest.json'],

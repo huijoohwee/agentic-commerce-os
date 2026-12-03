@@ -1,4 +1,14 @@
 {
+  "public/local-first/calendar.css": {
+    "owner": "agentic-design-system",
+    "source": "site/calendar.css",
+    "pin": "43a9b1db9f66ddfe97b927558aff3dbe3a538f08"
+  },
+  "public/local-first/calendar.mjs": {
+    "owner": "agentic-design-system",
+    "source": "site/calendar.mjs",
+    "pin": "43a9b1db9f66ddfe97b927558aff3dbe3a538f08"
+  },
   "public/local-first/formula.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula.mjs",
@@ -7,7 +17,12 @@
   "public/local-first/planning-explorer.css": {
     "owner": "agentic-design-system",
     "source": "site/source-explorer.css",
-    "pin": "916821e3d0a33692093f29279edcd0c8bb9b16fd"
+    "pin": "43a9b1db9f66ddfe97b927558aff3dbe3a538f08"
+  },
+  "public/local-first/popover-surface.css": {
+    "owner": "agentic-design-system",
+    "source": "site/popover-surface.css",
+    "pin": "43a9b1db9f66ddfe97b927558aff3dbe3a538f08"
   },
   "public/local-first/schema.mjs": {
     "owner": "agentic-sheets",
@@ -17,6 +32,6 @@
   "public/local-first/source-explorer.js": {
     "owner": "agentic-design-system",
     "source": "site/source-explorer.js",
-    "pin": "916821e3d0a33692093f29279edcd0c8bb9b16fd"
+    "pin": "43a9b1db9f66ddfe97b927558aff3dbe3a538f08"
   }
 }

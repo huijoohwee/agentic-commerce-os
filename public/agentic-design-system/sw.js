@@ -1,6 +1,6 @@
-const CACHE_NAME = "agentic-design-system-rich-text-v0.5.0-draft-registry-r50";
+const CACHE_NAME = "agentic-design-system-rich-text-v0.5.0-draft-registry-r51";
 const CORE_FILES = [
-  "./floating-panel.js", "./inline-editor.js", "./viewer-surface.js", "./viewer-surface.css", "./markdown.js", "./markdown-parser.js", "./color.js", "./rich-text.css", "./panel-section.js", "./panel-section.css",
+  "./floating-panel.js", "./inline-editor.js", "./viewer-surface.js", "./viewer-surface.css", "./markdown.js", "./markdown-parser.js", "./color.js", "./rich-text.css", "./popover-surface.css", "./panel-section.js", "./panel-section.css",
   "./panels.css", "./skills-commands.js", "./skills-commands.css",
   "./collection-layout.js", "./collection-layout.css",
   "./hover.js", "./hover-text.js", "./hover.css", "./key-type-value.js",

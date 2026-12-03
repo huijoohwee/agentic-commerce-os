@@ -13,7 +13,7 @@ import { readCheckoutRelease, liveAuthorizationScope } from './live-profile.mjs'
 
 export const CONFIG = 'wrangler.local-first.jsonc';
 export const WORKER = 'agentic-commerce-edge-production';
-export const FILES = Object.freeze(['index.html', 'favicon.svg', 'workspace.js', 'workspace-navigation.js', 'workspace-pack.route.js', 'workspace-view-styles.js', 'commerce-toolbar.js', 'commerce-shell.css', 'workspace-layout.js', 'commerce-dashboard.js', 'dashboard.js', 'dashboard-columns.js', 'toolbar-icons.js', 'icons.json', 'workspace-singleton.js', 'shopper-demo-detail.js', 'workspace-tour.js', 'workspace-capabilities.js', 'workspace-tools.js', 'workspace-graph.js', 'agentic-base-data-view.js', 'dropdown-menus.js', 'agentic-base-data-view.css', 'graph-data-view.js', 'graph-data-view.css', 'graph-ui-tokens.css', 'commerce-theme.css', 'workspace-shell.css', 'shared-ui-profile.css', 'collection-layout.css', 'listing-geo.js', 'agentic-geo-core.mjs', 'app.js', 'offer-simulator.js', 'offer-simulator-view.js', 'planning-workspace.js', 'planning-catalog.js', 'planning-grid.js', 'planning-scenarios.js', 'planning-model.js', 'planning-sources.js', 'source-explorer.js', 'planning-explorer.css', 'formula.mjs', 'schema.mjs', 'drafts.js', 'record-links.js', 'checkout.js', 'launch.js', 'workflow.js', 'style.css', 'sw.js', 'workspace-pack.html', 'workspace-pack.js', 'workspace-pack.css', 'floating-panel.css', 'floating-panel.js', 'skills-commands.css', 'toolbar.css', 'workspace-pack.simulation.js', 'workspace-pack.console.js', 'sme-business-pack.js', 'sme-business-pack.css', 'sme-business-pack-core.js', 'sme-decision-contract.js', 'sme-workflow-editor.js', 'key-type-value.js', 'markdown.js', 'markdown-parser.js', 'color.js', 'rich-text.css', 'viewer-surface.js', 'viewer-surface.css', 'panel-section.js', 'panel-section.css', 'hover.js', 'hover-text.js', 'hover.css', 'sme-review-workflow.js', 'graph-gantt-timeline.js', 'graph-gantt-timeline.css', 'sme-pack-business-plan.js', 'sme-pack-dictionary.js', 'housing-comparison.js', 'housing-engine.js', 'housing-sample.js', 'housing-comparison.css', 'transfer-catalogue.js', 'transfer-records.js', 'transfer-facts.js', 'transfer-source-view.js']);
+export const FILES = Object.freeze(['index.html', 'favicon.svg', 'workspace.js', 'workspace-navigation.js', 'workspace-pack.route.js', 'workspace-view-styles.js', 'commerce-toolbar.js', 'commerce-shell.css', 'workspace-layout.js', 'commerce-dashboard.js', 'dashboard.js', 'dashboard-columns.js', 'toolbar-icons.js', 'icons.json', 'workspace-singleton.js', 'shopper-demo-detail.js', 'workspace-tour.js', 'workspace-capabilities.js', 'workspace-tools.js', 'workspace-graph.js', 'agentic-base-data-view.js', 'dropdown-menus.js', 'agentic-base-data-view.css', 'graph-data-view.js', 'graph-data-view.css', 'graph-ui-tokens.css', 'commerce-theme.css', 'workspace-shell.css', 'shared-ui-profile.css', 'collection-layout.css', 'listing-geo.js', 'agentic-geo-core.mjs', 'app.js', 'offer-simulator.js', 'offer-simulator-view.js', 'planning-workspace.js', 'planning-catalog.js', 'planning-grid.js', 'planning-scenarios.js', 'planning-model.js', 'planning-sources.js', 'source-explorer.js', 'planning-explorer.css', 'formula.mjs', 'schema.mjs', 'drafts.js', 'record-links.js', 'checkout.js', 'launch.js', 'workflow.js', 'style.css', 'sw.js', 'workspace-pack.html', 'workspace-pack.js', 'workspace-pack.css', 'floating-panel.css', 'floating-panel.js', 'skills-commands.css', 'toolbar.css', 'workspace-pack.simulation.js', 'workspace-pack.console.js', 'sme-business-pack.js', 'sme-business-pack.css', 'sme-business-pack-core.js', 'sme-decision-contract.js', 'sme-workflow-editor.js', 'calendar.mjs', 'calendar.css', 'popover-surface.css', 'key-type-value.js', 'markdown.js', 'markdown-parser.js', 'color.js', 'rich-text.css', 'viewer-surface.js', 'viewer-surface.css', 'panel-section.js', 'panel-section.css', 'hover.js', 'hover-text.js', 'hover.css', 'sme-review-workflow.js', 'graph-gantt-timeline.js', 'graph-gantt-timeline.css', 'sme-pack-business-plan.js', 'sme-pack-dictionary.js', 'housing-comparison.js', 'housing-engine.js', 'housing-sample.js', 'housing-comparison.css', 'transfer-catalogue.js', 'transfer-records.js', 'transfer-facts.js', 'transfer-source-view.js']);
 export const PRIVATE_FILES = Object.freeze(['education-materials.md', '_headers', '_redirects']);
 export const STORAGE_MANAGEMENT_ASSETS = Object.freeze(['index.html', 'style.css', 'guide.js', 'sources.json', 'sw.js']);
 export const STORAGE_MANAGEMENT_SOURCE_FILES = Object.freeze([
@@ -35,7 +35,8 @@ function readDesignSystemStaticRelease() {
     throw Error('Design System static release provenance invalid');
   const files = new Map(release.files.map(file => [file.path, file]));
   if (files.size !== release.files.length) throw Error('Design System static release has duplicate paths');
-  return { owner: release.source.repository, revision: release.source.revision, profilePins: release.profilePins, files };
+  return { owner: release.source.repository, revision: release.source.revision, profilePins: release.profilePins, files,
+    localControls: release.localControls };
 }
 function readSharedUiIconPin() {
   const pin = JSON.parse(fs.readFileSync('config/shared-ui-profile.pin.json', 'utf8'));
@@ -274,8 +275,7 @@ export function verifyGraphDataView() {
     'grph-shared/src/ui/shared-ui-profile.json', 'node_modules/agentic-design-system/packages/react-panels/src/PanelSection.tsx',
     'node_modules/agentic-design-system/site/panels.css',
     'grph-shared/src/ui/graph-profile.json', 'grph-shared/src/ui/graph-profile.pin.json', 'grph-shared/src/ui/design-runtime-profile.json',
-    'canvas/src/styles/shared-ui-profile.pin.json', 'canvas/src/styles/kgTokens.generated.css',
-    'node_modules/@agentic-base/views-react/packages/views-react/src/controls/icons.json'];
+    'canvas/src/styles/shared-ui-profile.pin.json', 'canvas/src/styles/kgTokens.generated.css'];
   if (totalInputBytes > 8000000 || owners.some(owner => !paths.has(owner))) throw Error('Graph data view native owner missing or over budget');
   const panelIndex = fs.readFileSync('public/agentic-design-system/panels.css', 'utf8');
   // The Graph data-view adapter bundle excludes collection-layout.css (see agentic-graph
@@ -307,6 +307,12 @@ export function verifySharedThemeOwner() {
   const theme = themeBytes.toString('utf8');
   const provenance = theme.match(/^\/\* Generated from agentic-design-system ([a-f0-9]{40}); profile sha256 ([a-f0-9]{64})\. Do not edit\. \*\//u);
   const release = readDesignSystemStaticRelease();
+  const calendarFiles = ['calendar.mjs', 'calendar.css', 'popover-surface.css'];
+  if (release.localControls?.length !== calendarFiles.length || calendarFiles.some((file, index) =>
+    release.localControls[index].path !== file ||
+    release.localControls[index].sha256 !== digest(fs.readFileSync(path.join(directory, file))))) {
+    throw Error('Commerce calendar differs from the exact Design System release');
+  }
   const catalogBytes = fs.readFileSync('public/agentic-design-system/catalog.json');
   if (digest(catalogBytes) !== release.files.get('catalog.json')?.sha256)
     throw Error('Commerce theme catalog differs from its pinned Design System release');

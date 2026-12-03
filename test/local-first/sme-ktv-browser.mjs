@@ -44,12 +44,30 @@ export async function checkSmeKtvBrowser({ browser, url, output }) {
       }
     }
     await assertKtv('#sme-workflow')
+    const assertSharedEdge = async control => {
+      await control.press('ArrowLeft')
+      const edge = await control.evaluate(node => {
+        const css = getComputedStyle(node)
+        return [css.borderTopWidth, css.borderTopColor, css.outlineWidth, css.outlineColor, css.outlineOffset, css.boxShadow]
+      })
+      assert.deepEqual(edge, ['1px', 'rgb(59, 130, 246)', '1px', 'rgb(59, 130, 246)', '-1px', 'none'])
+    }
+    await assertSharedEdge(page.locator('#compare-a-fixed_costs_per_month-low'))
     await page.locator('#compare-a-venture_name').focus()
     await expect(page.locator('#sme-workflow-parameter-details .agentic-ktv-row')).toHaveCount(6)
     await page.locator('#compare-evidence-market_basis').fill('Observed test context')
     await chooseDropdown(page.locator('#sme-evidence-provenance'), 'directly_observed')
     await chooseDropdown(page.locator('#sme-evidence-role'), 'observer')
-    await page.locator('#sme-evidence-date').fill('2026-11-17')
+    const dateTrigger = page.getByRole('button', { name: 'Evidence date, Any date', exact: true })
+    const calendar = page.getByRole('region', { name: 'Evidence date navigator' })
+    await dateTrigger.click()
+    const month = calendar.getByRole('textbox', { name: 'Month (YYYY-MM)' })
+    await month.fill('2026-11'); await month.press('Enter')
+    await page.mouse.click(1, 1)
+    await expect(calendar).toBeVisible()
+    await calendar.getByRole('button', { name: '2026-11-17', exact: true }).click()
+    await expect(calendar).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Evidence date, 2026-11-17', exact: true })).toBeFocused()
     await page.locator('#sme-evidence-add').click()
     await expect(page.locator('.sme-evidence-list .agentic-ktv-row')).toHaveCount(5)
     await page.getByRole('button', { name: 'Remove Market evidence or basis evidence', exact: true }).click()
@@ -71,6 +89,8 @@ export async function checkSmeKtvBrowser({ browser, url, output }) {
     await page.locator('#title').waitFor({ state: 'visible' })
     await expect(page.locator('#save')).toBeEnabled()
     await assertKtv('#draft-form')
+    await assertSharedEdge(page.locator('#description'))
+    await assertSharedEdge(page.locator('#price'))
     await page.locator('#title').fill('KTV verification offer')
     await page.locator('#description').fill('An illustrative local draft to verify the existing save action.')
     await page.locator('#save').click()

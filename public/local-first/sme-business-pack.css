@@ -1,6 +1,8 @@
+@import "./calendar.css";
+
 #sme .workspace-content h2 { font-size: 1.2rem; font-weight: 600; letter-spacing: -.035em; }
 #sme .workspace-content button, #sme .workspace-content a { -webkit-tap-highlight-color: transparent; }
-#sme .workspace-content :focus-visible:not(#sme-heading) { outline: 3px solid var(--commerce-focus); outline-offset: 3px; }
+:where(#sme .workspace-content :focus-visible:not(#sme-heading)) { outline: var(--agentic-control-focus-width) solid var(--agentic-control-active-border-color, Highlight); outline-offset: var(--agentic-control-focus-offset); }
 #sme-overview, #sme-workflow, #sme-agent-tools { scroll-margin-top: 104px; }
 #sme :is(#sme-workflow-editor, #sme-decision-panel, #sme-workflow-evidence, #sme-workflow-table-region, #sme-worksheet-actions) { scroll-margin-top: 104px; }
 #sme .eyebrow { margin: 0 0 9px; color: var(--commerce-action); font-size: .68rem; font-weight: 700; letter-spacing: .14em; }
@@ -18,7 +20,7 @@
 #sme .sme-table-subheading { max-width: 900px; margin-bottom: 12px; }
 #sme .sme-table-subheading h2 { margin: 0 0 6px; }
 #sme .sme-table-subheading p:last-child { max-width: 720px; margin: 0; color: var(--commerce-text-muted); font-size: .75rem; line-height: 1.5; }
-#sme .sme-workflow-editor :is(select, .agentic-select-trigger), #sme .review-controls :is(select, .agentic-select-trigger), #sme .review-date-editor input { width: 100%; border: 1px solid var(--commerce-control-border); background: var(--commerce-surface); color: var(--commerce-ink); }
+#sme .sme-workflow-editor :is(select, .agentic-select-trigger), #sme .review-controls :is(select, .agentic-select-trigger), #sme .review-date-editor input { width: 100%; }
 #sme .sme-workflow-editor { margin-top: 14px; padding: 14px; border: 1px solid var(--commerce-border); border-radius: 10px; background: var(--commerce-surface-subtle); }
 #sme .sme-workflow-editor[hidden] { display: none; }
 #sme .sme-workflow-editor h3, #sme .sme-workflow-editor h4 { margin: 0 0 6px; font-size: .88rem; }
@@ -27,8 +29,8 @@
 #sme .workflow-edit-set { min-width: 0; margin: 0; padding: 8px 10px 12px; border: 1px solid var(--commerce-border); border-radius: 8px; }
 #sme .workflow-edit-set legend { padding: 0 4px; color: var(--commerce-action); font-size: .74rem; font-weight: 650; }
 #sme .field { min-width: 0; }
-#sme .field label { display: block; min-height: 0; margin: 9px 0 5px; color: var(--commerce-text-muted); font-size: .72rem; font-weight: 600; line-height: 1.35; }
-#sme .field :is(select, .agentic-select-trigger), #sme .field input { width: 100%; min-width: 0; border: 1px solid var(--commerce-control-border); background: var(--commerce-surface); color: var(--commerce-ink); font-size: var(--agentic-font-size-body); }
+#sme .field > label { display: block; min-height: 0; margin: 9px 0 5px; color: var(--commerce-text-muted); font-size: .72rem; font-weight: 600; line-height: 1.35; }
+#sme .field > :is(select, .agentic-select-trigger, input) { width: 100%; min-width: 0; }
 #sme .field-help { display: block; margin-top: 5px; color: var(--commerce-text-muted); font-size: .64rem; line-height: 1.35; }
 #sme .workflow-evidence { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--commerce-border); }
 #sme .sme-evidence-list { display: grid; gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; }

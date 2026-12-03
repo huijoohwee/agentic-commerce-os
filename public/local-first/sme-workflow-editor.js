@@ -1,6 +1,7 @@
 import { buildSettingsKeyTooltip, buildSettingsValueTooltip } from './hover-text.js'
 import { createKeyTypeValueRow, createKeyTypeValueRows } from './key-type-value.js'
 import { createDesignIcon } from './toolbar-icons.js'
+import { createCalendarNavigator } from './calendar.mjs'
 import { applySmePatch, baselineProposal, confirmBaseline, validateDecisionPolicy, sameDecisionPolicy } from './sme-business-pack-core.js?v=business-plan-contract-v6'
 export function createSmeWorkflowEditor({
   workflowEditor, inputFields, evidenceEditor, heading, note, evidenceHeading, parameterDetails,
@@ -206,12 +207,24 @@ export function createSmeWorkflowEditor({
     for (const row of [['assumption', 'Assumption'], ['self_reported', 'Self reported'], ['directly_observed', 'Directly observed'], ['counted', 'Counted'], ['document_reviewed', 'Document reviewed'], ['independently_reported', 'Independently reported']]) option(provenance, row[0], row[1])
     const role = node('select'); role.id = 'sme-evidence-role'; option(role, '', 'Observer role…')
     for (const name of ['author', 'observer', 'reviewer']) option(role, name, name)
-    const date = node('input'); date.type = 'date'; date.id = 'sme-evidence-date'
+    let evidenceDate = ''
+    const now = new Date()
+    const today = [String(now.getFullYear()).padStart(4, '0'), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-')
+    const date = createCalendarNavigator(evidenceEditor.ownerDocument, {
+      label: 'Evidence date', value: '', max: '9999-12-31', optional: true, showLabel: false,
+      referenceDay: today, referenceLabel: 'Use today',
+      onSelect(day) { evidenceDate = day },
+    })
+    date.element.id = 'sme-evidence-date'
     const metadata = node('div', undefined, 'agentic-ktv-container')
-    for (const [control, labelText] of [[provenance, 'Provenance'], [role, 'Observer'], [date, 'Date']]) {
+    for (const [control, labelText] of [[provenance, 'Provenance'], [role, 'Observer']]) {
       const wrap = node('section', undefined, 'field'), label = node('label', labelText)
-      label.htmlFor = control.id; wrap.append(label, control); metadata.append(typedField(wrap, { name: control.id, label: labelText, type: control === date ? 'date' : 'enum' }))
+      label.htmlFor = control.id; wrap.append(label, control); metadata.append(typedField(wrap, { name: control.id, label: labelText, type: 'enum' }))
     }
+    const dateWrap = node('section', undefined, 'field'), dateLabel = node('label', 'Date')
+    const trigger = date.element.querySelector('.agentic-calendar-trigger')
+    trigger.id = 'sme-evidence-date-trigger'; dateLabel.htmlFor = trigger.id
+    dateWrap.append(dateLabel, date.element); metadata.append(typedField(dateWrap, { name: date.element.id, label: 'Date', type: 'date' }))
     const valuePrefix = 'compare-evidence', valueControl = inputControl(selected, valuePrefix, protocol, item.inputs.currency_code)
     const list = node('ul', undefined, 'sme-evidence-list'), add = node('button', 'Add evidence'); add.type = 'button'; add.id = 'sme-evidence-add'
     const renderRows = () => {
@@ -231,11 +244,11 @@ export function createSmeWorkflowEditor({
     }
     add.addEventListener('click', () => {
       const value = readValue(selected, valuePrefix, evidenceEditor)
-      if (value === undefined || !provenance.value || !role.value || !date.value || item.evidence.length >= 40) {
+      if (value === undefined || !provenance.value || !role.value || !evidenceDate || item.evidence.length >= 40) {
         workflowStatus.textContent = item.evidence.length >= 40 ? 'A plan row can include at most 40 evidence entries.'
           : 'Choose a value, provenance, observer and date before adding evidence.'; return
       }
-      item.evidence.push({ field_key: selected.name, value, provenance: provenance.value, observer_role: role.value, date: date.value })
+      item.evidence.push({ field_key: selected.name, value, provenance: provenance.value, observer_role: role.value, date: evidenceDate })
       invalidate(); render()
     })
     evidenceEditor.append(typedField(fieldWrap, { name: fieldSelect.id, label: 'Evidence field', type: 'enum' }), metadata, valueControl, controlRow(add, 'Evidence record', 'action'), list); renderRows()

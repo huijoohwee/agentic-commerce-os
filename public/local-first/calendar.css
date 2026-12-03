@@ -1,0 +1,36 @@
+@import "./popover-surface.css";
+
+.agentic-calendar { display: grid; justify-items: start; gap: var(--agentic-control-padding-block); }
+.agentic-calendar-label, .agentic-calendar-month { font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans); }
+.agentic-calendar-trigger, .agentic-calendar-navigation, .agentic-calendar-actions {
+  display: flex; align-items: center; gap: var(--agentic-control-padding-inline);
+}
+.agentic-calendar-picker { inline-size: min(21rem, calc(100vw - 2 * var(--agentic-menu-edge-gap))); }
+@supports (position-area: block-end) {
+  .agentic-calendar-picker {
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    inset: auto; margin: 0;
+  }
+}
+.agentic-calendar-navigation { justify-content: space-between; }
+.agentic-calendar-month { display: flex; align-items: center; gap: var(--agentic-control-padding-inline); }
+.agentic-calendar-month input { inline-size: 7em; }
+.agentic-calendar-picker table { inline-size: 100%; table-layout: fixed; margin-block: var(--agentic-panel-gap); border-spacing: 0; }
+.agentic-calendar-picker th { font: var(--agentic-theme-text-xs, .75rem)/var(--agentic-line-height-body) var(--agentic-font-sans); }
+.agentic-calendar-picker td { padding: 0; }
+.agentic-calendar-trigger, .agentic-calendar-navigation .agentic-form-control, .agentic-calendar-actions > button,
+.agentic-calendar-picker [data-date] {
+  background: var(--agentic-panel-background); color: var(--agentic-panel-foreground);
+}
+.agentic-calendar-picker [data-date] { inline-size: 100%; min-block-size: 2.75rem; padding-inline: 0; border-color: transparent; }
+.agentic-calendar-picker [data-outside="true"] { color: var(--agentic-base-text-secondary, GrayText); }
+.agentic-calendar :is(.agentic-calendar-trigger, .agentic-calendar-navigation button:enabled, .agentic-calendar-actions > button, [data-date]:enabled):hover {
+  background: var(--agentic-control-hover-background);
+}
+.agentic-calendar-picker [data-date][aria-pressed="true"] {
+  color: var(--agentic-control-selected-foreground); background: var(--agentic-control-selected-background);
+  border-color: var(--agentic-control-active-border-color);
+}
+.agentic-calendar-picker [aria-invalid="true"] { border-color: Mark; }
+.agentic-calendar-picker [aria-invalid="true"]:focus-visible { border-color: Mark; outline-color: Mark; }

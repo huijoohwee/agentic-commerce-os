@@ -556,16 +556,18 @@ async function verifyWorkspaceFidelity({ page, context, url, drafts }) {
   await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(url + '#admin-tools');
-  const ratios = await page.evaluate(() => {
+  const workspaceTool = 'button[data-agentic-select-for="workspace-tool"]';
+  await expect(page.locator(workspaceTool)).toBeVisible();
+  const ratios = await page.evaluate(workspaceTool => {
     const rgb = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
     const luminance = value => rgb(value).reduce((sum, c, i) => sum + [0.2126, 0.7152, 0.0722][i] * (c / 255 <= .04045 ? c / 3294.6 : ((c / 255 + .055) / 1.055) ** 2.4), 0);
     const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
-    return ['#workspace-provenance', '#workspace-tool', '#workspace-field-query'].map(selector => {
+    return ['#workspace-provenance', workspaceTool, '#workspace-field-query'].map(selector => {
       const el = document.querySelector(selector), css = getComputedStyle(el); let parent = el, bg;
       do { bg = getComputedStyle(parent).backgroundColor; parent = parent.parentElement; } while (parent && bg === 'rgba(0, 0, 0, 0)');
       return { selector, text: contrast(css.color, bg), border: contrast(css.borderColor, bg) };
     });
-  });
+  }, workspaceTool);
   for (const ratio of ratios) { assert(ratio.text >= 4.5, JSON.stringify(ratio)); if (ratio.selector !== '#workspace-provenance') assert(ratio.border >= 3, JSON.stringify(ratio)); }
   await page.locator('#workspace-field-query').focus();
   await page.keyboard.press('Tab'); await expect(page.locator('#workspace-advanced > summary')).toBeFocused();
