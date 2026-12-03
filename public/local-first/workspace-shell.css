@@ -141,6 +141,7 @@ body.console-mode main { max-width: none; margin: 0; padding: 0; }
   --agentic-theme-accent: var(--kg-accent);
   --agentic-theme-accent-soft-bg: var(--kg-accent-soft-bg);
   --agentic-theme-border: var(--kg-border);
+  --agentic-theme-control-border: var(--commerce-control-border);
   --agentic-theme-panel-bg: var(--kg-panel-bg);
   --agentic-theme-shadow-overlay: var(--kg-shadow-overlay);
   --agentic-theme-text-3xl: var(--kg-text-3xl);
