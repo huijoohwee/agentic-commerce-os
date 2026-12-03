@@ -34,13 +34,17 @@ export async function checkHousingDestination({ browser, url, output }) {
           await page.reload()
           await expect(table).toBeVisible()
           await expect(page.locator('#offline-ready')).toHaveAttribute('data-housing-offline-state', 'ready')
-          const blocked = await page.evaluate(async () => {
-            try { await fetch('./uncached-destination-probe-' + crypto.randomUUID(), { cache: 'no-store' }); return false }
-            catch { return true }
-          })
-          assert(blocked)
-          assert.equal(await page.evaluate(() => navigator.onLine), false)
         }
+        const uncachedProbe = await page.evaluate(async () => {
+          try {
+            const response = await fetch('./uncached-destination-probe-' + crypto.randomUUID(), { cache: 'no-store' })
+            return response.status
+          } catch (error) {
+            if (error instanceof TypeError) return 'network-error'
+            throw error
+          }
+        })
+        assert.equal(uncachedProbe, offline ? 'network-error' : 404)
         await expand(toggle)
         await section.getByRole('button', { name: 'Use sample destination' }).click()
         await expect(cells('Direct distance')).toHaveText(['445 m', '667 m', '334 m'])
@@ -119,7 +123,7 @@ export async function checkHousingDestination({ browser, url, output }) {
           await page.screenshot({ path: join(output, device + '-offline.png') })
         }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false)
-        results.push({ device, viewport: options.viewport, offline, targetAudit: targetAudit.ok, v1RoundTrip: true })
+        results.push({ device, viewport: options.viewport, offline, uncachedProbe, targetAudit: targetAudit.ok, v1RoundTrip: true })
       }
       assert.deepEqual(errors, [])
     } finally { await context.close() }
