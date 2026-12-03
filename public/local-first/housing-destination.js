@@ -1,8 +1,8 @@
 import { sphericalDistanceMeters } from './agentic-geo-core.mjs'
 import { createKeyTypeValueRow } from './key-type-value.js'
 import { createPanelSectionSummary } from './panel-section.js'
-
-const radius = 6371000
+import { earthRadiusMeters } from './housing-places.js'
+import { createNearbySearch } from './housing-nearby.js'
 const example = { name: 'Campus library · sample', point: [0, 0] }
 const samples = new Map([
   ['cedar-study-lofts', [[0.004, 0], 1250, 16]],
@@ -66,7 +66,7 @@ export function createDestinationComparison(onChange, sampleIds) {
   const originFor = id => homes.get(id)?.point
   function distances(id) {
     const home = homes.get(id)
-    return { direct: home?.point && destination ? sphericalDistanceMeters(home.point, destination.point, radius) : null,
+    return { direct: home?.point && destination ? sphericalDistanceMeters(home.point, destination.point, earthRadiusMeters) : null,
       route: home?.route }
   }
   function refreshSummary(id, view) {
@@ -80,11 +80,22 @@ export function createDestinationComparison(onChange, sampleIds) {
   function announce(text) {
     status.textContent = text
     for (const [id, view] of views) refreshSummary(id, view)
+    nearby.refresh()
     onChange()
   }
   function clearRoute(id) {
     if (homes.has(id)) delete homes.get(id).route
     views.get(id)?.routeForm.reset()
+  }
+  function useSampleOrigin(id, point) {
+    const home = homes.get(id) ?? {}
+    if (!home.point) {
+      clearRoute(id)
+      home.point = point
+      homes.set(id, home)
+      if (views.has(id)) setPoint(views.get(id).pointForm, point)
+    }
+    return home
   }
   function choose(name, point) {
     if (!samePoint(destination?.point, point) || destination.name !== name) {
@@ -114,12 +125,7 @@ export function createDestinationComparison(onChange, sampleIds) {
       const fixture = samples.get(id)
       if (!fixture) continue
       const [point, distance, minutes] = fixture
-      const home = homes.get(id) ?? {}
-      if (!home.point) {
-        delete home.route
-        home.point = point
-      }
-      homes.set(id, home)
+      const home = useSampleOrigin(id, point)
       if (samePoint(home.point, point) && distance != null && !home.route) {
         home.route = { distance, minutes, source: 'Fictional walking observation', date: '2026-10-20' }
       }
@@ -137,6 +143,31 @@ export function createDestinationComparison(onChange, sampleIds) {
   const destinationHeading = document.createElement('h3')
   destinationHeading.hidden = true
   panel.append(intro, sample, custom, destinationHeading, editors, status)
+
+  const nearby = createNearbySearch({
+    section,
+    startWithSamples: sampleIds.length > 0,
+    originFor: id => originFor(id) ?? (sampleIds.includes(id) ? samples.get(id)?.[0] : null),
+    editOrigin: id => {
+      const view = views.get(id)
+      if (!view) return
+      panel.open = true
+      view.pointForm.closest('details').open = true
+      view.pointForm.elements.longitude.focus()
+    },
+    usePlace: place => {
+      for (const id of sampleIds) {
+        const point = samples.get(id)?.[0]
+        if (point) useSampleOrigin(id, point)
+      }
+      choose(place.name, place.point)
+      form.elements.place.value = place.name
+      setPoint(form, place.point)
+      panel.open = true
+      announce('Comparing access to ' + place.name + '.')
+      panel.firstElementChild.focus()
+    },
+  })
 
   function populate({ pointForm, routeForm }, home) {
     setPoint(pointForm, home?.point)
@@ -183,7 +214,8 @@ export function createDestinationComparison(onChange, sampleIds) {
   }
 
   function mount(slot, selected) {
-    slot.replaceWith(panel)
+    slot.replaceWith(panel, nearby.panel)
+    nearby.setHomes(selected)
     const visible = selected.map(listing => {
       if (!views.has(listing.id)) views.set(listing.id, viewFor(listing))
       const view = views.get(listing.id)
@@ -205,5 +237,5 @@ export function createDestinationComparison(onChange, sampleIds) {
       { id: 'walk-date', name: 'Route checked on', value: ({ id }) => route(id)?.date ?? 'Unknown' },
     ]
   }
-  return { mount, fields, remove }
+  return { mount, fields, remove, dispose: nearby.dispose }
 }
