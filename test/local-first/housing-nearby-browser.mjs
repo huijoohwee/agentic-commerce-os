@@ -65,8 +65,10 @@ export async function checkHousingNearby({ browser, url, output }) {
         await expect(map.locator('svg.agentic-geo-svg')).toBeVisible()
         const station = map.getByRole('button', { name: 'Map place 2, Station grocer' })
         if (device === 'mobile') {
-          const hit = await station.boundingBox()
-          assert.ok(hit && hit.width >= 44 && hit.height >= 44, 'Numbered pins retain their touch target at fit zoom')
+          await expect.poll(async () => {
+            const hit = await station.boundingBox()
+            return hit ? Math.min(hit.width, hit.height) : 0
+          }, { message: 'Numbered pins retain their touch target at fit zoom' }).toBeGreaterThanOrEqual(44)
         }
         await expect(station).toHaveAttribute('aria-pressed', 'true')
         await activate(map.getByRole('button', { name: 'Map place 1, Courtyard market' }))
@@ -101,6 +103,7 @@ export async function checkHousingNearby({ browser, url, output }) {
         await activate(dataSummary)
         const upload = panel.getByLabel('Open GeoJSON file')
         await upload.setInputFiles(localFile('local.geojson', { type: 'FeatureCollection', features: [point] }))
+        await expect(panel.getByText('Local file · local.geojson', { exact: true })).toBeVisible()
         await choose(category, 'Rest')
         await limit.fill('0')
         await expect(list).toContainText('0 m direct')
