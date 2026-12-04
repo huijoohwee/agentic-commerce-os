@@ -1,18 +1,43 @@
 {
+  "public/agentic-design-system/collection-layout.css": {
+    "owner": "agentic-design-system",
+    "source": "site/collection-layout.css",
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
+  },
+  "public/agentic-design-system/collection-layout.js": {
+    "owner": "agentic-design-system",
+    "source": "site/collection-layout.js",
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
+  },
   "public/agentic-design-system/floating-panel.css": {
     "owner": "agentic-design-system",
     "source": "site/floating-panel.css",
-    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
   },
   "public/agentic-design-system/map-panel.css": {
     "owner": "agentic-design-system",
     "source": "site/map-panel.css",
-    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
   },
   "public/agentic-design-system/map-panel.js": {
     "owner": "agentic-design-system",
     "source": "site/map-panel.js",
-    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
+  },
+  "public/agentic-design-system/panel-section.css": {
+    "owner": "agentic-design-system",
+    "source": "site/panel-section.css",
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
+  },
+  "public/agentic-design-system/skills-commands.css": {
+    "owner": "agentic-design-system",
+    "source": "site/skills-commands.css",
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
+  },
+  "public/agentic-design-system/toolbar.css": {
+    "owner": "agentic-design-system",
+    "source": "site/toolbar.css",
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
   },
   "public/local-first/agentic-geo-core.mjs": {
     "owner": "agentic-geo",
@@ -22,17 +47,22 @@
   "public/local-first/calendar.css": {
     "owner": "agentic-design-system",
     "source": "site/calendar.css",
-    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
   },
   "public/local-first/calendar.mjs": {
     "owner": "agentic-design-system",
     "source": "site/calendar.mjs",
-    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
+  },
+  "public/local-first/collection-layout.css": {
+    "owner": "agentic-design-system",
+    "source": "site/collection-layout.css",
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
   },
   "public/local-first/floating-panel.css": {
     "owner": "agentic-design-system",
     "source": "site/floating-panel.css",
-    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
   },
   "public/local-first/formula.mjs": {
     "owner": "agentic-sheets",
@@ -42,26 +72,41 @@
   "public/local-first/map-panel.css": {
     "owner": "agentic-design-system",
     "source": "site/map-panel.css",
-    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
+  },
+  "public/local-first/panel-section.css": {
+    "owner": "agentic-design-system",
+    "source": "site/panel-section.css",
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
   },
   "public/local-first/planning-explorer.css": {
     "owner": "agentic-design-system",
     "source": "site/source-explorer.css",
-    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
   },
   "public/local-first/popover-surface.css": {
     "owner": "agentic-design-system",
     "source": "site/popover-surface.css",
-    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
   },
   "public/local-first/schema.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/schema.mjs",
     "pin": "87a0f0f95f1fc08a5db4871e49005da351b96e61"
   },
+  "public/local-first/skills-commands.css": {
+    "owner": "agentic-design-system",
+    "source": "site/skills-commands.css",
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
+  },
   "public/local-first/source-explorer.js": {
     "owner": "agentic-design-system",
     "source": "site/source-explorer.js",
-    "pin": "7939d738d45a873525a25e1ad679a78fb9ba3805"
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
+  },
+  "public/local-first/toolbar.css": {
+    "owner": "agentic-design-system",
+    "source": "site/toolbar.css",
+    "pin": "054c6eeced28a145ff262f05e47af97c0657855d"
   }
 }
