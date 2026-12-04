@@ -181,7 +181,7 @@ export function mountCommerceChrome(header, options = {}) {
   const banner = createElement('div', undefined, 'commerce-banner')
   banner.setAttribute('role', 'note')
   banner.append(createElement('strong', 'Workspace Program Pack'), createElement('span', 'Free conversion · No account · No payment'))
-  header.classList.add('commerce-chrome'); header.append(banner, dock)
+  header.classList.add('commerce-chrome', 'agentic-sticky-block-start'); header.append(banner, dock)
   const { popover, controller } = attachWorkspacePanel(launcher)
   if (getWorkspacePanel()) throw new Error('Commerce FloatingPanel is already mounted.')
   Object.defineProperty(document, workspacePanelKey, { value: controller })

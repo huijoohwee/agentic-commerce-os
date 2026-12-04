@@ -171,6 +171,7 @@ async function checkSavedSearches({ page, device, output, activate, choose, togg
     feature('grocer', 'Local grocer', 'Groceries', 0.0042),
   ] }
   await panel.getByLabel('Open GeoJSON file').setInputFiles(localFile('local-search.geojson', data))
+  await expect(panel.getByText('Local file · local-search.geojson', { exact: true })).toBeVisible()
   await choose(category, 'Rest')
   await limit.fill('125.5')
   await expect(nearby).toHaveText(['Courtyard bench'])
