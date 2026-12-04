@@ -9,7 +9,7 @@
   --workspace-banner-height: var(--agentic-control-height);
   --workspace-chrome-height: calc(var(--workspace-banner-height) + var(--agentic-toolbar-dock-height));
 }
-.commerce-chrome { position: sticky; top: 0; z-index: calc(var(--agentic-floating-panel-layer, 4) - 1); pointer-events: none; }
+.commerce-chrome { z-index: calc(var(--agentic-floating-panel-layer, 4) - 1); pointer-events: none; }
 .commerce-banner {
   display: flex; align-items: center; justify-content: center; flex-wrap: wrap; column-gap: var(--commerce-space-md);
   min-height: var(--workspace-banner-height); padding-inline: var(--commerce-space-xs); text-align: center;
