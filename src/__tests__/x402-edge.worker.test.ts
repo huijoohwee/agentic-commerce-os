@@ -130,7 +130,7 @@ describe('Edge Worker: AgentCard, A2A Standalone + AP2 Embedded, HTTP 402, and M
               'x402.payment.payload': {
                 x402Version: 2,
                 accepted: { ...a2aOpt1, extra: { ...a2aOpt1.extra, quoteCommitment: '0'.repeat(64) } },
-                payload: { payer: 'SolBuyerA2A', transaction: 'AQAAAA==' },
+                payload: { payer: 'SolBuyerA2A', transaction: 'AQAAAAAAAAAAAAAAAAAA' },
               },
             },
           },
@@ -162,7 +162,7 @@ describe('Edge Worker: AgentCard, A2A Standalone + AP2 Embedded, HTTP 402, and M
               'x402.payment.payload': {
                 x402Version: 2,
                 accepted: a2aOpt1,
-                payload: { payer: 'SolBuyerA2A', transaction: 'AQABAA==' },
+                payload: { payer: 'SolBuyerA2A', transaction: 'AQABAAAAAAAAAAAAAAAA' },
               },
             },
           },
@@ -193,7 +193,7 @@ describe('Edge Worker: AgentCard, A2A Standalone + AP2 Embedded, HTTP 402, and M
               value: '1000000',
               validAfter: '0',
               validBefore: '4000000000',
-              nonce: '0xedge_http_tampered',
+              nonce: `0x${'ee'.repeat(32)}`,
             },
           },
         })),
@@ -213,7 +213,7 @@ describe('Edge Worker: AgentCard, A2A Standalone + AP2 Embedded, HTTP 402, and M
           value: '1000000',
           validAfter: '0',
           validBefore: '4000000000',
-          nonce: '0xedge_http_nonce_1',
+          nonce: `0x${'11'.repeat(32)}`,
         },
       },
     }
@@ -265,7 +265,7 @@ describe('Edge Worker: AgentCard, A2A Standalone + AP2 Embedded, HTTP 402, and M
             'x402/payment': {
               x402Version: 2,
               accepted: { ...mcpOpt1, extra: { ...mcpOpt1.extra, quoteCommitment: '1'.repeat(64) } },
-              payload: { payer: 'SolBuyerMcp', transaction: 'AQADAA==' },
+              payload: { payer: 'SolBuyerMcp', transaction: 'AQADAAAAAAAAAAAAAAAA' },
             },
           },
         },
@@ -294,7 +294,7 @@ describe('Edge Worker: AgentCard, A2A Standalone + AP2 Embedded, HTTP 402, and M
             'x402/payment': {
               x402Version: 2,
               accepted: mcpOpt1,
-              payload: { payer: 'SolBuyerMcp', transaction: 'AQAEAA==' },
+              payload: { payer: 'SolBuyerMcp', transaction: 'AQAEAAAAAAAAAAAAAAAA' },
             },
           },
         },
@@ -329,7 +329,7 @@ describe('Edge Worker: AgentCard, A2A Standalone + AP2 Embedded, HTTP 402, and M
               value: '1000000',
               validAfter: '0',
               validBefore: '4000000000',
-              nonce: '0xedge_journal_fail_nonce',
+              nonce: `0x${'ff'.repeat(32)}`,
             },
           },
         })),

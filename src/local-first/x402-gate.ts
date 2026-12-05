@@ -21,6 +21,7 @@ import { isHttpFailure, readJsonObject } from '../shared/http.ts'
 export type LocalFirstX402Env = Readonly<{
   X402_SKU_CATALOG_JSON?: string
   X402_FACILITATOR_URL?: string
+  X402_VERIFIER_MODE?: 'facilitator' | 'json-rpc' | 'xrpl-rpc'
   X402_QUOTE_HMAC_KEY?: string
   X402_VERIFIER_FETCH?: typeof fetch
 }>
@@ -105,6 +106,7 @@ export async function handleLocalFirstX402(
   }
   const verifier = createX402VerifierGateway(
     {
+      ...(env.X402_VERIFIER_MODE ? { mode: env.X402_VERIFIER_MODE } : {}),
       endpoint: env.X402_FACILITATOR_URL,
       reserve: async () => Object.freeze({ freeTier: true, providerHardCapUsd: 0, reservedCalls: 1 }),
     },
