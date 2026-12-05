@@ -1,0 +1,73 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.huijoohwee/agentic-msme-mcp",
+  "title": "Agentic MSME MCP",
+  "description": "Offline provenance-bound MSME reference snapshot reader and deterministic loan repayment stress-test MCP server",
+  "version": "0.2.0",
+  "repository": {
+    "url": "https://github.com/huijoohwee/agentic-commerce-os",
+    "source": "github",
+    "subfolder": "packages/agentic-msme-mcp"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "agentic-msme-mcp",
+      "version": "0.2.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "valueHint": "serve",
+          "description": "Start the MCP JSON-RPC 2.0 server over stdio (default) or loopback HTTP",
+          "isRequired": true
+        },
+        {
+          "type": "named",
+          "name": "--demo",
+          "description": "Admit the bundled synthetic demonstration reference pack",
+          "isRequired": false
+        },
+        {
+          "type": "named",
+          "name": "--pack",
+          "description": "Path to an operator-reviewed local reference snapshot JSON file",
+          "isRequired": false,
+          "format": "filepath"
+        },
+        {
+          "type": "named",
+          "name": "--profile",
+          "description": "Select exposed read-only tool subset: all, reference, or finance",
+          "isRequired": false,
+          "choices": ["all", "reference", "finance"]
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "MSME_MCP_PROFILE",
+          "description": "Default tool subset profile when --profile is omitted (all, reference, finance)",
+          "isRequired": false,
+          "isSecret": false,
+          "choices": ["all", "reference", "finance"]
+        },
+        {
+          "name": "REFERENCE_REVIEW_AGE_MS",
+          "description": "Maximum approved licence review age in milliseconds when loading local --pack files",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "http://127.0.0.1:3000/mcp"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "agentic-msme-mcp",
+  "displayName": "Agentic MSME Readiness & Reference MCP",
+  "version": "0.2.0",
+  "description": "Offline dated MSME reference snapshot reader, deterministic loan repayment stress-test tool, and readiness skill.",
+  "license": "MIT",
+  "repository": "https://github.com/huijoohwee/agentic-commerce-os",
+  "skills": [
+    "../../skills/msme-readiness"
+  ],
+  "mcpConfig": "./mcp_config.json"
+}
