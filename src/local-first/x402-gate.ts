@@ -1,4 +1,3 @@
-import { computeAtomicMarkup } from '../core/take-rate.ts'
 import {
   executeMonetizedX402Submission,
   type X402JournalBackend,
@@ -111,17 +110,16 @@ export async function handleLocalFirstX402(
     },
     env.X402_VERIFIER_FETCH ? { fetchImpl: env.X402_VERIFIER_FETCH } : undefined,
   )
-  const opt = sku.options[0]!
   const outcome = await executeMonetizedX402Submission({
     skuId: sku.skuId,
     agentId: 'local-first-x402-service',
     feeMode: sku.feeMode,
     rateBasisPoints: sku.rateBasisPoints,
-    markupAtomic: computeAtomicMarkup(opt.amountAtomic, sku.rateBasisPoints, sku.feeMode),
     taskId,
     requestDigest: inputDigest,
     offered: built.challenge.accepts,
     submission: decoded.payload,
+    ...(env.X402_QUOTE_HMAC_KEY ? { hmacKey: env.X402_QUOTE_HMAC_KEY } : {}),
     journal,
     verifier,
     fulfill: async () => Object.freeze({ ok: true, profile: 'local-first', skuId: sku.skuId, inputDigest }),

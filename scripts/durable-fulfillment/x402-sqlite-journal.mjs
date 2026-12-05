@@ -135,6 +135,22 @@ export function createSqliteX402Journal({ directory, filename = 'x402-settlement
       const key = `${input.network}|${input.asset}|${input.payer.toLowerCase()}|${input.nonce}`
       const prior = db.prepare('SELECT settlement_id, state, tx_hash FROM x402_settlement_line WHERE settlement_id = ?').get(input.settlementId)
       if (prior) {
+        if (prior.state === 'settlement_pending' && input.state === 'settled' && prior.tx_hash === input.txHash) {
+          db.exec('BEGIN IMMEDIATE')
+          try {
+            db.prepare(
+              'UPDATE x402_settlement_line SET state = ?, recorded_at_ms = ?, recorded_at = ? WHERE settlement_id = ?',
+            ).run('settled', input.recordedAtMs, new Date(input.recordedAtMs).toISOString(), input.settlementId)
+            db.prepare(
+              'UPDATE x402_nonce_reservation SET state = ?, settle_response_json = ? WHERE nonce_key = ?',
+            ).run('settled', canonicalJson(input.settleResponse), key)
+            db.exec('COMMIT')
+          } catch (err) {
+            db.exec('ROLLBACK')
+            throw err
+          }
+          return Object.freeze({ ok: true, idempotent: false })
+        }
         return prior.tx_hash === input.txHash
           ? Object.freeze({ ok: true, idempotent: true })
           : Object.freeze({ ok: false, code: 'x402_settlement_precondition_failed' })

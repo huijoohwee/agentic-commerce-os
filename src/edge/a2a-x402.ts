@@ -1,4 +1,3 @@
-import { computeAtomicMarkup } from '../core/take-rate.ts'
 import {
   executeMonetizedX402Submission,
   type X402JournalBackend,
@@ -113,17 +112,16 @@ export function createEdgeMcpX402Interceptor(
         content: [{ type: 'text', text: JSON.stringify({ ok: false, code: 'x402_facilitator_unconfigured' }) }],
       }
     }
-    const opt = sku.options[0]!
     const outcome = await executeMonetizedX402Submission({
       skuId: sku.skuId,
       agentId: 'edge-mcp-service',
       feeMode: sku.feeMode,
       rateBasisPoints: sku.rateBasisPoints,
-      markupAtomic: computeAtomicMarkup(opt.amountAtomic, sku.rateBasisPoints, sku.feeMode),
       taskId,
       requestDigest: inputDigest,
       offered: built.challenge.accepts,
       submission,
+      ...(env.X402_QUOTE_HMAC_KEY ? { hmacKey: env.X402_QUOTE_HMAC_KEY } : {}),
       journal,
       verifier,
       fulfill: execute,
@@ -233,26 +231,26 @@ async function handleA2aRpcRequest(
       status: 503, headers: negotiation.responseHeaders,
     })
   }
-  const opt = sku.options[0]!
   const outcome = await executeMonetizedX402Submission({
     skuId: sku.skuId,
     agentId: 'edge-a2a-service',
     feeMode: sku.feeMode,
     rateBasisPoints: sku.rateBasisPoints,
-    markupAtomic: computeAtomicMarkup(opt.amountAtomic, sku.rateBasisPoints, sku.feeMode),
     taskId,
     requestDigest: inputDigest,
     offered: built.challenge.accepts,
     submission: parsedSub.payload,
+    ...(env.X402_QUOTE_HMAC_KEY ? { hmacKey: env.X402_QUOTE_HMAC_KEY } : {}),
     journal,
     verifier,
     fulfill: async () => Object.freeze({ skuId: sku.skuId, fulfilled: true, inputDigest }),
   })
   const baseTask = buildA2aPaymentRequiredTask({ taskId, messageText: sku.description, challenge: built.challenge, flow })
   if (!outcome.ok) {
+    const fallbackNet = parsedSub.payload.accepted?.network ?? parsedSub.payload.network ?? sku.options[0]!.network
     const failedTask = appendA2aSettlementReceipt({
       task: baseTask,
-      receipt: outcome.receipt ?? { success: false, transaction: '', network: opt.network, errorReason: outcome.reason },
+      receipt: outcome.receipt ?? { success: false, transaction: '', network: fallbackNet, errorReason: outcome.reason },
       status: 'payment-failed',
       taskState: 'failed',
       errorCode: outcome.errorCode,
@@ -305,17 +303,16 @@ async function handleHttp402ServiceRequest(
   }
   const verifier = configuredVerifier(env)
   if (!verifier) return jsonResponse({ ok: false, code: 'x402_facilitator_unconfigured' }, 503)
-  const opt = sku.options[0]!
   const outcome = await executeMonetizedX402Submission({
     skuId: sku.skuId,
     agentId: 'edge-http402-service',
     feeMode: sku.feeMode,
     rateBasisPoints: sku.rateBasisPoints,
-    markupAtomic: computeAtomicMarkup(opt.amountAtomic, sku.rateBasisPoints, sku.feeMode),
     taskId,
     requestDigest: inputDigest,
     offered: built.challenge.accepts,
     submission: decoded.payload,
+    ...(env.X402_QUOTE_HMAC_KEY ? { hmacKey: env.X402_QUOTE_HMAC_KEY } : {}),
     journal,
     verifier,
     fulfill: async () => Object.freeze({ ok: true, skuId: sku.skuId, state: 'fulfilled', inputDigest }),

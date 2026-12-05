@@ -95,11 +95,31 @@ export async function qualifyPaymentSubmission(input: Readonly<{
       return Object.freeze({ ok: false, errorCode: 'INVALID_AMOUNT', reason: 'submitted amount is not an atomic integer string' })
     }
   }
-  const exact = networkMatches.find(req =>
+  const submittedResource = isPlainRecord(sub.resource) && typeof sub.resource.url === 'string'
+    ? sub.resource.url
+    : typeof sub.accepted?.extra?.resource === 'string'
+      ? sub.accepted.extra.resource
+      : typeof sub.accepted?.extra?.resourceUrl === 'string'
+        ? sub.accepted.extra.resourceUrl
+        : ''
+  const reqResource = (req: PaymentRequirementsV2): string =>
+    typeof req.extra?.resource === 'string'
+      ? req.extra.resource
+      : typeof req.extra?.resourceUrl === 'string'
+        ? req.extra.resourceUrl
+        : ''
+  const assetPayToMatches = networkMatches.filter(req =>
     (submittedAsset === null || req.asset === submittedAsset)
-    && (submittedPayTo === null || req.payTo === submittedPayTo)
-    && (submittedAmount === null || req.amount === submittedAmount),
+    && (submittedPayTo === null || req.payTo === submittedPayTo),
   )
+  const resourceMatches = assetPayToMatches.filter(req => {
+    const offeredRes = reqResource(req)
+    return !submittedResource || !offeredRes || submittedResource === offeredRes
+  })
+  if (assetPayToMatches.length > 0 && resourceMatches.length === 0) {
+    return Object.freeze({ ok: false, errorCode: 'INVALID_SIGNATURE', reason: 'submitted resource does not match offered resource' })
+  }
+  const exact = resourceMatches.find(req => submittedAmount === null || req.amount === submittedAmount)
   if (!exact) {
     return Object.freeze({ ok: false, errorCode: 'INVALID_AMOUNT', reason: 'submitted payment tuple does not match offered tier amount/asset/payTo' })
   }
@@ -119,19 +139,24 @@ export async function qualifyPaymentSubmission(input: Readonly<{
     return Object.freeze({ ok: false, errorCode: 'EXPIRED_PAYMENT', reason: 'payment authorization window expired or not yet active' })
   }
   const extra = exact.extra ?? {}
+  const expectedResource = reqResource(exact)
   if (input.hmacKey !== undefined) {
-    const subExtra = sub.accepted?.extra ?? extra
-    const commitment = typeof subExtra.quoteCommitment === 'string' ? subExtra.quoteCommitment : ''
-    const quoteId = typeof subExtra.quoteId === 'string' ? subExtra.quoteId : ''
-    const issuedAt = typeof subExtra.issuedAt === 'number' ? subExtra.issuedAt : 0
-    const expiresAt = typeof subExtra.expiresAt === 'number' ? subExtra.expiresAt : 0
-    const resourceUrl = isPlainRecord(sub.resource) && typeof sub.resource.url === 'string'
-      ? sub.resource.url
-      : typeof subExtra.resource === 'string' ? subExtra.resource : ''
-    if (!commitment || nowMs >= expiresAt) {
+    const subExtra = isPlainRecord(sub.accepted?.extra) ? sub.accepted.extra : {}
+    const quoteExtra = typeof subExtra.quoteCommitment === 'string' ? subExtra : extra
+    const commitment = typeof quoteExtra.quoteCommitment === 'string' ? quoteExtra.quoteCommitment : ''
+    const quoteId = typeof quoteExtra.quoteId === 'string'
+      ? quoteExtra.quoteId
+      : typeof extra.quoteId === 'string' ? extra.quoteId : ''
+    const issuedAt = typeof quoteExtra.issuedAt === 'number'
+      ? quoteExtra.issuedAt
+      : typeof extra.issuedAt === 'number' ? extra.issuedAt : 0
+    const expiresAt = typeof quoteExtra.expiresAt === 'number'
+      ? quoteExtra.expiresAt
+      : typeof extra.expiresAt === 'number' ? extra.expiresAt : 0
+    if (!commitment || expiresAt <= 0 || nowMs >= expiresAt) {
       return Object.freeze({
         ok: false,
-        errorCode: nowMs >= expiresAt && expiresAt > 0 ? 'EXPIRED_PAYMENT' : 'INVALID_SIGNATURE',
+        errorCode: expiresAt > 0 && nowMs >= expiresAt ? 'EXPIRED_PAYMENT' : 'INVALID_SIGNATURE',
         reason: 'quote commitment missing or expired',
       })
     }
@@ -139,18 +164,20 @@ export async function qualifyPaymentSubmission(input: Readonly<{
       amount: exact.amount,
       asset: exact.asset,
       expiresAt,
-      inputDigest: input.expectedInputDigest ?? '',
+      inputDigest: input.expectedInputDigest ?? (typeof extra.inputDigest === 'string' ? extra.inputDigest : ''),
       issuedAt,
       network: exact.network,
       payTo: exact.payTo,
       quoteId,
-      resource: resourceUrl,
+      resource: expectedResource || submittedResource,
       scheme: exact.scheme,
-      taskId: input.expectedTaskId ?? '',
+      taskId: input.expectedTaskId ?? (typeof extra.taskId === 'string' ? extra.taskId : ''),
     }
     if (!await verifyQuoteCommitment(claims, commitment, input.hmacKey)) {
       return Object.freeze({ ok: false, errorCode: 'INVALID_SIGNATURE', reason: 'quote commitment verification failed' })
     }
+  } else if (typeof extra.expiresAt === 'number' && nowMs >= extra.expiresAt) {
+    return Object.freeze({ ok: false, errorCode: 'EXPIRED_PAYMENT', reason: 'quote_expired' })
   }
   const payer = auth && typeof auth.from === 'string' && auth.from
     ? auth.from

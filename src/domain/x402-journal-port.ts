@@ -1,4 +1,4 @@
-import type { SettlementFeeMode } from '../core/take-rate.ts'
+import { computeAtomicMarkup, type SettlementFeeMode } from '../core/take-rate.ts'
 import {
   qualifyPaymentSubmission,
   type PaymentPayload,
@@ -68,7 +68,7 @@ export async function executeMonetizedX402Submission<Output>(input: Readonly<{
   agentId: string
   feeMode: SettlementFeeMode
   rateBasisPoints: number
-  markupAtomic: string
+  markupAtomic?: string
   taskId: string
   requestDigest: string
   offered: readonly PaymentRequirementsV2[]
@@ -123,6 +123,16 @@ export async function executeMonetizedX402Submission<Output>(input: Readonly<{
     })
   }
 
+  let computedMarkupAtomic: string
+  try {
+    computedMarkupAtomic = computeAtomicMarkup(qualified.matchedRequirement.amount, input.rateBasisPoints, input.feeMode)
+  } catch {
+    return Object.freeze({ ok: false, errorCode: 'SETTLEMENT_FAILED', reason: 'x402_fee_configuration_invalid' })
+  }
+  if (input.markupAtomic !== undefined && input.markupAtomic !== computedMarkupAtomic) {
+    return Object.freeze({ ok: false, errorCode: 'SETTLEMENT_FAILED', reason: 'x402_markup_mismatch' })
+  }
+
   const req = {
     x402Version: input.submission.x402Version,
     paymentPayload: input.submission,
@@ -164,7 +174,7 @@ export async function executeMonetizedX402Submission<Output>(input: Readonly<{
   }
 
   const state = settled.pending ? 'settlement_pending' : 'settled'
-  await input.journal.recordSettlementOutcome({
+  const journalResult = await input.journal.recordSettlementOutcome({
     settlementId: `x402-${input.taskId}-${qualified.nonce.slice(0, 24)}`,
     taskId: input.taskId,
     skuId: input.skuId,
@@ -179,13 +189,21 @@ export async function executeMonetizedX402Submission<Output>(input: Readonly<{
     settledAmountAtomic: qualified.matchedRequirement.amount,
     feeMode: input.feeMode,
     appliedRateBasisPoints: input.rateBasisPoints,
-    markupAtomic: input.markupAtomic,
+    markupAtomic: computedMarkupAtomic,
     txHash: settled.transaction,
     state,
     settleResponse: settled,
     cachedOutput: output,
     recordedAtMs: nowMs,
   })
+  if (!journalResult.ok) {
+    return Object.freeze({
+      ok: false,
+      errorCode: 'SETTLEMENT_FAILED',
+      reason: journalResult.code ?? 'x402_journal_persist_failed',
+      receipt: settled,
+    })
+  }
 
   return Object.freeze({ ok: true, state, receipt: settled, output, replayed: false })
 }

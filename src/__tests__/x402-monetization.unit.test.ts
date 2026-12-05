@@ -379,6 +379,170 @@ describe('a2a-x402 protocol vectors, domain fixes, and SQLite journal parity', (
     })
     expect(replayRun).toMatchObject({ ok: true, state: 'settlement_pending', replayed: true })
     expect(fulfillCount).toBe(1)
+
+    // Promote settlement_pending -> settled in SQLite journal and verify readAssetPeriod includes it
+    const beforePromote = await journal.readAssetPeriod(0, 2_000_000_000_000)
+    expect(beforePromote.lineCount).toBe(1) // only hostedOk's settled line so far
+    const promoted = await journal.recordSettlementOutcome({
+      settlementId: `x402-pending-task-1-${'0xpendingnonce'.slice(0, 24)}`,
+      taskId: 'pending-task-1',
+      skuId: 'sme-pack',
+      agentId: 'agent-1',
+      scheme: 'exact',
+      network: 'eip155:8453',
+      asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+      payTo: '0x209693Bc6afc0C5328bA36FaF03C514EF312287C',
+      payer: '0x857b06519E91e3A54538791bDbb0E22373e36b66',
+      nonce: '0xpendingnonce',
+      requestDigest: EXPECTED_INPUT_DIGEST,
+      settledAmountAtomic: '1000000',
+      feeMode: 'direct-first-party',
+      appliedRateBasisPoints: 0,
+      markupAtomic: '0',
+      txHash: '0xpendingtx',
+      state: 'settled',
+      settleResponse: { success: true, transaction: '0xpendingtx', network: 'eip155:8453' },
+      recordedAtMs: 1_765_000_005_000,
+    })
+    expect(promoted).toEqual({ ok: true, idempotent: false })
+    const afterPromote = await journal.readAssetPeriod(0, 2_000_000_000_000)
+    expect(afterPromote.lineCount).toBe(2)
+
+    // Live HMAC quote enforcement, cross-SKU replay rejection, and multi-option routed-marketplace markup
+    const multiCatalogJson = JSON.stringify([
+      {
+        skuId: 'sku-alpha',
+        skillOrTool: 'commerce.alpha.run',
+        resourceUrl: 'https://local.example/agentic-commerce-os/services/x402/sku-alpha',
+        description: 'Alpha routed SKU',
+        mimeType: 'application/json',
+        feeMode: 'routed-marketplace',
+        rateBasisPoints: 250,
+        options: [
+          {
+            scheme: 'exact',
+            network: 'eip155:8453',
+            asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+            payTo: '0x209693Bc6afc0C5328bA36FaF03C514EF312287C',
+            amountAtomic: '1000000',
+            maxTimeoutSeconds: 600,
+            paymentFlow: 'authorization',
+          },
+          {
+            scheme: 'exact',
+            network: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+            asset: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+            payTo: '2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4',
+            amountAtomic: '4000000',
+            maxTimeoutSeconds: 600,
+            paymentFlow: 'authorization',
+          },
+        ],
+      },
+      {
+        skuId: 'sku-beta',
+        skillOrTool: 'commerce.beta.run',
+        resourceUrl: 'https://local.example/agentic-commerce-os/services/x402/sku-beta',
+        description: 'Beta routed SKU sharing payment tuple',
+        mimeType: 'application/json',
+        feeMode: 'routed-marketplace',
+        rateBasisPoints: 250,
+        options: [{
+          scheme: 'exact',
+          network: 'eip155:8453',
+          asset: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+          payTo: '0x209693Bc6afc0C5328bA36FaF03C514EF312287C',
+          amountAtomic: '1000000',
+          maxTimeoutSeconds: 600,
+          paymentFlow: 'authorization',
+        }],
+      },
+    ])
+    const hmacEnv = {
+      X402_SKU_CATALOG_JSON: multiCatalogJson,
+      X402_FACILITATOR_URL: 'https://facilitator.example',
+      X402_QUOTE_HMAC_KEY: QUOTE_KEY_HEX,
+      X402_VERIFIER_FETCH: async (url: RequestInfo | URL) => {
+        const path = new URL(String(url)).pathname
+        if (path === '/verify') return Response.json({ isValid: true, payer: 'SolPayer111' })
+        return Response.json({ success: true, transaction: '5xSolMultiOpt', network: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp', payer: 'SolPayer111' })
+      },
+    }
+    const alphaChallengeRes = await handleLocalFirstX402(
+      new Request('https://local.example/agentic-commerce-os/services/x402/sku-alpha', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'idempotency-key': 'idem-hmac-multi' },
+        body: JSON.stringify({ run: 1 }),
+      }),
+      hmacEnv,
+      journal,
+    )
+    expect(alphaChallengeRes?.status).toBe(402)
+    const alphaChallenge = await alphaChallengeRes!.json() as { accepts: typeof built.challenge.accepts }
+    const opt0 = alphaChallenge.accepts[0]!
+    const opt1 = alphaChallenge.accepts[1]!
+
+    // Tampered quoteCommitment must fail closed with 402 INVALID_SIGNATURE
+    const tamperedSub = btoa(JSON.stringify({
+      x402Version: 2,
+      accepted: { ...opt1, extra: { ...opt1.extra, quoteCommitment: 'f'.repeat(64) } },
+      payload: { payer: 'SolPayer111', transaction: 'AQAAAA==' },
+    }))
+    const tamperedRes = await handleLocalFirstX402(
+      new Request('https://local.example/agentic-commerce-os/services/x402/sku-alpha', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'idempotency-key': 'idem-hmac-multi', 'payment-signature': tamperedSub },
+        body: JSON.stringify({ run: 1 }),
+      }),
+      hmacEnv,
+      journal,
+    )
+    expect(tamperedRes?.status).toBe(402)
+    await expect(tamperedRes!.json()).resolves.toMatchObject({ ok: false, errorCode: 'INVALID_SIGNATURE' })
+
+    // Cross-SKU replay (sku-alpha quote submitted to sku-beta with resource stripped) must fail closed
+    const crossSkuSub = btoa(JSON.stringify({
+      x402Version: 2,
+      accepted: { ...opt0, extra: { quoteId: opt0.extra?.quoteId, issuedAt: opt0.extra?.issuedAt, expiresAt: opt0.extra?.expiresAt, quoteCommitment: opt0.extra?.quoteCommitment } },
+      payload: { signature: '0x01', authorization: { from: '0x857b06519E91e3A54538791bDbb0E22373e36b66', to: opt0.payTo, value: opt0.amount, validAfter: '0', validBefore: '4000000000', nonce: '0xcrosssku1' } },
+    }))
+    const crossSkuRes = await handleLocalFirstX402(
+      new Request('https://local.example/agentic-commerce-os/services/x402/sku-beta', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'idempotency-key': 'idem-hmac-multi', 'payment-signature': crossSkuSub },
+        body: JSON.stringify({ run: 1 }),
+      }),
+      hmacEnv,
+      journal,
+    )
+    expect(crossSkuRes?.status).toBe(402)
+    await expect(crossSkuRes!.json()).resolves.toMatchObject({ ok: false, errorCode: 'INVALID_SIGNATURE' })
+
+    // Valid options[1] routed-marketplace submission (omitting optional top-level resource) succeeds and journals 250 bps of 4000000 = 100000
+    const validOpt1Sub = btoa(JSON.stringify({
+      x402Version: 2,
+      accepted: opt1,
+      payload: { payer: 'SolPayer111', transaction: 'AQAAAA==' },
+    }))
+    const validOpt1Res = await handleLocalFirstX402(
+      new Request('https://local.example/agentic-commerce-os/services/x402/sku-alpha', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'idempotency-key': 'idem-hmac-multi', 'payment-signature': validOpt1Sub },
+        body: JSON.stringify({ run: 1 }),
+      }),
+      hmacEnv,
+      journal,
+    )
+    expect(validOpt1Res?.status).toBe(200)
+    const solKey = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+    const finalPeriod = await journal.readAssetPeriod(0, Date.now() + 60_000)
+    expect(finalPeriod.totalsByAsset[solKey]).toEqual({
+      network: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+      asset: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+      lineCount: 1,
+      settledAmountAtomic: '4000000',
+      summedMarkupAtomic: '100000',
+    })
     journal.close()
 
     const { publicKey, privateKey } = generateKeyPairSync('ed25519')
