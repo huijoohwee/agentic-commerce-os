@@ -2,11 +2,9 @@ import { packAssets, packEntries } from '../local-first/pack-assets.ts'
 import { createServer } from 'node:http'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { Server } from '@modelcontextprotocol/sdk/server/index.js'
-import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js'
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { BodyError, readLocalBody } from '../shared/local-http-body.ts'
 import { isRecord } from '../shared/http.ts'
+import { dispatchStatelessMcpPost, McpRpcError } from '../shared/mcp-http.ts'
 import { createGraphPackAdapter, digest, PACK_LIMITS, PACK_TOOL, type PackResult } from './workspace-program-pack.ts'
 
 export const PACK_PATH = '/agentic-commerce-os/services/workspace-pack'
@@ -94,41 +92,37 @@ export async function startWorkspacePackHost(options: Options) {
     const disconnect = () => { if (!response.writableFinished) controller.abort() }
     response.once('close', disconnect); request.once('aborted', disconnect); request.once('error', disconnect)
     void (async () => {
-      let mcp: Server | undefined
       try {
         const body = JSON.parse(await readLocalBody(request, controller.signal, PACK_LIMITS.requestBytes))
         if (controller.signal.aborted) throw Error('workspace_pack_cancelled')
         if (request.url === `${PACK_PATH}/api`) return send(200, await options.adapter(body, controller.signal))
-        mcp = new Server({ name: 'agentic-commerce-os-workspace-pack', version: '0.1.0' }, { capabilities: { tools: {} } })
-        mcp.setRequestHandler(ListToolsRequestSchema, async () => ({
-          tools: [{
+        const result = await dispatchStatelessMcpPost({
+          request: new Request(origin + request.url, { method: 'POST',
+            headers: { 'content-type': 'application/json', accept: request.headers.accept ?? '',
+              ...(request.headers['mcp-protocol-version'] ? { 'mcp-protocol-version': String(request.headers['mcp-protocol-version']) } : {}) },
+            signal: controller.signal }),
+          body,
+          serverInfo: { name: 'agentic-commerce-os-workspace-pack', version: '0.1.0' },
+          listTools: () => [{
             name: PACK_TOOL,
             title: 'Create a Workspace Program Pack',
             description: 'Convert supported Python into exact Python, Block/JSON, Markdown and Canvas files. Free. Does not execute code or publish files.',
             inputSchema: PACK_INPUT_SCHEMA,
             annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
           }],
-        }))
-        mcp.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
-          if (params.name !== PACK_TOOL) {
-            throw new McpError(ErrorCode.InvalidParams, 'Unknown tool')
-          }
-          if (!validPackInput(params.arguments)) {
-            return { isError: true, content: [{ type: 'text' as const, text: 'Invalid tool parameters' }] }
-          }
-          try {
-            const result = await options.adapter(params.arguments, controller.signal)
-            return { content: [{ type: 'text' as const, text: JSON.stringify(result) }], structuredContent: { result } }
-          } catch {
-            return { isError: true, content: [{ type: 'text' as const, text: 'Workspace conversion refused. Check source, digest and supported Python syntax.' }] }
-          }
+          callTool: async (params) => {
+            if (params.name !== PACK_TOOL) throw new McpRpcError(-32_602, 'Unknown tool')
+            if (!validPackInput(params.arguments)) {
+              return { isError: true, content: [{ type: 'text' as const, text: 'Invalid tool parameters' }] }
+            }
+            try {
+              const converted = await options.adapter(params.arguments, controller.signal)
+              return { content: [{ type: 'text' as const, text: JSON.stringify(converted) }], structuredContent: { result: converted } }
+            } catch {
+              return { isError: true, content: [{ type: 'text' as const, text: 'Workspace conversion refused. Check source, digest and supported Python syntax.' }] }
+            }
+          },
         })
-        const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true })
-        await mcp.connect(transport)
-        const result = await transport.handleRequest(new Request(origin + request.url, { method: 'POST',
-          headers: { 'content-type': 'application/json', accept: request.headers.accept ?? '',
-            ...(request.headers['mcp-protocol-version'] ? { 'mcp-protocol-version': String(request.headers['mcp-protocol-version']) } : {}) },
-          signal: controller.signal }), { parsedBody: body })
         const text = await result.text()
         if (Buffer.byteLength(text) >= 500000) throw Error('workspace_pack_result_limit')
         send(result.status, text)
@@ -136,10 +130,8 @@ export async function startWorkspacePackHost(options: Options) {
         const message = error instanceof Error && /^workspace_pack_[a-z_]+$/.test(error.message) ? error.message : 'workspace_pack_request_refused'
         failure(controller.signal.aborted ? 504 : error instanceof BodyError ? error.status : error instanceof SyntaxError ? 400 : 422, message)
       } finally {
-        try { await mcp?.close() } finally {
-          clearTimeout(timer); controllers.delete(controller); active--
-          response.off('close', disconnect); request.off('aborted', disconnect)
-        }
+        clearTimeout(timer); controllers.delete(controller); active--
+        response.off('close', disconnect); request.off('aborted', disconnect)
       }
     })().catch(() => failure(503, 'workspace_pack_unavailable'))
   })
