@@ -84,7 +84,7 @@
   "dependencies": {
     "@cloudflare/sandbox": "0.12.9",
     "@modelcontextprotocol/sdk": "1.32.1",
-    "agentic-geo": "github:huijoohwee/agentic-geo#187253af825d40cb6781f938b747ca3e5d27b40f",
+    "agentic-geo": "github:huijoohwee/agentic-geo#7c4cdb10a3e9d355d784f451b64881e80cd748bb",
     "zod": "4.4.3"
   },
   "devDependencies": {
