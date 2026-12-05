@@ -6,8 +6,17 @@ import { handleCoreRequest } from './core-http-handler.js'
 import { IntentRoute } from './intent-route.js'
 import { RevenueLedger } from './revenue-ledger.js'
 import { ThemeDeployment } from './theme-deployment-store.js'
+import { X402SettlementJournal } from './x402-settlement-journal.js'
 
-export { AgentRegistry, AuthoringClaim, CheckoutSession, IntentRoute, RevenueLedger, ThemeDeployment }
+export {
+  AgentRegistry,
+  AuthoringClaim,
+  CheckoutSession,
+  IntentRoute,
+  RevenueLedger,
+  ThemeDeployment,
+  X402SettlementJournal,
+}
 
 export default {
   async fetch(request: Request, env: CoreEnv): Promise<Response> {

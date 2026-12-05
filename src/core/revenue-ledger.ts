@@ -15,6 +15,12 @@ export type RevenueLine = Readonly<{
   recordedAt: string
 }>
 
+export type CurrencyPeriodSummary = Readonly<{
+  lineCount: number
+  settledAmountMinor: number
+  summedMarkupMinor: number
+}>
+
 export class RevenueLedger extends DurableObject<CoreEnv> {
   readonly #sql: SqlStorage
 
@@ -65,18 +71,30 @@ export class RevenueLedger extends DurableObject<CoreEnv> {
     return Object.freeze({ ok: true, idempotent: result.rowsWritten === 0, line: stored })
   }
 
-  async readPeriod(startInclusiveMs: number, endExclusiveMs: number): Promise<unknown> {
+  async readPeriod(startInclusiveMs: number, endExclusiveMs: number, currencyFilter?: string): Promise<unknown> {
     if (!Number.isSafeInteger(startInclusiveMs)
       || !Number.isSafeInteger(endExclusiveMs)
       || startInclusiveMs < 0
       || endExclusiveMs <= startInclusiveMs) return rejected('revenue_period_malformed')
-    const rows = this.#sql.exec<StoredRevenueLine>(
-      `SELECT * FROM revenue_line WHERE recorded_at_ms >= ? AND recorded_at_ms < ?
-       ORDER BY recorded_at_ms ASC, settlement_id ASC LIMIT ?`,
-      startInclusiveMs,
-      endExclusiveMs,
-      MAXIMUM_REVENUE_PERIOD_LINES + 1,
-    ).toArray()
+    if (currencyFilter !== undefined && !CURRENCY_PATTERN.test(currencyFilter)) {
+      return rejected('revenue_period_currency_malformed')
+    }
+    const rows = currencyFilter !== undefined
+      ? this.#sql.exec<StoredRevenueLine>(
+          `SELECT * FROM revenue_line WHERE recorded_at_ms >= ? AND recorded_at_ms < ? AND currency = ?
+           ORDER BY recorded_at_ms ASC, settlement_id ASC LIMIT ?`,
+          startInclusiveMs,
+          endExclusiveMs,
+          currencyFilter,
+          MAXIMUM_REVENUE_PERIOD_LINES + 1,
+        ).toArray()
+      : this.#sql.exec<StoredRevenueLine>(
+          `SELECT * FROM revenue_line WHERE recorded_at_ms >= ? AND recorded_at_ms < ?
+           ORDER BY recorded_at_ms ASC, settlement_id ASC LIMIT ?`,
+          startInclusiveMs,
+          endExclusiveMs,
+          MAXIMUM_REVENUE_PERIOD_LINES + 1,
+        ).toArray()
     if (rows.length > MAXIMUM_REVENUE_PERIOD_LINES) {
       return Object.freeze({
         ok: false,
@@ -85,14 +103,37 @@ export class RevenueLedger extends DurableObject<CoreEnv> {
       })
     }
     const lines = rows.map(readRevenueLine)
-    const summedMarkupMinor = lines.reduce((total, line) => total + line.markupMinor, 0)
-    if (!Number.isSafeInteger(summedMarkupMinor)) return rejected('revenue_period_sum_out_of_range')
+    const totals: Record<string, { lineCount: number; settledAmountMinor: number; summedMarkupMinor: number }> = {}
+    for (const line of lines) {
+      const bucket = totals[line.currency] ?? { lineCount: 0, settledAmountMinor: 0, summedMarkupMinor: 0 }
+      const nextSettled = bucket.settledAmountMinor + line.settledAmountMinor
+      const nextMarkup = bucket.summedMarkupMinor + line.markupMinor
+      if (!Number.isSafeInteger(nextSettled) || !Number.isSafeInteger(nextMarkup)) {
+        return rejected('revenue_period_sum_out_of_range')
+      }
+      totals[line.currency] = {
+        lineCount: bucket.lineCount + 1,
+        settledAmountMinor: nextSettled,
+        summedMarkupMinor: nextMarkup,
+      }
+    }
+    const currencies = Object.keys(totals).sort()
+    const totalsByCurrency = Object.freeze(Object.fromEntries(
+      currencies.map(code => [code, Object.freeze({ ...totals[code]! })]),
+    )) as Readonly<Record<string, CurrencyPeriodSummary>>
+    // Never add minor integers across distinct ISO-4217 currencies (e.g. USD cents + JPY yen).
+    const summedMarkupMinor = currencies.length === 0
+      ? 0
+      : currencies.length === 1
+        ? totalsByCurrency[currencies[0]!]!.summedMarkupMinor
+        : null
     return Object.freeze({
       ok: true,
       startInclusiveMs,
       endExclusiveMs,
       lines: Object.freeze(lines),
       summedMarkupMinor,
+      totalsByCurrency,
       lineCount: lines.length,
     })
   }

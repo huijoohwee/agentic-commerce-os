@@ -1,13 +1,9 @@
 import { DurableObject } from 'cloudflare:workers'
 import { constantTimeTextMatch } from '../shared/auth.js'
 import { canonicalJson, sha256Hex } from '../shared/digest.js'
-import { settledResult } from './checkout-finalization.js'
-import {
-  createSettlementMarkupOutbox,
-  readSettlementMarkupOutbox,
-  recordSettlementMarkup,
-  type MarkupOutcome,
-} from './checkout-markup.js'
+import { resumeStoredSettledFinalization, settledResult } from './checkout-finalization.js'
+import { createSettlementMarkupOutbox, readSettlementMarkupOutbox, recordSettlementMarkup } from './checkout-markup.js'
+import { restoreSettlementReceipt } from './checkout-receipts.js'
 import {
   reconcileSettlement,
   requestGuardrail,
@@ -25,21 +21,19 @@ import {
   type CheckoutPrepareInput,
   type StoredCheckout,
 } from './checkout-state.js'
-import { restoreSettlementReceipt } from './checkout-receipts.js'
 import { readRateBasisPoints } from './take-rate.js'
 import {
-  MAXIMUM_OBSERVATION_RETRIES,
+  applyObservationOutcome,
+  isChangeEvent,
   OBSERVATION_INTERVAL_MS,
   observeHeldOffer,
-  type ChangeEvent,
+  selectUnacknowledgedBlockers,
   type HeldOffer,
-  type ObservationOutcome,
+  type StoredObservationEvent,
 } from './offer-watch.js'
 
 export type { CheckoutConfirmInput, CheckoutPrepareInput } from './checkout-state.js'
 const CONFIRMATION_TTL_MS = 10 * 60 * 1_000
-const MARKUP_RETRY_MAX_MS = 15 * 60 * 1_000
-const BLOCKING_EVENT_TYPES = Object.freeze(['offer_changed', 'offer_observation_suspended', 'offer_agent_inactive'])
 
 export class CheckoutSession extends DurableObject<CoreEnv> {
   readonly #sql: SqlStorage
@@ -195,7 +189,7 @@ export class CheckoutSession extends DurableObject<CoreEnv> {
       return rejected('guardrail_receipt_required')
     }
 
-    const blockers = this.#unacknowledgedBlockingEvents()
+    const blockers = selectUnacknowledgedBlockers(this.#events())
     const blockerDigest = await digestCheckoutBlockers(blockers)
     const inactive = blockers.findLast(({ eventType }) => eventType === 'offer_agent_inactive')
     if (inactive) {
@@ -216,8 +210,6 @@ export class CheckoutSession extends DurableObject<CoreEnv> {
     const appliedRateBasisPoints = readRateBasisPoints(this.env.AG_TAKE_RATE_BASIS_POINTS)
     if (appliedRateBasisPoints === null) return rejected('rate_basis_points_invalid')
     const idempotencyKey = `checkout-confirm:${input.checkoutId}`
-    // Arm recovery before consuming the confirmation. If alarm persistence is
-    // unavailable, the checkout remains retryable and no provider call occurs.
     if (!await this.#armRecoveryAlarm()) return rejected('checkout_recovery_alarm_unavailable')
     let confirmationRecorded = false
     this.ctx.storage.transactionSync(() => {
@@ -233,10 +225,7 @@ export class CheckoutSession extends DurableObject<CoreEnv> {
       confirmationRecorded = update.rowsWritten === 1
       if (confirmationRecorded) {
         for (const blocker of blockers) {
-          this.#appendEvent('offer_change_acknowledged', {
-            eventSequence: blocker.sequence,
-            blockerDigest,
-          })
+          this.#appendEvent('offer_change_acknowledged', { eventSequence: blocker.sequence, blockerDigest })
         }
         this.#appendEvent('human_confirmed', {
           checkoutId: input.checkoutId,
@@ -288,6 +277,7 @@ export class CheckoutSession extends DurableObject<CoreEnv> {
       await this.#observeHeldOffer()
     })
   }
+
   async #observeHeldOffer(): Promise<void> {
     const state = this.#read()
     if (!state || !['confirmation_required', 'confirming', 'reconciliation_required'].includes(state.state)) {
@@ -303,9 +293,15 @@ export class CheckoutSession extends DurableObject<CoreEnv> {
       failedAttempts: state.observation_failure_count ?? 0,
     })
     const outcome = await observeHeldOffer(this.env, held)
-    const suspended = this.#recordObservation(outcome)
+    const suspended = applyObservationOutcome(outcome, {
+      inTransaction: (work) => this.ctx.storage.transactionSync(work),
+      appendEvent: (eventType, evidence) => { this.#appendEvent(eventType, evidence) },
+      hasEvent: (eventType) => this.#events(eventType).length > 0,
+      setFailures: (value) => this.#setObservationFailures(value),
+    })
     if (!suspended) await this.ctx.storage.setAlarm(Date.now() + OBSERVATION_INTERVAL_MS)
   }
+
   async status(): Promise<unknown> {
     const state = this.#read()
     if (!state) return rejected('checkout_not_found')
@@ -317,6 +313,7 @@ export class CheckoutSession extends DurableObject<CoreEnv> {
       events: Object.freeze(this.#events()),
     })
   }
+
   async #reconcile(state: StoredCheckout, digest: string, key: string): Promise<unknown> {
     if (readRateBasisPoints(state.applied_rate_basis_points) === null) {
       return this.#requireReconciliation('rate_basis_points_pin_required')
@@ -333,10 +330,8 @@ export class CheckoutSession extends DurableObject<CoreEnv> {
     })
     return this.#consumeSettlement(await reconcileSettlement(this.env, state, digest, key), true)
   }
-  async #consumeSettlement(
-    provider: SettlementProviderResult,
-    idempotent: boolean,
-  ): Promise<unknown> {
+
+  async #consumeSettlement(provider: SettlementProviderResult, idempotent: boolean): Promise<unknown> {
     if (!provider.ok) return this.#requireReconciliation(provider.code)
     const pending = this.#read()
     if (!pending) return rejected('checkout_persistence_failed')
@@ -364,146 +359,74 @@ export class CheckoutSession extends DurableObject<CoreEnv> {
   }
 
   async #resumeSettledFinalization(state: StoredCheckout, idempotent: boolean): Promise<unknown> {
-    const providerResult = JSON.parse(state.provider_result_json ?? 'null') as unknown
-    if (state.markup_finalization_state === 'completed' && state.markup_finalization_json) {
-      return settledResult(providerResult, idempotent, JSON.parse(state.markup_finalization_json) as unknown)
-    }
-    let observationStopDisposition: 'completed' | 'deferred' = 'completed'
-    try {
-      await this.ctx.storage.setAlarm(Date.now() + OBSERVATION_INTERVAL_MS)
-      this.#recordObservationStopped('settled')
-    } catch {
-      observationStopDisposition = 'deferred'
-    }
-    const receipt = await restoreSettlementReceipt(state.settlement_receipt_json, {
-      checkoutId: state.checkout_id,
-      offerId: state.offer_id,
-      amountMinor: state.amount_minor,
-      currency: state.currency,
-      idempotencyKey: state.settlement_idempotency_key ?? '',
-      humanConfirmationDigest: state.human_confirmation_digest ?? '',
-      guardrailReceiptDigest: state.guardrail_receipt_digest ?? '',
-      providerRevision: state.offer_provider_revision,
-    })
-    const markupOutbox = readSettlementMarkupOutbox(state.markup_outbox_json)
-    let markup: MarkupOutcome
-    try {
-      markup = receipt && markupOutbox
-        ? await recordSettlementMarkup(this.env, markupOutbox)
-        : Object.freeze({ stage: 'deferred', failingStage: 'unexpected', attempts: 3 })
-    } catch {
-      markup = Object.freeze({ stage: 'deferred', failingStage: 'unexpected', attempts: 3 })
-    }
-    const retryAttempt = this.#events('markup_deferred').length + 1
-    const retryAt = markup.stage === 'deferred'
-      ? Date.now() + Math.min(MARKUP_RETRY_MAX_MS, OBSERVATION_INTERVAL_MS * (2 ** Math.min(retryAttempt - 1, 4)))
-      : null
-    const finalization = Object.freeze({
-      ...markup,
-      evidenceDisposition: 'persisted' as const,
-      observationStopDisposition,
-      retryAt,
-    })
-    try {
-      this.ctx.storage.transactionSync(() => {
-        if (markup.stage === 'deferred' || this.#events('markup_recorded').length === 0) {
-          this.#appendEvent(
-            markup.stage === 'recorded' ? 'markup_recorded' : 'markup_deferred',
-            { settlementId: receipt?.settlementId ?? null, ...markup, retryAttempt, retryAt },
+    return resumeStoredSettledFinalization(state, idempotent, {
+      retryBaseMs: OBSERVATION_INTERVAL_MS,
+      armAndStopObservation: async () => {
+        await this.ctx.storage.setAlarm(Date.now() + OBSERVATION_INTERVAL_MS)
+        this.#recordObservationStopped('settled')
+      },
+      resolveSettlementIdAndMarkup: async () => {
+        const receipt = await restoreSettlementReceipt(state.settlement_receipt_json, {
+          checkoutId: state.checkout_id,
+          offerId: state.offer_id,
+          amountMinor: state.amount_minor,
+          currency: state.currency,
+          idempotencyKey: state.settlement_idempotency_key ?? '',
+          humanConfirmationDigest: state.human_confirmation_digest ?? '',
+          guardrailReceiptDigest: state.guardrail_receipt_digest ?? '',
+          providerRevision: state.offer_provider_revision,
+        })
+        const outbox = readSettlementMarkupOutbox(state.markup_outbox_json)
+        const markup = receipt && outbox
+          ? await recordSettlementMarkup(this.env, outbox)
+          : Object.freeze({ stage: 'deferred' as const, failingStage: 'unexpected' as const, attempts: 3 as const })
+        return Object.freeze({ settlementId: receipt?.settlementId ?? null, markup })
+      },
+      countDeferredEvents: () => this.#events('markup_deferred').length,
+      hasRecordedMarkupEvent: () => this.#events('markup_recorded').length > 0,
+      persistFinalization: (eventType, evidence, nextState, finalizationJson) => {
+        this.ctx.storage.transactionSync(() => {
+          if (eventType) this.#appendEvent(eventType, evidence)
+          this.#sql.exec(
+            `UPDATE checkout_state SET markup_finalization_state = ?, markup_finalization_json = ?,
+              updated_at = ? WHERE singleton = 1 AND state = 'settled'`,
+            nextState,
+            finalizationJson,
+            new Date().toISOString(),
           )
-        }
-        this.#sql.exec(
-          `UPDATE checkout_state SET markup_finalization_state = ?, markup_finalization_json = ?,
-            updated_at = ? WHERE singleton = 1 AND state = 'settled'`,
-          markup.stage === 'recorded' ? 'completed' : 'pending',
-          canonicalJson(finalization),
-          new Date().toISOString(),
-        )
-      })
-    } catch {
-      return settledResult(providerResult, idempotent, Object.freeze({
-        ...markup,
-        evidenceDisposition: 'response-only-deferred' as const,
-        observationStopDisposition,
-      }))
-    }
-    try {
-      if (retryAt === null) await this.ctx.storage.deleteAlarm()
-      else await this.ctx.storage.setAlarm(retryAt)
-    } catch { /* The already-armed recovery alarm remains the fallback. */ }
-    return settledResult(providerResult, idempotent, finalization)
+        })
+      },
+      updateAlarm: async (retryAt) => {
+        if (retryAt === null) await this.ctx.storage.deleteAlarm()
+        else await this.ctx.storage.setAlarm(retryAt)
+      },
+    })
   }
 
   async #armRecoveryAlarm(): Promise<boolean> {
     try { await this.ctx.storage.setAlarm(Date.now() + OBSERVATION_INTERVAL_MS) } catch { return false }
     return await this.ctx.storage.getAlarm() !== null
   }
-  #recordObservation(outcome: ObservationOutcome): boolean {
-    if (outcome.kind === 'changed') {
-      this.ctx.storage.transactionSync(() => {
-        for (const event of outcome.events) this.#appendEvent(event.eventType, event)
-        this.#setObservationFailures(0)
-      })
-      return false
-    }
-    if (outcome.kind === 'agent-inactive') {
-      if (this.#events('offer_agent_inactive').length === 0) {
-        this.#appendEvent('offer_agent_inactive', { agentId: outcome.agentId, observedAt: new Date().toISOString() })
-      }
-      return false
-    }
-    if (outcome.kind === 'failed') {
-      this.ctx.storage.transactionSync(() => {
-        this.#setObservationFailures(outcome.attempt)
-        this.#appendEvent('offer_observation_failed', {
-          attempt: outcome.attempt,
-          observedAt: new Date().toISOString(),
-        })
-      })
-      return false
-    }
-    if (outcome.kind === 'suspended') {
-      if (this.#events('offer_observation_suspended').length === 0) {
-        this.#appendEvent('offer_observation_suspended', {
-          attempts: MAXIMUM_OBSERVATION_RETRIES,
-          observedAt: new Date().toISOString(),
-        })
-      }
-      this.#setObservationFailures(MAXIMUM_OBSERVATION_RETRIES)
-      return true
-    }
-    this.#setObservationFailures(0)
-    return false
-  }
-  #unacknowledgedBlockingEvents(): StoredEvent[] {
-    const acknowledged = new Set(this.#events('offer_change_acknowledged').map(({ evidence }) => (
-      isRecord(evidence) && Number.isSafeInteger(evidence.eventSequence) ? Number(evidence.eventSequence) : -1
-    )))
-    return this.#events().filter(({ eventType }) => BLOCKING_EVENT_TYPES.includes(eventType))
-      .filter(({ sequence }) => !acknowledged.has(sequence))
-  }
+
   async #withOfferGate<Result>(operation: () => Promise<Result>): Promise<Result> {
     const prior = this.#offerGate
     let release: () => void = () => undefined
-    this.#offerGate = new Promise<void>((resolve) => {
-      release = resolve
-    })
+    this.#offerGate = new Promise<void>((resolve) => { release = resolve })
     await prior
-    try {
-      return await operation()
-    } finally {
-      release()
-    }
+    try { return await operation() } finally { release() }
   }
+
   async #stopObservation(reason: 'settled' | 'closed'): Promise<void> {
     this.#recordObservationStopped(reason)
     await this.ctx.storage.deleteAlarm()
   }
+
   #recordObservationStopped(reason: 'settled' | 'closed'): void {
     if (this.#events('offer_observation_stopped').length === 0) {
       this.#appendEvent('offer_observation_stopped', { reason, stoppedAt: new Date().toISOString() })
     }
   }
+
   #prepareFailure(code: string): unknown {
     this.ctx.storage.transactionSync(() => {
       this.#sql.exec("UPDATE checkout_state SET state = 'failed', failure_code = ?, updated_at = ? WHERE singleton = 1", code, new Date().toISOString())
@@ -557,7 +480,7 @@ export class CheckoutSession extends DurableObject<CoreEnv> {
     return this.#sql.exec<{ sequence: number }>('SELECT MAX(sequence) AS sequence FROM checkout_event').one()?.sequence ?? 0
   }
 
-  #events(eventType?: string): StoredEvent[] {
+  #events(eventType?: string): StoredObservationEvent[] {
     const rows = eventType
       ? this.#sql.exec<StoredEventRow>(
           'SELECT sequence, event_type, evidence_json, created_at FROM checkout_event WHERE event_type = ? ORDER BY sequence',
@@ -582,18 +505,3 @@ export class CheckoutSession extends DurableObject<CoreEnv> {
 type StoredEventRow = Readonly<{
   sequence: number; event_type: string; evidence_json: string; created_at: string
 }>
-
-type StoredEvent = Readonly<{
-  sequence: number; eventType: string; evidence: unknown; createdAt: string
-}>
-
-function isChangeEvent(value: unknown): value is ChangeEvent {
-  return isRecord(value)
-    && value.eventType === 'offer_changed'
-    && ['priceMinor', 'available', 'agentActive'].includes(String(value.attribute))
-    && 'observedValue' in value
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}

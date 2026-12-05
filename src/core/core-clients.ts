@@ -4,6 +4,7 @@ import type { CheckoutSession } from './checkout-session.js'
 import type { IntentRoute } from './intent-route.js'
 import type { RevenueLedger } from './revenue-ledger.js'
 import type { ThemeDeployment } from './theme-deployment-store.js'
+import type { X402SettlementJournal } from './x402-settlement-journal.js'
 
 export type AgentRegistryClient = Readonly<{
   preflightRegistration: AgentRegistry['preflightRegistration']
@@ -36,6 +37,10 @@ export function themeDeploymentStub(env: CoreEnv, merchantId: string): DurableOb
 }
 
 export function authoringClaimStub(env: CoreEnv, _scope: string): DurableObjectStub<AuthoringClaim> {
-  // All semantic scopes share one coordinator so disjointness is decided atomically.
   return env.AUTHORING_CLAIM.getByName(env.REGISTRY_ID) as unknown as DurableObjectStub<AuthoringClaim>
+}
+
+export function x402SettlementJournalStub(env: CoreEnv): DurableObjectStub<X402SettlementJournal> {
+  if (!env.X402_SETTLEMENT_JOURNAL) throw new Error('a2a_x402_live_settlement_boundary_closed')
+  return env.X402_SETTLEMENT_JOURNAL.getByName(env.REGISTRY_ID) as unknown as DurableObjectStub<X402SettlementJournal>
 }
