@@ -42,7 +42,7 @@
   "public/local-first/agentic-geo-core.mjs": {
     "owner": "agentic-geo",
     "source": "src/core.mjs",
-    "pin": "7c4cdb10a3e9d355d784f451b64881e80cd748bb"
+    "pin": "187253af825d40cb6781f938b747ca3e5d27b40f"
   },
   "public/local-first/calendar.css": {
     "owner": "agentic-design-system",
