@@ -15,6 +15,7 @@ const fixture = readFileSync(join(packagePath, 'demo.json'), 'utf8')
 const requestArgs = { sourceId: 'XA/financial-reference', key: 'F1' }
 const tool = 'reference.records.find'
 const names = ['reference.sources.list', 'reference.source.describe', tool]
+const allNames = [...names, 'finance.repayment.scenario']
 const run = (file, args, options) => execFileSync(file, args, { encoding: 'utf8', timeout: 30_000,
   stdio: ['ignore', 'pipe', 'pipe'], ...options })
 const offlineGuard = `import net from 'node:net';
@@ -50,7 +51,7 @@ test('reference package acceptance', { timeout: 90_000 }, async t => {
   let demo
   await t.test('clean-machine (MRD-V8)', () => {
     assert.deepEqual(readdirSync(checkoutFree), [])
-    assert.deepEqual(packed.files.map(file => file.path).sort(), ['README.md', 'dist/cli.mjs', 'package.json'])
+    assert.deepEqual(packed.files.map(file => file.path).sort(), ['README.md', 'dist/cli.mjs', 'package.json', 'server.json'])
     assert.ok(packed.files.find(file => file.path === 'dist/cli.mjs').size < 500_000)
     const pkg = JSON.parse(run('tar', ['-xOf', tarball, 'package/package.json'], options))
     for (const key of ['dependencies', 'optionalDependencies', 'peerDependencies'])
@@ -86,12 +87,17 @@ test('reference package acceptance', { timeout: 90_000 }, async t => {
     assert.deepEqual(local, demo)
     const bin = join(checkoutFree, 'package/dist/cli.mjs')
     const served = await connect(process.execPath, [bin, 'serve', '--demo'], options, async client => {
-      assert.deepEqual((await client.listTools()).tools.map(t => t.name), names)
+      assert.deepEqual((await client.listTools()).tools.map(t => t.name), allNames)
       const refused = await client.callTool({ name: 'pack.list', arguments: {} })
       assert.equal(refused.isError, true)
       return call(client)
     })
     assert.deepEqual(served, demo)
+    const refOnly = await connect(process.execPath, [bin, 'serve', '--demo', '--profile', 'reference'], options, async client => {
+      assert.deepEqual((await client.listTools()).tools.map(t => t.name), names)
+      return call(client)
+    })
+    assert.deepEqual(refOnly, demo)
 
     const env = { RELEASE_CANDIDATE_SHA: 'local-unreleased', MSME_REFERENCE_DEMO: fixture }
     const response = await fetchLocalFirst(request('127.0.0.1', tool, requestArgs), env)
