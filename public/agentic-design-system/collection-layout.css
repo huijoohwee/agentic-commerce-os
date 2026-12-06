@@ -134,6 +134,17 @@ table[data-agentic-table-fit="container"] {
   .agentic-collection-item[data-layout="list"]:is(button, [role="button"], a) {
     min-block-size: var(--agentic-row-height-touch);
   }
+  .agentic-collection-leading {
+    inline-size: var(--agentic-control-height-touch);
+    block-size: var(--agentic-control-height-touch);
+  }
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) .agentic-collection-item[data-layout="list"]:is(button, [role="button"], a) {
+  min-block-size: var(--agentic-row-height-touch);
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) .agentic-collection-leading {
+  inline-size: var(--agentic-control-height-touch);
+  block-size: var(--agentic-control-height-touch);
 }
 
 .agentic-sticky-header[data-agentic-collection-toolbar] {

@@ -1,7 +1,26 @@
+import { isDismissEscape } from './floating-panel.js'
 import { createDesignIcon } from './toolbar-icons.js'
 
-/** The host owns the map engine, data, camera and selection. */
-export function createMapPanel(doc, { title, fitLabel, onFit, credit }) {
+function replace(node, ...children) {
+  if (node.replaceChildren) node.replaceChildren(...children)
+  else { node.children = []; node.append(...children) }
+}
+
+/**
+ * The host owns the map engine, data, camera and selection.
+ * `onDismiss` fires on Escape while the host shows the selection region (`selection.hidden` is false);
+ * the host clears the selection and returns focus.
+ */
+export function createMapPanel(doc, {
+  title, fitLabel, onFit, credit, onDismiss,
+  toggleLabel, expandedLabel, onToggle, expanded = false,
+}) {
+  const hasToggle = toggleLabel !== undefined || onToggle !== undefined || expandedLabel !== undefined
+  if (hasToggle && (!toggleLabel || typeof onToggle !== 'function' || typeof expanded !== 'boolean' ||
+      (expandedLabel !== undefined && !expandedLabel))) {
+    throw new TypeError('Invalid map panel toggle binding')
+  }
+  let currentExpanded = expanded
   const element = doc.createElement('section')
   element.className = 'agentic-panel-card agentic-map-panel'
   element.setAttribute('aria-label', title)
@@ -11,12 +30,42 @@ export function createMapPanel(doc, { title, fitLabel, onFit, credit }) {
   const heading = doc.createElement('h2')
   heading.className = 'agentic-panel-title'
   heading.textContent = title
+  const actions = doc.createElement('div')
+  actions.className = 'agentic-map-actions'
+  let toggle = null
+  function syncExpanded() {
+    if (currentExpanded) element.setAttribute('data-agentic-map-expanded', 'true')
+    else element.removeAttribute?.('data-agentic-map-expanded')
+    if (!toggle) return
+    toggle.setAttribute('aria-pressed', String(currentExpanded))
+    const label = currentExpanded && expandedLabel ? expandedLabel : toggleLabel
+    replace(toggle, createDesignIcon(currentExpanded ? 'Minimize2' : 'Maximize2', doc), label)
+  }
+  function setExpanded(next) {
+    if (typeof next !== 'boolean') throw new TypeError('Map panel expanded state must be boolean')
+    currentExpanded = next
+    syncExpanded()
+    return currentExpanded
+  }
+  if (hasToggle) {
+    toggle = doc.createElement('button')
+    toggle.type = 'button'
+    toggle.className = 'agentic-toolbar-item'
+    toggle.setAttribute('data-agentic-map-toggle', 'true')
+    toggle.addEventListener('click', () => {
+      setExpanded(!currentExpanded)
+      onToggle(currentExpanded)
+    })
+    actions.append(toggle)
+  }
+  syncExpanded()
   const fit = doc.createElement('button')
   fit.type = 'button'
   fit.className = 'agentic-toolbar-item'
   fit.append(createDesignIcon('LocateFixed', doc), fitLabel)
   fit.addEventListener('click', onFit)
-  header.append(heading, fit)
+  actions.append(fit)
+  header.append(heading, actions)
 
   const viewport = doc.createElement('div')
   viewport.className = 'agentic-map-viewport'
@@ -30,7 +79,14 @@ export function createMapPanel(doc, { title, fitLabel, onFit, credit }) {
   attribution.className = 'agentic-map-attribution'
   attribution.append(credit)
   element.append(header, viewport, selection, status, attribution)
-  return { element, viewport, selection, status, fit }
+  // An open group list handles its own Escape first and stops it, so it never reaches this listener.
+  element.addEventListener('keydown', event => {
+    if (selection.hidden || !isDismissEscape(event, element)) return
+    event.preventDefault()
+    event.stopPropagation()
+    onDismiss?.()
+  })
+  return { element, viewport, selection, status, fit, toggle, setExpanded, get expanded() { return currentExpanded } }
 }
 
 /** Native button for map engines which accept an HTML marker. */
@@ -47,6 +103,74 @@ export function createMapMarker(doc, { label, glyph, onSelect }) {
   button.append(mark)
   button.addEventListener('click', onSelect)
   return button
+}
+
+/** Toggle the non-destructive hover/focus preview attribute on a marker, group wrapper, or SVG place node. */
+export function setMapMarkerPreview(target, preview) {
+  if (!target) return
+  const node = target.className === 'agentic-map-group' || target.classList?.contains('agentic-map-group')
+    ? (target.firstElementChild ?? target.children?.[0])
+    : target
+  if (!node) return
+  if (preview) node.setAttribute('data-agentic-preview', 'true')
+  else node.removeAttribute?.('data-agentic-preview')
+}
+
+let groupSerial = 0
+
+/** Pins that share one screen point. Choosing a member calls onSelect(id); the host owns the members and their camera. */
+export function createMapGroupMarker(doc, { label, countLabel, members, onSelect, onActivate }) {
+  if (!Array.isArray(members) || members.length < 2 || typeof onSelect !== 'function' ||
+      onActivate !== undefined && typeof onActivate !== 'function') {
+    throw new TypeError('Invalid map group marker binding')
+  }
+  const root = doc.createElement('div')
+  root.className = 'agentic-map-group'
+  const toggle = doc.createElement('button')
+  toggle.type = 'button'
+  toggle.className = 'agentic-map-marker agentic-map-marker--group'
+  toggle.title = label
+  toggle.setAttribute('aria-label', label)
+  toggle.setAttribute('aria-expanded', 'false')
+  const mark = doc.createElement('span')
+  mark.className = 'agentic-map-marker-glyph'
+  mark.textContent = countLabel
+  toggle.append(mark)
+  const list = doc.createElement('ul')
+  list.className = 'agentic-map-group-list'
+  list.id = 'agentic-map-group-' + (++groupSerial)
+  list.hidden = true
+  toggle.setAttribute('aria-controls', list.id)
+  function setOpen(open, focusToggle = false) {
+    list.hidden = !open
+    toggle.setAttribute('aria-expanded', String(open))
+    if (focusToggle) toggle.focus({ preventScroll: true })
+  }
+  for (const member of members) {
+    const item = doc.createElement('li')
+    const choice = doc.createElement('button')
+    choice.type = 'button'
+    choice.textContent = member.label
+    choice.addEventListener('click', () => {
+      setOpen(false, true)
+      onSelect(member.id)
+    })
+    item.append(choice)
+    list.append(item)
+  }
+  toggle.addEventListener('click', () => {
+    if (list.hidden && onActivate?.() === true) return
+    setOpen(list.hidden)
+  })
+  root.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || list.hidden || event.defaultPrevented) return
+    event.preventDefault()
+    event.stopPropagation()
+    setOpen(false, true)
+  })
+  root.setOpen = setOpen
+  root.append(toggle, list)
+  return root
 }
 
 /** Resolve the palette after the panel stylesheet and host theme have loaded. */
