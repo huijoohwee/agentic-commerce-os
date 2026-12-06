@@ -6,147 +6,13 @@ import {
 import { node, button, labelled } from './planning-grid.js';
 import { METRICS, DIMENSION_AXES, formatValue } from './planning-catalog.js';
 import { createKeyTypeValueRows, createFieldTypeIcon } from './key-type-value.js';
+import {
+  exportPlanningCsvSheet, exportPlanningMonthlyCsv, exportPlanningWorkbook,
+  importPlanningCsv, importPlanningWorkbook, planningWorkbookMimeType,
+} from './planning-workbook.js';
 
-const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const CRC_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let i = 0; i < 256; i++) {
-    let c = i;
-    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
-    table[i] = c >>> 0;
-  }
-  return table;
-})();
-
-function crc32(bytes) {
-  let c = 0xFFFFFFFF;
-  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
-  return (c ^ 0xFFFFFFFF) >>> 0;
-}
-
-function storeZip(entries) {
-  const enc = new TextEncoder(), locals = [], centrals = [];
-  let offset = 0;
-  for (const [name, content] of entries) {
-    const nameBytes = enc.encode(name), data = typeof content === 'string' ? enc.encode(content) : content;
-    const sum = crc32(data), size = data.length, local = new Uint8Array(30 + nameBytes.length + size), lv = new DataView(local.buffer);
-    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(12, 0x5421, true);
-    lv.setUint32(14, sum, true); lv.setUint32(18, size, true); lv.setUint32(22, size, true); lv.setUint16(26, nameBytes.length, true);
-    local.set(nameBytes, 30); local.set(data, 30 + nameBytes.length); locals.push(local);
-    const central = new Uint8Array(46 + nameBytes.length), cv = new DataView(central.buffer);
-    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(14, 0x5421, true);
-    cv.setUint32(16, sum, true); cv.setUint32(20, size, true); cv.setUint32(24, size, true); cv.setUint16(28, nameBytes.length, true);
-    cv.setUint32(42, offset, true); central.set(nameBytes, 46); centrals.push(central);
-    offset += local.length;
-  }
-  const cdSize = centrals.reduce((n, b) => n + b.length, 0), eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
-  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
-  ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true);
-  const out = new Uint8Array(offset + cdSize + 22);
-  let pos = 0;
-  for (const part of [...locals, ...centrals, eocd]) { out.set(part, pos); pos += part.length; }
-  return out;
-}
-
-const xmlEscape = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-const OOXML_NS = ['http', '://schemas.openxmlformats.org'].join('');
-function sheetCol(idx) {
-  let n = idx + 1, out = '';
-  while (n > 0) { out = String.fromCharCode(65 + (n - 1) % 26) + out; n = Math.floor((n - 1) / 26); }
-  return out;
-}
-
-export function buildWorkbookXlsx(plan, groups, keys, { includeFormulas = true } = {}) {
-  const sheetTitle = String(plan.name || 'Model').replace(/[\\/*?:[\]]/g, ' ').trim().slice(0, 31) || 'Model';
-  const firstMonth = groups[0].months[0];
-  const rowDefs = [];
-  const parentRowByKey = {};
-
-  for (const key of keys) {
-    const hasSegments = Object.hasOwn(firstMonth.segments[0].data, key);
-    const segRows = [];
-    if (hasSegments) {
-      for (const seg of firstMonth.segments) {
-        const rNum = rowDefs.length + 2;
-        segRows.push(rNum);
-        rowDefs.push({ kind: 'segment', key, segId: seg.id, label: `  ${seg.label} (${METRICS[key].label})`, rowNum: rNum });
-      }
-    }
-    const rNum = rowDefs.length + 2;
-    parentRowByKey[key] = rNum;
-    rowDefs.push({ kind: 'metric', key, label: METRICS[key].label, rowNum: rNum, segRows });
-  }
-
-  const periodCols = groups.length;
-  const totalColIdx = 1 + periodCols, avgColIdx = 2 + periodCols;
-  const firstPeriodCol = sheetCol(1), lastPeriodCol = sheetCol(periodCols);
-  const headerCells = ['Metric', ...groups.map(g => g.label + (g.isLastClose ? ' (LC)' : '')), 'Total', 'Average']
-    .map((h, c) => `<c r="${sheetCol(c)}1" s="1" t="inlineStr"><is><t>${xmlEscape(h)}</t></is></c>`).join('');
-  const xmlRows = [`<row r="1">${headerCells}</row>`];
-
-  const styleForUnit = unit => unit === 'money' ? 2 : unit === '%' ? 3 : 4;
-  for (const def of rowDefs) {
-    const spec = METRICS[def.key], s = styleForUnit(spec.unit);
-    const cells = [`<c r="A${def.rowNum}" t="inlineStr"><is><t>${xmlEscape(def.label)}</t></is></c>`];
-    groups.forEach((group, idx) => {
-      const col = sheetCol(idx + 1), ref = `${col}${def.rowNum}`;
-      const val = periodValue(group, def.key, def.segId);
-      let f = null;
-      if (includeFormulas && def.kind === 'metric') {
-        if (def.segRows.length) f = `SUM(${col}${def.segRows[0]}:${col}${def.segRows.at(-1)})`;
-        else if (def.key === 'runRate' && parentRowByKey.recurring) f = `${col}${parentRowByKey.recurring}*12`;
-        else if (def.key === 'arpu' && parentRowByKey.recurring && parentRowByKey.active) f = `IF(${col}${parentRowByKey.active}=0,0,${col}${parentRowByKey.recurring}/${col}${parentRowByKey.active})`;
-        else if (def.key === 'margin' && parentRowByKey.recurring && parentRowByKey.service) f = `${col}${parentRowByKey.recurring}-${col}${parentRowByKey.service}`;
-        else if (def.key === 'result' && parentRowByKey.margin && parentRowByKey.opex) f = `${col}${parentRowByKey.margin}-${col}${parentRowByKey.opex}`;
-        else if (def.key === 'assets' && parentRowByKey.cash && parentRowByKey.ar && parentRowByKey.equipment) f = `${col}${parentRowByKey.cash}+${col}${parentRowByKey.ar}+${col}${parentRowByKey.equipment}`;
-        else if (def.key === 'liabilitiesEquity' && parentRowByKey.ap && parentRowByKey.equity) f = `${col}${parentRowByKey.ap}+${col}${parentRowByKey.equity}`;
-        else if (def.key === 'check' && parentRowByKey.assets && parentRowByKey.liabilitiesEquity) f = `${col}${parentRowByKey.assets}-${col}${parentRowByKey.liabilitiesEquity}`;
-      }
-      if (val == null || !Number.isFinite(val)) {
-        cells.push(`<c r="${ref}" s="${s}"/>`);
-      } else if (f) {
-        cells.push(`<c r="${ref}" s="${s}"><f>${xmlEscape(f)}</f><v>${Number(val.toFixed(6))}</v></c>`);
-      } else {
-        cells.push(`<c r="${ref}" s="${s}"><v>${Number(val.toFixed(6))}</v></c>`);
-      }
-    });
-
-    const summary = summarizePeriodSeries(groups, def.key, def.segId);
-    const totalRef = `${sheetCol(totalColIdx)}${def.rowNum}`, avgRef = `${sheetCol(avgColIdx)}${def.rowNum}`;
-    const totalFormula = includeFormulas && spec.aggregation === 'sum' && periodCols > 0
-      ? `SUM(${firstPeriodCol}${def.rowNum}:${lastPeriodCol}${def.rowNum})`
-      : includeFormulas && spec.aggregation === 'last' && periodCols > 0
-        ? `${lastPeriodCol}${def.rowNum}`
-        : includeFormulas && spec.aggregation === 'first' && periodCols > 0
-          ? `${firstPeriodCol}${def.rowNum}`
-          : null;
-    const avgFormula = includeFormulas && periodCols > 0 ? `AVERAGE(${firstPeriodCol}${def.rowNum}:${lastPeriodCol}${def.rowNum})` : null;
-    cells.push(summary.total == null ? `<c r="${totalRef}" s="${s}"/>`
-      : totalFormula ? `<c r="${totalRef}" s="${s}"><f>${totalFormula}</f><v>${Number(summary.total.toFixed(6))}</v></c>`
-        : `<c r="${totalRef}" s="${s}"><v>${Number(summary.total.toFixed(6))}</v></c>`);
-    cells.push(summary.average == null ? `<c r="${avgRef}" s="${s}"/>`
-      : avgFormula ? `<c r="${avgRef}" s="${s}"><f>${avgFormula}</f><v>${Number(summary.average.toFixed(6))}</v></c>`
-        : `<c r="${avgRef}" s="${s}"><v>${Number(summary.average.toFixed(6))}</v></c>`);
-    xmlRows.push(`<row r="${def.rowNum}">${cells.join('')}</row>`);
-  }
-
-  const pkgNs = `${OOXML_NS}/package/2006`, docNs = `${OOXML_NS}/officeDocument/2006/relationships`, smlNs = `${OOXML_NS}/spreadsheetml/2006/main`;
-  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${pkgNs}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
-  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${pkgNs}/relationships"><Relationship Id="rId1" Type="${docNs}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
-  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${smlNs}" xmlns:r="${docNs}"><sheets><sheet name="${xmlEscape(sheetTitle)}" sheetId="1" r:id="rId1"/></sheets></workbook>`;
-  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${pkgNs}/relationships"><Relationship Id="rId1" Type="${docNs}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${docNs}/styles" Target="styles.xml"/></Relationships>`;
-  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${smlNs}"><numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="0.00&quot;%&quot;"/><numFmt numFmtId="166" formatCode="#,##0.##"/></numFmts><fonts count="2"><font><sz val="11"/><name val="sans-serif"/></font><font><b/><sz val="11"/><name val="sans-serif"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`;
-  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${smlNs}"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetData>${xmlRows.join('')}</sheetData></worksheet>`;
-
-  return storeZip([
-    ['[Content_Types].xml', contentTypes],
-    ['_rels/.rels', rootRels],
-    ['xl/workbook.xml', workbookXml],
-    ['xl/_rels/workbook.xml.rels', wbRels],
-    ['xl/styles.xml', stylesXml],
-    ['xl/worksheets/sheet1.xml', sheetXml],
-  ]);
-}
+const XLSX_MIME = planningWorkbookMimeType();
+const CSV_MIME = 'text/csv;charset=utf-8';
 
 export function download(name, payload, type) {
   const url = URL.createObjectURL(new Blob([payload], { type }));
@@ -157,37 +23,50 @@ export function download(name, payload, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function renderDownloadPanel(host, { plan, groups, keys, months, recentExports, open = false, onToggle, onExported }) {
+export function renderDownloadPanel(host, { plan, groups, keys, months, recentExports, open = false, onToggle, onExported, onImported, onImportError }) {
   const details = node('details', undefined, 'agentic-download-panel');
   details.open = Boolean(open);
   if (onToggle) details.ontoggle = () => onToggle(details.open);
-  const summary = node('summary', 'Download spreadsheet');
-  details.append(summary);
+  details.append(node('summary', 'Download spreadsheet'));
   const body = node('div', undefined, 'agentic-download-menu');
   const triggerXlsx = includeFormulas => {
-    const suffix = includeFormulas ? 'formulas' : 'values';
-    const file = `planning-${suffix}.xlsx`;
-    const bytes = buildWorkbookXlsx(plan, groups, keys, { includeFormulas });
+    const suffix = includeFormulas ? 'formulas' : 'values', file = `planning-${suffix}.xlsx`;
+    const bytes = exportPlanningWorkbook(plan, { includeFormulas });
     download(file, bytes, XLSX_MIME);
     onExported({ file, mode: includeFormulas ? 'Excel (.xlsx) · With formulas' : 'Excel (.xlsx) · Values only', bytes: bytes.length, at: new Date().toISOString().slice(11, 19) });
+  };
+  const triggerCsv = (file, text, mode) => {
+    const bytes = new TextEncoder().encode(text);
+    download(file, text, CSV_MIME);
+    onExported({ file, mode, bytes: bytes.length, at: new Date().toISOString().slice(11, 19) });
+  };
+  const input = node('input'); input.type = 'file'; input.accept = '.xlsx,.csv'; input.hidden = true;
+  input.onchange = async () => {
+    const file = input.files?.[0]; input.value = '';
+    if (!file) return;
+    try {
+      const updated = /\.xlsx$/i.test(file.name)
+        ? importPlanningWorkbook(new Uint8Array(await file.arrayBuffer()), plan)
+        : /\.csv$/i.test(file.name) ? importPlanningCsv(await file.text(), file.name, plan)
+          : (() => { throw Error('Choose an .xlsx or supported planning CSV file'); })();
+      onImported?.(updated, file.name);
+    } catch (error) { onImportError?.(error.message); }
   };
   body.append(
     button('Download Excel (.xlsx) · With formulas', () => triggerXlsx(true)),
     button('Download Excel (.xlsx) · Values only', () => triggerXlsx(false)),
-    button('Download CSV · Monthly values', () => {
-      exportPeriods(plan, months, keys, METRICS);
-      onExported({ file: 'planning-periods.csv', mode: 'CSV · Values', bytes: 0, at: new Date().toISOString().slice(11, 19) });
-    }),
+    button('Download CSV · Monthly values', () => triggerCsv('planning-periods.csv', exportPlanningMonthlyCsv(plan, months, keys, METRICS), 'CSV · Values')),
+    button('Download assumptions CSV', () => triggerCsv('assumptions.csv', exportPlanningCsvSheet(plan, 'Assumptions'), 'CSV · Assumptions')),
+    button('Download actuals CSV', () => triggerCsv('actuals.csv', exportPlanningCsvSheet(plan, 'Actuals'), 'CSV · Actuals')),
+    button('Download ledger CSV', () => triggerCsv('ledger.csv', exportPlanningCsvSheet(plan, 'Ledger'), 'CSV · Ledger')),
+    button('Import edited .xlsx or CSV', () => input.click()), input,
   );
   if (recentExports?.length) {
     const list = node('ul', undefined, 'agentic-recent-exports');
-    for (const item of recentExports.slice(0, 5)) {
-      list.append(node('li', `${item.file} · ${item.mode} · ${item.at}`));
-    }
+    for (const item of recentExports.slice(0, 5)) list.append(node('li', `${item.file} · ${item.mode} · ${item.at}`));
     body.append(node('p', 'Recent exports'), list);
   }
-  details.append(body);
-  host.append(details);
+  details.append(body); host.append(details);
 }
 
 async function prepareBaseShadow(host) {
@@ -331,9 +210,8 @@ export function brief(plan, months) {
 }
 
 export function exportPeriods(plan, months, keys, metrics) {
-  const quote = v => '"' + String(v).replaceAll('"', '""') + '"';
-  const rows = [['Period', ...keys.map(k => metrics[k].label)], ...months.map(m => [m.period, ...keys.map(k => m.data[k] ?? '')])];
-  download('planning-periods.csv', rows.map(r => r.map(quote).join(',')).join('\r\n'), 'text/csv');
+  const csv = exportPlanningMonthlyCsv(plan, months, keys, metrics);
+  download('planning-periods.csv', csv, CSV_MIME);
 }
 
 export function recordRows(plan, kind) {

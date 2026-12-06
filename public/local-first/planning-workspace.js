@@ -6,6 +6,7 @@ import { projectPlan, bucketPeriods, periodValue, sensitivity, previewFormulaOve
 import { node, button, select, labelled, renderGrid, describeCell, renderFormulaBar, renderTableSetup, renderSelectionSummary } from './planning-grid.js';
 import { download, brief, exportPeriods, recordRows, showRecords, sourceDetail, actualsPage, cohortTable, extraPage, renderDownloadPanel, mountPlanningChart, mountPlanningPivot, renderActualsInspector, renderKpiSummary } from './planning-sources.js';
 import { prepareViewStylesheet } from './workspace-view-styles.js';
+import { bindPlanHistoryKeys, createPlanHistory } from './planning-history.js';
 
 const styles = prepareViewStylesheet(new URL('./planning-explorer.css', import.meta.url).href);
 let pending, workspace;
@@ -20,12 +21,13 @@ export async function openPlanning(host, hash) {
 
 function createWorkspace(host, initial) {
   const plans = new Map(initial.map(p => [p.id, p])), dirty = new Set(), expanded = new Set(), saving = new Set(), recentExports = [];
+  const histories = new Map(initial.map(p => [p.id, createPlanHistory(p)]));
   let compareId, current = initial[0].id, page = 'volume', scope, first = 0, last = 11, frequency = 'month', band = 10;
   let selection = null, rangeEnd = null, rangeMode = false, selectedValues = [], selectionCleared = false, focusTarget = null, segmentId = null;
   let allFormulasOpen = false, tablesCollapsed = false, chartOpen = false, chartStyle = 'area', chartMetric = null;
   let settingsOpen = false, downloadOpen = false, actualsOpen = false, blockKind = 'prose';
   let commandOpen = false, commandTool = PLANNING_TOOLS[0].name, commandInput = '', commandResult = null;
-  let settings = { ...DEFAULT_TABLE_SETTINGS }, mcpCtrl = null, mcpActive = false, save;
+  let settings = { ...DEFAULT_TABLE_SETTINGS }, mcpCtrl = null, mcpActive = false, save, undoControl, redoControl;
   const handles = [], registerHandle = h => { if (h) handles.push(h); };
   const disposeHandles = () => { while (handles.length) handles.pop()?.destroy?.(); };
   const keepHandle = gen => h => { if (scope === gen) registerHandle(h); else h?.destroy?.(); };
@@ -65,6 +67,19 @@ function createWorkspace(host, initial) {
   window.addEventListener('pagehide', () => syncWebMcp(false));
 
   const plan = () => plans.get(current);
+  const history = () => histories.get(current);
+  const syncHistoryControls = () => {
+    if (undoControl) undoControl.disabled = !history()?.canUndo();
+    if (redoControl) redoControl.disabled = !history()?.canRedo();
+  };
+  const applyHistory = direction => {
+    const live = plan(), restored = history()?.[direction]();
+    if (!restored) return;
+    restored.revision = live.revision;
+    plans.set(current, restored); dirty.add(current); header();
+    say(direction === 'undo' ? 'Scenario edit undone' : 'Scenario edit restored');
+    syncHistoryControls(); render();
+  };
   const status = node('p'); status.setAttribute('role', 'status');
   const controls = node('div', undefined, 'agentic-model-controls'), shell = node('div', undefined, 'agentic-model-workspace');
   const sidebar = node('nav'), tree = node('div'), content = node('article');
@@ -75,17 +90,19 @@ function createWorkspace(host, initial) {
   explorer.append(node('summary', 'Explorer'), tree); sidebar.append(explorer); shell.append(sidebar, content);
   host.replaceChildren(controls, status, shell);
 
-  host.ownerDocument.addEventListener('keydown', event => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && host.isConnected && host.offsetParent !== null) {
-      event.preventDefault(); explorer.open = true; tree.querySelector('input[type="search"]')?.focus();
-    }
+  bindPlanHistoryKeys(host.ownerDocument, host, {
+    onSearch: () => { explorer.open = true; tree.querySelector('input[type="search"]')?.focus(); },
+    onUndo: () => applyHistory('undo'), onRedo: () => applyHistory('redo'),
   });
 
   const items = () => [...PAGES, ...plan().segments.map(s => ({ id: 'source-' + s.id, name: 'Source files/Offer assumptions/' + s.name.replaceAll('/', ' ∕ ') }))];
   const go = id => { if (!wide.matches) explorer.open = false; location.hash = 'vendor-planning?page=' + encodeURIComponent(id); };
   const showTree = () => mountSourceExplorer(tree, { items: items(), label: 'Planning pages and source files', selectedId: page, onOpen: go });
   const say = text => { status.textContent = text; };
-  const mark = () => { dirty.add(current); say('Unsaved scenario changes'); if (save) save.disabled = false; };
+  const mark = () => {
+    history()?.record(plan()); dirty.add(current); say('Unsaved scenario changes');
+    if (save) save.disabled = false; syncHistoryControls();
+  };
 
   function header() {
     controls.replaceChildren();
@@ -100,12 +117,14 @@ function createWorkspace(host, initial) {
       saving.add(id); save.disabled = true;
       try {
         const saved = await savePlan(snapshot), unchanged = JSON.stringify(draft) === JSON.stringify(snapshot);
-        draft.revision = saved.revision; if (unchanged) dirty.delete(id);
+        draft.revision = saved.revision; histories.get(id)?.refresh(draft); if (unchanged) dirty.delete(id);
         if (id === current) { header(); say(unchanged ? 'Saved scenario revision ' + saved.revision : 'Newer edits are unsaved'); }
       } catch (err) { if (id === current) say(err.message); }
       finally { saving.delete(id); if (id === current) save.disabled = !dirty.has(id); }
     });
     save.disabled = !dirty.has(current) || saving.has(current);
+    undoControl = button('Undo', () => applyHistory('undo'));
+    redoControl = button('Redo', () => applyHistory('redo'));
     controls.append(
       labelled('Scenario', picker),
       labelled('Switch page', select(items().map(i => [i.id, i.name]), page, id => go(id))),
@@ -113,14 +132,15 @@ function createWorkspace(host, initial) {
         if (plans.size >= 16) { say('This workspace supports 16 scenarios.'); return; }
         const clone = structuredClone(plan());
         clone.id = crypto.randomUUID(); clone.name = clone.name.slice(0, 100) + ' copy'; clone.revision = 0;
-        plans.set(clone.id, clone); current = clone.id; dirty.add(current); header(); showTree(); render();
+        plans.set(clone.id, clone); histories.set(clone.id, createPlanHistory(clone)); current = clone.id; dirty.add(current); header(); showTree(); render();
       }),
-      save,
+      undoControl, redoControl, save,
       button('Reload saved scenarios', async () => {
         if (dirty.size && !window.confirm('Discard unsaved scenario changes on this device?')) return;
         try {
           const loaded = await loadPlans([]);
-          plans.clear(); dirty.clear(); for (const p of loaded) plans.set(p.id, p);
+          plans.clear(); dirty.clear(); histories.clear();
+          for (const p of loaded) { plans.set(p.id, p); histories.set(p.id, createPlanHistory(p)); }
           if (!plans.has(current)) current = loaded[0].id;
           selection = null; rangeEnd = null; selectionCleared = false; focusTarget = null; segmentId = null; commandInput = ''; header(); navigate(page);
         } catch (err) { say(err.message); }
@@ -128,6 +148,7 @@ function createWorkspace(host, initial) {
       button(tablesCollapsed ? 'Expand all tables' : 'Collapse all tables', () => { tablesCollapsed = !tablesCollapsed; header(); render(); }),
     );
     const close = effectiveCloseMonth(plan());
+    syncHistoryControls();
     say((dirty.has(current) ? 'Unsaved scenario' : 'Saved revision ' + plan().revision) + ' · ' + plan().currency + (close ? ' · Last close ' + close : '') + ' · Estimates, demand unvalidated');
   }
 
@@ -189,6 +210,8 @@ function createWorkspace(host, initial) {
         keys: keysForDownload, months: months.slice(first, last + 1), recentExports, open: downloadOpen,
         onToggle: val => { downloadOpen = val; },
         onExported: rec => { recentExports.unshift(rec); downloadOpen = true; say(`Downloaded ${rec.file}`); render(); },
+        onImported: (updated, file) => { plans.set(current, updated); mark(); header(); say(`Imported ${file}; scenario changes are unsaved.`); render(); },
+        onImportError: message => say(`Import failed: ${message}`),
       });
     }
     content.append(bar);
@@ -310,7 +333,7 @@ function createWorkspace(host, initial) {
 
   function grid(months, keys, blockTitle, generation) {
     const p = plan(), groups = bucketPeriods(months, months[first].period, months[last].period, frequency);
-    if (page === 'volume' && wide.matches && matchMedia('(min-width: 80rem)').matches && settings.rowsOpenTo === 'default' && !expanded.size)
+    if (page === 'volume' && wide.matches && matchMedia('(min-width: 64rem)').matches && settings.rowsOpenTo === 'default' && !expanded.size)
       for (const key of keys.slice(0, 4)) if (Object.hasOwn(months[0].segments[0].data, key)) expanded.add(key);
     if (!selectionCleared && (!selection || !keys.includes(selection.key) || !groups.some(g => g.label === selection.group))) {
       selection = { key: keys[0], group: groups[0].label }; rangeEnd = null;
@@ -560,8 +583,8 @@ function createWorkspace(host, initial) {
       return;
     }
     const keys = gridKeys ?? PAGE_METRICS.volume;
-    renderCanvasBlocks(months, keys, generation);
     grid(months, keys, item.title, generation);
+    renderCanvasBlocks(months, keys, generation);
     if (page === 'retention') cohortTable(content, p, months, first, last);
     renderCommandPanel(months);
   }

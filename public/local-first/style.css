@@ -433,6 +433,7 @@ figure{margin:0}
 .agentic-model-scroll [data-sign="positive"] { color: var(--commerce-status-positive) !important; background: var(--commerce-status-positive-soft); }
 .agentic-model-scroll [data-sign="negative"] { color: var(--commerce-status-negative) !important; background: var(--commerce-status-negative-soft); }
 .agentic-selection-summary { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--commerce-space-md); padding: var(--commerce-space-xs) var(--commerce-space-sm); border: 1px solid var(--commerce-border); border-radius: var(--commerce-radius-control); background: var(--commerce-surface); font-variant-numeric: tabular-nums; }
+.agentic-selection-summary:empty { margin-block: 0; padding-block: 0; border-block: 0; min-block-size: 0; }
 @media (min-width: 56rem) {
   #planning-root > p[role="status"] { margin-block: .25rem; }
   #planning-root .agentic-model-workspace > article > :is(h2,p,details,fieldset) { margin-block: .3rem; }
@@ -446,14 +447,16 @@ figure{margin:0}
   #planning-root .agentic-model-scroll :is(td,th) > button { block-size: 1.375rem; min-block-size: 1.375rem; padding-block: 0; line-height: 1; }
   #planning-root .agentic-model-scroll tbody :is(td,th) > button { font-size: .78rem; }
 }
-@media (min-width: 80rem) {
+@media (min-width: 64rem) {
   [data-agentic-base-dashboard-layout]:has(#planning-root) { row-gap: .25rem; }
   [data-agentic-base-dashboard-layout]:has(#planning-root) > header:first-child { margin-block-end: 0; }
   #planning-root > .agentic-model-controls { flex-wrap: nowrap; gap: .25rem; }
   #planning-root .agentic-model-controls label { display: flex; align-items: center; gap: .25rem; white-space: nowrap; }
+  #planning-root .agentic-model-controls label > :is(select, .agentic-select-trigger) { flex: 1 1 7rem; inline-size: 7rem; min-inline-size: 6rem; }
   #planning-root .agentic-model-workspace { grid-template-columns: minmax(9rem, 10rem) minmax(0,1fr); gap: .5rem; }
   #planning-root .agentic-model-workspace > article > :is(h2,p,details,fieldset) { margin-block: .15rem; }
   #planning-root .agentic-model-workspace > article > .agentic-model-controls { flex-wrap: nowrap; gap: .25rem; }
+  #planning-root .agentic-model-workspace > article > .agentic-model-controls:has(.agentic-download-panel[open]) { flex-wrap: wrap; }
   #planning-root .agentic-model-workspace > article > .agentic-model-controls .agentic-select-trigger { max-inline-size: 13rem; }
   #planning-root .agentic-canvas-blocks { margin-block: .2rem; gap: .2rem; }
   #planning-root .agentic-canvas-blocks > .agentic-model-controls { flex-wrap: nowrap; min-block-size: 2rem; padding-block: 0; }

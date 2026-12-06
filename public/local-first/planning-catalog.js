@@ -224,17 +224,7 @@ export function linkedPagesForMetric(key) {
   return PAGE_RELATION.from(key).map(edge => ({ id: edge.target, title: edge.label }));
 }
 
-export const EXTRA_WORKBOOK_FNS = Object.freeze([
-  ['finance.irr', 'IRR', 'IRR(range)', 'Periodic internal rate of return across cashflows with a sign change.'],
-  ['series.lag', 'LAG', 'LAG(range, index, offset, fallback)', 'Prior period value from a 1D/2D series at 1-based PERIOD_INDEX minus offset.'],
-  ['series.lead', 'LEAD', 'LEAD(range, index, offset, fallback)', 'Forward period value from a 1D/2D series at 1-based PERIOD_INDEX plus offset.'],
-  ['finance.npv', 'NPV', 'NPV(rate, range)', 'Discounted net present value across periodic cashflows.'],
-  ['series.rolling_avg', 'ROLLING_AVG', 'ROLLING_AVG(range, index, window)', 'Trailing arithmetic mean ending at 1-based PERIOD_INDEX.'],
-  ['series.rolling_sum', 'ROLLING_SUM', 'ROLLING_SUM(range, index, window)', 'Trailing window sum ending at 1-based PERIOD_INDEX.'],
-  ['series.ytd', 'YTD', 'YTD(range, index)', 'Cumulative horizon sum through 1-based PERIOD_INDEX.'],
-].map(([id, name, signature, summary]) => Object.freeze({ id, name, signature, summary })));
-
-export const DAG_EDGES = Object.freeze([
+const DAG_EDGES = Object.freeze([
   ['growth', 'leads'], ['leads', 'added'], ['convert', 'added'], ['opening', 'lost'], ['churn', 'lost'],
   ['opening', 'active'], ['added', 'active'], ['lost', 'active'], ['active', 'recurring'], ['price', 'recurring'],
   ['recurring', 'runRate'], ['active', 'service'], ['cost', 'service'], ['added', 'acquisition'], ['cac', 'acquisition'],

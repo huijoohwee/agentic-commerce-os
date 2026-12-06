@@ -10,6 +10,18 @@ export async function checkPlanning({ browser, url, screenshot }) {
     const root = page.locator('#planning-root'), nav = root.getByRole('tree', { name: 'Planning pages and source files' });
     await expect(nav).toBeVisible();
     await expect(root.getByRole('heading', { name: 'Volume and revenue' })).toBeVisible();
+    const visibleRows = await root.locator('tbody tr').evaluateAll(rows => rows.filter(row => {
+      const box = row.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0;
+    }).length);
+    const layout = await page.evaluate(() => {
+      const box = selector => { const rect = document.querySelector(selector)?.getBoundingClientRect(); return rect ? [rect.top, rect.bottom, rect.height] : null; };
+      return { viewport: innerHeight, root: box('#planning-root'), controls: box('#planning-root > .agentic-model-controls'),
+        shell: box('.agentic-model-workspace'), article: box('.agentic-model-workspace > article'), grid: box('.agentic-model-scroll'),
+        rows: [...document.querySelectorAll('#planning-root .agentic-model-scroll tbody tr')].slice(0, 20).map(row => {
+          const rect = row.getBoundingClientRect(); return [rect.top, rect.bottom, rect.height];
+        }) };
+    });
+    expect(visibleRows, JSON.stringify(layout)).toBeGreaterThanOrEqual(18);
     const period = await root.getByRole('columnheader').nth(1).textContent();
     const nextPeriod = await root.getByRole('columnheader').nth(2).textContent();
     const choose = async (label, value) => {
@@ -43,7 +55,7 @@ export async function checkPlanning({ browser, url, screenshot }) {
 
     // Expand offer dimension breakdown, verify dimension section header, segment formula, and multi-cell range selection
     await root.getByRole('button', { name: '▸ Subscription billings', exact: true }).click();
-    await expect(root.getByRole('rowheader', { name: 'OFFER', exact: true })).toBeVisible();
+    await expect(root.getByRole('rowheader', { name: 'OFFER', exact: true }).first()).toBeVisible();
     await root.getByRole('button', { name: new RegExp('Subscription billings · Service membership · ' + period) }).click();
     await expect(root.getByLabel('Cell formula')).toContainText('active * price');
     await root.getByRole('button', { name: 'Range select', exact: true }).click();
@@ -65,23 +77,41 @@ export async function checkPlanning({ browser, url, screenshot }) {
     await cell('Revenue per subscriber').click();
     await root.getByRole('button', { name: 'All formulas', exact: true }).click();
     await expect(root.getByText('Installed workbook functions:', { exact: false })).toContainText('LAG(');
-    await root.getByLabel('Forecast formula override').fill('LAG(arpu_ROW, PERIOD_INDEX, 1, 10) + YTD(arpu_ROW, PERIOD_INDEX)');
+    await root.getByLabel('Forecast formula override').fill('LAG(recurring_ROW, PERIOD_INDEX, 1, 10) + YTD(recurring_ROW, PERIOD_INDEX)');
     await root.getByRole('button', { name: 'Apply formula', exact: true }).click();
-    await expect(root.locator('.agentic-formula-bar code')).toContainText('LAG(arpu_ROW, PERIOD_INDEX, 1, 10)');
+    await expect(root.locator('.agentic-formula-bar code')).toContainText('LAG(recurring_ROW, PERIOD_INDEX, 1, 10)');
     await expect(cell('Revenue per subscriber')).not.toHaveText(arpuBaseline);
     await root.getByRole('button', { name: 'Reset formula', exact: true }).click();
     await expect(cell('Revenue per subscriber')).toHaveText(arpuBaseline);
     await root.getByRole('button', { name: 'All formulas', exact: true }).click();
+    await cell('Revenue per subscriber').press('Enter');
+    const inlineFormula = root.getByLabel(new RegExp('Forecast formula for Revenue per subscriber'));
+    await expect(inlineFormula).toHaveValue(/.+/);
+    await inlineFormula.fill('LAG(recurring_ROW, PERIOD_INDEX, 1, 10)');
+    await inlineFormula.press('Enter');
+    await expect(cell('Revenue per subscriber')).not.toHaveText(arpuBaseline);
+    await cell('Revenue per subscriber').dblclick();
+    const reopenedFormula = root.getByLabel(new RegExp('Forecast formula for Revenue per subscriber'));
+    await expect(reopenedFormula).toHaveValue('LAG(recurring_ROW, PERIOD_INDEX, 1, 10)');
+    await reopenedFormula.press('Escape');
+    const undoKey = process.platform === 'darwin' ? 'Meta+Z' : 'Control+Z';
+    const redoKey = process.platform === 'darwin' ? 'Meta+Shift+Z' : 'Control+Shift+Z';
+    await page.keyboard.press(undoKey);
+    await expect(cell('Revenue per subscriber')).toHaveText(arpuBaseline);
+    await page.keyboard.press(redoKey);
+    await expect(cell('Revenue per subscriber')).not.toHaveText(arpuBaseline);
+    await page.keyboard.press(undoKey);
+    await expect(cell('Revenue per subscriber')).toHaveText(arpuBaseline);
 
     await root.locator('summary').filter({ hasText: /^Table settings$/ }).click();
     await root.getByLabel('Show total columns').check();
     await expect(root.getByRole('columnheader', { name: 'Total', exact: true })).toBeVisible();
     await root.getByLabel('Show total columns').uncheck();
     await choose('Dimension breakdown', 'Channel');
-    await expect(root.getByRole('rowheader', { name: 'CHANNEL', exact: true })).toBeVisible();
-    await expect(root.getByRole('rowheader', { name: /Direct/ })).toBeVisible();
+    await expect(root.getByRole('rowheader', { name: 'CHANNEL', exact: true }).first()).toBeVisible();
+    await expect(root.getByRole('rowheader', { name: /Direct/ }).first()).toBeVisible();
     await choose('Dimension breakdown', 'Offer');
-    await expect(root.getByRole('rowheader', { name: 'OFFER', exact: true })).toBeVisible();
+    await expect(root.getByRole('rowheader', { name: 'OFFER', exact: true }).first()).toBeVisible();
     await choose('View mode', 'Multi-dimensional pivot');
     await expect.poll(() => root.locator('.agentic-pivot-host').evaluate(el => el.shadowRoot?.textContent ?? '')).toContain('Subscription billings');
     await choose('View mode', 'Spreadsheet grid');

@@ -1,9 +1,9 @@
-import { calculate, extractFormulaReferences, inspectFormulaDraft, listFunctions } from './formula.mjs';
-import { addressOf, coordinate } from './schema.mjs';
+import { calculate, compileFormula, inspectFormulaDraft, listFunctions } from './formula.mjs';
+import { addressOf } from './schema.mjs';
 import { createRecordRelation } from './record-links.js';
 import {
   METRICS, OFFER_INPUTS, COMPANY_INPUTS, CHANNELS, REGIONS,
-  PLANNING_TOOLS, linkedPagesForMetric, formatValue, EXTRA_WORKBOOK_FNS,
+  PLANNING_TOOLS, linkedPagesForMetric, formatValue,
   buildDriverDag, parseLedgerImport, matchesPeriodBucket,
 } from './planning-catalog.js';
 export { buildDriverDag, parseLedgerImport };
@@ -26,13 +26,10 @@ export const COMPANY_RULES = Object.freeze({
   assets: 'cash + ar + equipment', liabilitiesEquity: 'ap + equity', check: 'assets - liabilitiesEquity', ...RATIOS,
 });
 
-const FN_NAMES = new Set(['SUM', 'LAG', 'LEAD', 'YTD', 'ROLLING_SUM', 'ROLLING_AVG', 'NPV', 'IRR']);
 export const FORMULA_SYNTAX_GUIDE = 'Supports scalar metrics/drivers, PERIOD_INDEX (1..24), <metric>_ROW / @<metric>_SERIES / A<row>:L<row>, and SUM, LAG, LEAD, YTD, ROLLING_SUM, ROLLING_AVG, NPV, IRR.';
 
 export function installedWorkbookFunctions() {
-  const byName = new Map(listFunctions().map(fn => [fn.name, fn]));
-  for (const fn of EXTRA_WORKBOOK_FNS) if (!byName.has(fn.name)) byName.set(fn.name, fn);
-  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return listFunctions();
 }
 
 function gridCatalog() {
@@ -43,141 +40,16 @@ function gridCatalog() {
   return { rowByKey, periodRow, evalRow: periodRow + 1, scratchStart: periodRow + 2 };
 }
 
-function solveIrr(values) {
-  if (!values.some(v => v > 0) || !values.some(v => v < 0)) return null;
-  const f = r => values.reduce((acc, cf, t) => acc + cf / ((1 + r) ** (t + 1)), 0);
-  const pts = [-0.99, -0.9, -0.75, -0.5, -0.25, -0.1, 0, 0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10];
-  for (let i = 0; i <= 200; i++) pts.push(-0.99 + (10.99 * i) / 200);
-  pts.sort((a, b) => a - b);
-  let lo = null, hi = null, fLo = 0;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i], b = pts[i + 1], fa = f(a), fb = f(b);
-    if (!Number.isFinite(fa) || !Number.isFinite(fb)) continue;
-    if (Math.abs(fa) <= 1e-12) return a;
-    if (Math.abs(fb) <= 1e-12) return b;
-    if ((fa < 0 && fb > 0) || (fa > 0 && fb < 0)) { lo = a; hi = b; fLo = fa; break; }
-  }
-  if (lo === null) return null;
-  for (let iter = 0; iter < 64; iter++) {
-    const mid = (lo + hi) / 2, fMid = f(mid);
-    if (!Number.isFinite(fMid)) return null;
-    if (Math.abs(fMid) <= 1e-9 || (hi - lo) / 2 <= 1e-9) return mid;
-    if ((fLo < 0 && fMid < 0) || (fLo > 0 && fMid > 0)) { lo = mid; fLo = fMid; } else hi = mid;
-  }
-  return (lo + hi) / 2;
-}
-function splitCallArgs(inner) {
-  const args = []; let depth = 0, start = 0;
-  for (let i = 0; i < inner.length; i++) {
-    const ch = inner[i];
-    if (ch === '(') depth++; else if (ch === ')' && --depth < 0) throw Error('Unbalanced parentheses');
-    else if (ch === ',' && depth === 0) { args.push(inner.slice(start, i).trim()); start = i + 1; }
-  }
-  if (depth !== 0) throw Error('Unbalanced parentheses');
-  const tail = inner.slice(start).trim(); if (tail || args.length) args.push(tail);
-  return args;
-}
-function contiguousChunks(addrs, bounds) {
-  if (!addrs.length) return [];
-  const coords = addrs.map(a => ({ addr: a, ...coordinate(a, bounds) })), spans = [];
-  let start = coords[0], prev = coords[0];
-  for (let i = 1; i < coords.length; i++) {
-    const cur = coords[i];
-    if (cur.row === prev.row && cur.column === prev.column + 1) { prev = cur; continue; }
-    spans.push(`SUM(${start.addr}:${prev.addr})`); start = prev = cur;
-  }
-  spans.push(`SUM(${start.addr}:${prev.addr})`);
-  return spans;
-}
-
-function compile2DOverride(rawExpr, { colIdx, horizon = 24, cells, layout, metricKey }) {
-  const bounds = { rows: layout.scratchStart + 16, columns: horizon }, scalarRefs = [];
-  let scratchRow = layout.scratchStart;
-  const resolveRange = rawRange => {
-    const token = rawRange.trim(), alias = /^@?([A-Za-z][A-Za-z0-9]*)_(?:SERIES|ROW)$/i.exec(token);
-    if (alias) {
-      const k = [...layout.rowByKey.keys()].find(x => x.toLowerCase() === alias[1].toLowerCase());
-      if (!k) throw Error('Unknown metric or driver identifier: ' + token);
-      return Array.from({ length: horizon }, (_, c) => addressOf(layout.rowByKey.get(k), c));
+function planningFormulaContext(layout, horizon = 24) {
+  const namedRanges = {}, keyByName = new Map();
+  for (const [key, row] of layout.rowByKey) {
+    const range = `${addressOf(row, 0)}:${addressOf(row, horizon - 1)}`;
+    for (const name of [key, `${key}_ROW`, `${key}_SERIES`]) {
+      namedRanges[name] = range;
+      keyByName.set(name.toLowerCase(), key);
     }
-    const rect = /^(\$?[A-Za-z]{1,2}\$?[1-9][0-9]{0,2}):(\$?[A-Za-z]{1,2}\$?[1-9][0-9]{0,2})$/.exec(token);
-    if (rect) {
-      const a = coordinate(rect[1].replaceAll('$', '').toUpperCase(), bounds), b = coordinate(rect[2].replaceAll('$', '').toUpperCase(), bounds), out = [];
-      if (b.row < a.row || b.column < a.column) throw Error('Invalid range: ' + token);
-      for (let r = a.row; r <= b.row; r++) for (let c = a.column; c <= b.column; c++) out.push(addressOf(r, c));
-      return out;
-    }
-    const bare = token.replace(/^@/, '');
-    if (layout.rowByKey.has(bare)) return Array.from({ length: horizon }, (_, c) => addressOf(layout.rowByKey.get(bare), c));
-    throw Error('Expected series range: ' + token);
-  };
-  const evalScalarArg = argText => {
-    const t = argText.trim();
-    if (/^PERIOD_INDEX$/i.test(t)) return colIdx + 1;
-    if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(t)) return Number(t);
-    const probeAddr = addressOf(scratchRow++, 0);
-    const out = calculate({ rows: Math.max(bounds.rows, scratchRow + 1), columns: horizon, cells: { ...cells, [probeAddr]: { type: 'formula', value: '=' + lowerExpr(t) } } })[probeAddr];
-    if (out?.error || typeof out?.value !== 'number') throw Error('Invalid numeric argument: ' + t);
-    return out.value;
-  };
-  function lowerCalls(input) {
-    let s = input.replace(/\bSUM\s*\(\s*(@?[A-Za-z][A-Za-z0-9]*_(?:SERIES|ROW))\s*\)/gi, (_, tok) => `(${contiguousChunks(resolveRange(tok), bounds).join(' + ') || '0'})`);
-    for (let guard = 0; guard < 32; guard++) {
-      const match = /\b(LAG|LEAD|YTD|ROLLING_SUM|ROLLING_AVG|NPV|IRR)\s*\(/i.exec(s);
-      if (!match) break;
-      const fn = match[1].toUpperCase(), openIdx = match.index + match[0].length - 1;
-      let depth = 1, closeIdx = openIdx + 1;
-      while (closeIdx < s.length && depth > 0) { depth += s[closeIdx] === '(' ? 1 : s[closeIdx] === ')' ? -1 : 0; closeIdx++; }
-      if (depth !== 0) throw Error('Unbalanced parentheses in ' + fn);
-      const args = splitCallArgs(s.slice(openIdx + 1, closeIdx - 1));
-      let rep;
-      if (fn === 'LAG' || fn === 'LEAD') {
-        if (args.length < 2 || args.length > 4) throw Error(fn + ' expects (range, index, offset[, fallback])');
-        const addrs = resolveRange(args[0]), hasIdx = args.length >= 3, idx = Math.round(hasIdx ? evalScalarArg(args[1]) : colIdx + 1);
-        const offset = Math.round(evalScalarArg(hasIdx ? args[2] : args[1])), fallback = args.length === 4 ? lowerExpr(args[3]) : '0';
-        const target = fn === 'LAG' ? idx - 1 - offset : idx - 1 + offset;
-        rep = target >= 0 && target < addrs.length ? `(${addrs[target]})` : `(${fallback})`;
-      } else if (fn === 'YTD') {
-        if (args.length < 1 || args.length > 2) throw Error('YTD expects (range[, index])');
-        const addrs = resolveRange(args[0]), slice = addrs.slice(0, Math.min(addrs.length, Math.max(0, args.length === 2 ? Math.round(evalScalarArg(args[1])) : colIdx + 1)));
-        rep = slice.length ? `(${contiguousChunks(slice, bounds).join(' + ')})` : '0';
-      } else if (fn === 'ROLLING_SUM' || fn === 'ROLLING_AVG') {
-        if (args.length < 2 || args.length > 3) throw Error(fn + ' expects (range, index, window)');
-        const addrs = resolveRange(args[0]), idx = args.length === 3 ? Math.round(evalScalarArg(args[1])) : colIdx + 1;
-        const win = Math.max(1, Math.round(evalScalarArg(args.length === 3 ? args[2] : args[1]))), end = Math.min(addrs.length - 1, idx - 1), start = Math.max(0, idx - win);
-        const slice = idx >= 1 && start <= end ? addrs.slice(start, end + 1) : [], sumExpr = slice.length ? contiguousChunks(slice, bounds).join(' + ') : '0';
-        rep = fn === 'ROLLING_SUM' ? `(${sumExpr})` : (slice.length ? `((${sumExpr}) / ${slice.length})` : '0');
-      } else if (fn === 'NPV') {
-        if (args.length !== 2) throw Error('NPV expects (rate, range)');
-        const rate = evalScalarArg(args[0]), addrs = resolveRange(args[1]);
-        if (rate <= -1) rep = '(1 / 0)'; else if (!addrs.length) rep = '0';
-        else { const rRow = scratchRow++; addrs.forEach((addr, t) => { cells[addressOf(rRow, t)] = { type: 'formula', value: `=${addr} / ${(1 + rate) ** (t + 1)}` }; }); rep = `SUM(${addressOf(rRow, 0)}:${addressOf(rRow, addrs.length - 1)})`; }
-      } else {
-        if (args.length !== 1) throw Error('IRR expects (range)');
-        const irr = solveIrr(resolveRange(args[0]).map(addr => Number(cells[addr]?.value ?? 0)));
-        if (irr === null) rep = '(0 / 0)'; else { const rRow = scratchRow++; cells[addressOf(rRow, 0)] = { type: 'number', value: irr }; rep = `(${addressOf(rRow, 0)})`; }
-      }
-      s = s.slice(0, match.index) + ' ' + rep + ' ' + s.slice(closeIdx);
-    }
-    return s;
   }
-  function lowerExpr(exprText) {
-    return lowerCalls(exprText).replace(/(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|\$?[A-Za-z]{1,2}\$?[1-9][0-9]{0,2}\b|@?[A-Za-z_][A-Za-z0-9_]*/g, token => {
-      if (/^(?:\d|\.)/.test(token)) return token;
-      const upper = token.toUpperCase();
-      if (FN_NAMES.has(upper)) return upper;
-      if (upper === 'PERIOD_INDEX') return addressOf(layout.periodRow, colIdx);
-      if (/^\$?[A-Za-z]{1,2}\$?[1-9][0-9]{0,2}$/.test(token)) { coordinate(upper.replaceAll('$', ''), bounds); return upper; }
-      if (/^@?[A-Za-z][A-Za-z0-9]*_(?:SERIES|ROW)$/i.test(token)) throw Error('Series range ' + token + ' must be inside a range function.');
-      const clean = token.replace(/^@/, '');
-      if (!layout.rowByKey.has(clean)) throw Error('Unknown metric or driver identifier: ' + token);
-      if (clean === metricKey) throw Error('Formula cannot reference itself (' + metricKey + ').');
-      scalarRefs.push(clean);
-      return addressOf(layout.rowByKey.get(clean), colIdx);
-    });
-  }
-  const lowered = '=' + lowerExpr(rawExpr).trim(), finalBounds = { rows: Math.max(bounds.rows, scratchRow + 2), columns: horizon };
-  return { source: lowered, bounds: finalBounds, spans: extractFormulaReferences(lowered, finalBounds), scalarRefs };
+  return { bounds: { rows: layout.evalRow + 1, columns: horizon }, namedRanges, keyByName };
 }
 
 function sheet(inputs, rules, extraCells = {}, boundsCols = 1) {
@@ -185,17 +57,15 @@ function sheet(inputs, rules, extraCells = {}, boundsCols = 1) {
   names.forEach((key, i) => { addresses[key] = 'A' + (i + 1); });
   for (const [key, num] of Object.entries(inputs)) cells[addresses[key]] = { type: 'number', value: num };
   const bounds = { rows: Math.max(names.length, 1), columns: Math.max(boundsCols, 1) };
+  const namedRanges = Object.fromEntries(names.map(key => [key, addresses[key]]));
   for (const [key, spec] of Object.entries(rules)) {
     const raw = typeof spec === 'string' ? { expression: spec } : spec;
-    const source = raw.source ?? ('=' + raw.expression.replace(/[a-zA-Z][a-zA-Z0-9]*/g, name => {
-      if (name.toUpperCase() === 'SUM') return 'SUM';
-      if (!addresses[name]) throw Error('Unknown planning input ' + name);
-      return addresses[name];
-    }));
+    const source = raw.source ?? ('=' + raw.expression);
     cells[addresses[key]] = { type: 'formula', value: source };
-    formulas[key] = { ...raw, source, spans: extractFormulaReferences(source, bounds) };
+    const compiled = compileFormula(source, bounds, namedRanges);
+    formulas[key] = { ...raw, source, dependencies: [...compiled.dependencies] };
   }
-  const values = calculate({ ...bounds, cells }), data = {};
+  const values = calculate({ ...bounds, cells, namedRanges }, undefined, { namedRanges }), data = {};
   for (const key of names) {
     const value = values[addresses[key]];
     if (value.error && !['DIV_ZERO', 'NUMBER'].includes(value.error)) throw Error('Planning calculation failed for ' + key + ' (' + value.error + ')');
@@ -204,10 +74,8 @@ function sheet(inputs, rules, extraCells = {}, boundsCols = 1) {
   }
   const reverse = Object.fromEntries(Object.entries(addresses).map(([k, addr]) => [addr, k]));
   for (const info of Object.values(formulas)) {
-    const named = [...new Set((info.expression.match(/[a-zA-Z][a-zA-Z0-9]*/g) ?? []).filter(k => addresses[k]))];
-    info.references = named.length
-      ? named.map(key => ({ key, address: addresses[key], value: data[key] }))
-      : info.spans.flatMap(ref => ref.addresses.map(addr => ({ key: reverse[addr] ?? addr, address: addr, value: values[addr]?.value ?? cells[addr]?.value ?? null })));
+    info.references = info.dependencies.map(addr => ({ key: reverse[addr] ?? addr, address: addr, value: values[addr]?.value ?? cells[addr]?.value ?? null }));
+    delete info.dependencies;
   }
   return { data, formulas, addresses };
 }
@@ -222,15 +90,32 @@ export function previewFormulaOverride(metricKey, expression, samplePlan) {
     cells[addressOf(layout.periodRow, c)] = { type: 'number', value: c + 1 };
     for (const [, r] of layout.rowByKey) cells[addressOf(r, c)] = { type: 'number', value: c === 0 ? -100 : 25 + c };
   }
+  const { bounds, namedRanges, keyByName } = planningFormulaContext(layout);
+  const source = '=' + text;
   let compiled;
-  try { compiled = compile2DOverride(text, { colIdx: 1, horizon: 24, cells, layout, metricKey }); }
+  try {
+    compiled = compileFormula(source, bounds, namedRanges);
+    for (const ref of compiled.references) {
+      if (ref.kind !== 'name') continue;
+      const name = ref.text.replace(/^@/, '').toLowerCase();
+      if (name === 'period_index') continue;
+      const key = keyByName.get(name);
+      if (!key) throw Error('Unknown metric or driver identifier: ' + ref.text);
+      if (key === metricKey) throw Error('Formula cannot reference itself (' + metricKey + ').');
+    }
+    const resultAddress = addressOf(layout.evalRow, 1);
+    cells[resultAddress] = { type: 'formula', value: source };
+    const sample = calculate({ ...bounds, cells }, undefined, { namedRanges, currentColumn: 1 })[resultAddress];
+    if (sample.error && !['DIV_ZERO', 'NUMBER'].includes(sample.error)) throw Error('Formula could not be evaluated (' + sample.error + ').');
+  }
   catch (err) { return { ok: false, reason: err.message }; }
-  const draftInfo = inspectFormulaDraft(compiled.source, compiled.source.length, compiled.bounds);
+  const draftInfo = inspectFormulaDraft(source, source.length, bounds, { namedRanges });
   if (samplePlan) {
     try { const candidate = structuredClone(samplePlan); candidate.overrides = { ...(candidate.overrides ?? {}), [metricKey]: text }; projectPlan(candidate); }
     catch (err) { return { ok: false, reason: err.message }; }
   }
-  return { ok: true, expression: text, compiledSample: compiled.source, draftInfo, identifiers: [...new Set(compiled.scalarRefs)], syntaxGuide: FORMULA_SYNTAX_GUIDE };
+  const identifiers = compiled.references.filter(ref => ref.kind === 'name').map(ref => ref.text.replace(/^@/, ''));
+  return { ok: true, expression: text, compiledSample: source, draftInfo, identifiers: [...new Set(identifiers)], syntaxGuide: FORMULA_SYNTAX_GUIDE };
 }
 
 export function monthAt(start, index) {
@@ -252,7 +137,7 @@ export function effectiveCloseMonth(plan) {
   return lastCovered;
 }
 function applyOverrides(list, { colIdx, historyBooks, inputs, rules, preRules, ruleSeeds, fallbackSeries, layout }) {
-  const meta = {}, seeds = ruleSeeds ?? inputs, pre = sheet(seeds, preRules ?? rules), reverseByRow = new Map([...layout.rowByKey.entries()].map(([k, r]) => [r, k]));
+  const meta = {}, seeds = ruleSeeds ?? inputs, pre = sheet(seeds, preRules ?? rules), reverseByAddress = new Map([...layout.rowByKey].flatMap(([key, row]) => Array.from({ length: 24 }, (_, col) => [addressOf(row, col), key])));
   for (const [k, expr] of list) {
     const cells = {};
     for (let c = 0; c < 24; c++) {
@@ -264,14 +149,15 @@ function applyOverrides(list, { colIdx, historyBooks, inputs, rules, preRules, r
       }
     }
     for (const [name, val] of Object.entries(pre.data)) if (layout.rowByKey.has(name)) cells[addressOf(layout.rowByKey.get(name), colIdx)] = { type: 'number', value: val ?? 0 };
-    const compiled = compile2DOverride(expr, { colIdx, horizon: 24, cells, layout, metricKey: k }), evalAddr = addressOf(layout.evalRow, colIdx);
-    cells[evalAddr] = { type: 'formula', value: compiled.source };
-    const calc = calculate({ ...compiled.bounds, cells }), res = calc[evalAddr];
+    const { bounds, namedRanges } = planningFormulaContext(layout), source = '=' + expr;
+    const compiled = compileFormula(source, bounds, namedRanges), evalAddr = addressOf(layout.evalRow, colIdx);
+    cells[evalAddr] = { type: 'formula', value: source };
+    const calc = calculate({ ...bounds, cells }, undefined, { namedRanges, currentColumn: colIdx }), res = calc[evalAddr];
     if (res.error && !['DIV_ZERO', 'NUMBER'].includes(res.error)) throw Error('Override calculation failed for ' + k + ' (' + res.error + ')');
-    const references = compiled.spans.flatMap(ref => ref.addresses.slice(0, 4).map(addr => ({ key: reverseByRow.get(coordinate(addr, compiled.bounds).row) ?? addr, address: addr, value: calc[addr]?.value ?? cells[addr]?.value ?? null })));
+    const references = [...compiled.dependencies].slice(0, 4).map(addr => ({ key: reverseByAddress.get(addr) ?? addr, address: addr, value: calc[addr]?.value ?? cells[addr]?.value ?? null }));
     if (res.value === null) rules[k] = { expression: expr, source: '=0 / 0' };
     else { const ovrKey = 'ovr_' + k; inputs[ovrKey] = res.value; rules[k] = { expression: expr, source: '=A' + (Object.keys({ ...inputs, ...rules }).indexOf(ovrKey) + 1) }; }
-    meta[k] = { expr, value: res.value, source: compiled.source, spans: compiled.spans, references };
+    meta[k] = { expr, value: res.value, source, references };
   }
   return meta;
 }
@@ -307,7 +193,7 @@ export function projectPlan(plan) {
         colIdx: i, historyBooks: months.map(m => m.segments[j].data), inputs: segInputs, rules: activeSegRules, fallbackSeries: baselineMonths.map(m => m.segments[j].data), layout,
       }) : {};
       const { data, formulas } = sheet(segInputs, activeSegRules);
-      for (const [k, m] of Object.entries(metaMap)) { data[k] = m.value; formulas[k] = { expression: m.expr, source: m.source, spans: m.spans, references: m.references, forecastFormula: m.expr }; }
+      for (const [k, m] of Object.entries(metaMap)) { data[k] = m.value; formulas[k] = { expression: m.expr, source: m.source, references: m.references, forecastFormula: m.expr }; }
       for (const f of Object.values(formulas)) {
         f.actualsFormula ??= isActual ? 'Closed period segment ledger (' + f.expression + ')' : 'Prior to Last Close: driver roll-forward';
         f.forecastFormula ??= f.expression;
@@ -337,7 +223,7 @@ export function projectPlan(plan) {
       });
     }
     const { data, formulas } = sheet(companyInputs, compRules, extraCells, segments.length + 1);
-    for (const [k, m] of Object.entries(compMeta)) { data[k] = m.value; formulas[k] = { expression: m.expr, source: m.source, spans: m.spans, references: m.references, forecastFormula: m.expr }; }
+    for (const [k, m] of Object.entries(compMeta)) { data[k] = m.value; formulas[k] = { expression: m.expr, source: m.source, references: m.references, forecastFormula: m.expr }; }
     data.settledActual = settled;
     data.runway = data.burn > 0 ? Math.max(0, data.cash) / data.burn : null;
     if (Math.abs(data.check) < 1e-7) data.check = 0;
@@ -392,12 +278,16 @@ export function computeSeriesFinance(groups, metricKey, discountRate = 0.01) {
   const raw = groups.map(g => periodValue(g, metricKey));
   if (raw.every(v => v == null || !Number.isFinite(v))) return { npv: null, irr: null };
   const series = raw.map(v => (typeof v === 'number' && Number.isFinite(v) ? v : 0));
-  if (discountRate <= -1) return { npv: null, irr: solveIrr(series) };
-  const cells = {}, npvAddr = addressOf(2, 0);
-  series.forEach((val, t) => { cells[addressOf(0, t)] = { type: 'number', value: val }; cells[addressOf(1, t)] = { type: 'formula', value: `=${addressOf(0, t)} / ${(1 + discountRate) ** (t + 1)}` }; });
-  cells[npvAddr] = { type: 'formula', value: `=SUM(${addressOf(1, 0)}:${addressOf(1, series.length - 1)})` };
+  const range = `${addressOf(0, 0)}:${addressOf(0, series.length - 1)}`;
+  const npvAddr = addressOf(1, 0), irrAddr = addressOf(2, 0), cells = {};
+  series.forEach((value, column) => { cells[addressOf(0, column)] = { type: 'number', value }; });
+  cells[npvAddr] = { type: 'formula', value: `=NPV(${discountRate}, ${range})` };
+  cells[irrAddr] = { type: 'formula', value: `=IRR(${range})` };
   const calc = calculate({ rows: 3, columns: Math.max(series.length, 1), cells });
-  return { npv: calc[npvAddr]?.error ? null : (calc[npvAddr]?.value ?? null), irr: solveIrr(series) };
+  return {
+    npv: calc[npvAddr]?.error ? null : (calc[npvAddr]?.value ?? null),
+    irr: calc[irrAddr]?.error ? null : (calc[irrAddr]?.value ?? null),
+  };
 }
 
 export function groupDimensionSlices(groups, metricKey, axis = 'offer') {
@@ -510,14 +400,6 @@ export function executePlanningCommand(input, { plans, currentId } = {}) {
   else { const f = COMPANY_INPUTS[driver], v = Math.max(f.unit === 'period' ? 1 : 0, Math.min(f.max, candidate.company[driver] * factor)); candidate.company[driver] = ['count', 'period'].includes(f.unit) ? Math.round(v) : v; }
   const simMonths = projectPlan(candidate), baseEnd = months.at(-1).data, simEnd = simMonths.at(-1).data, cashDelta = simEnd.cash - baseEnd.cash, resultDelta = simEnd.result - baseEnd.result;
   return { ok: true, tool: spec.name, provenance: 'browser-local', summary: `Simulated ${driver} ${deltaPct >= 0 ? '+' : ''}${deltaPct}% · Closing cash delta ${formatValue(cashDelta, 'money', activePlan.currency)}`, data: { scenario: activePlan.name, binding, scope, driver, deltaPct, baselineClosingCash: baseEnd.cash, simulatedClosingCash: simEnd.cash, cashDelta, baselineClosingResult: baseEnd.result, simulatedClosingResult: simEnd.result, resultDelta } };
-}
-export function selectionStats(values) {
-  const finite = values.filter(v => typeof v === 'number' && Number.isFinite(v));
-  if (!finite.length) return { count: 0, sum: null, avg: null, min: null, max: null };
-  const n = Math.min(finite.length, 500), sumAddr = 'A' + (n + 1), cells = Object.fromEntries(finite.slice(0, n).map((v, idx) => ['A' + (idx + 1), { type: 'number', value: v }]));
-  cells[sumAddr] = { type: 'formula', value: `=SUM(A1:A${n})` };
-  const sum = finite.length <= 500 ? calculate({ rows: n + 1, columns: 1, cells })[sumAddr].value : finite.reduce((a, b) => a + b, 0);
-  return { count: finite.length, sum, avg: sum / finite.length, min: Math.min(...finite), max: Math.max(...finite) };
 }
 export function sensitivity(plan, index, band) {
   if (!Number.isInteger(index) || index < 0 || index >= 24 || !Number.isFinite(band) || band < 1 || band > 50) throw RangeError('Invalid sensitivity window');

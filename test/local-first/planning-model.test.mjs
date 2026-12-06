@@ -1,17 +1,21 @@
 import test from 'node:test';
+import { summarizeSelectionRange } from '../../public/local-first/formula-engine.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createPlan, newSegment } from '../../public/local-first/planning-scenarios.js';
 import {
   projectPlan, periodValue, bucketPeriods, sensitivity, summarizePeriodSeries,
-  selectionStats, previewFormulaOverride, effectiveCloseMonth, installedWorkbookFunctions,
+  previewFormulaOverride, effectiveCloseMonth, installedWorkbookFunctions,
   readSettlementPeriod, actualAt, cohortCount, computeSeriesFinance,
   groupDimensionSlices, parseLedgerImport, ledgerEntriesForCell,
   compareScenarioGroups, buildDriverDag, executePlanningCommand, monthAt, SUM_KEYS,
 } from '../../public/local-first/planning-model.js';
-import { buildWorkbookXlsx } from '../../public/local-first/planning-sources.js';
 import {
-  linkedPagesForMetric, PAGE_METRICS, DIMENSION_AXES, CHANNELS, REGIONS,
+  buildPlanningWorkbook, exportPlanningCsvSheet, exportPlanningWorkbook, importPlanningCsv, importPlanningWorkbook,
+} from '../../public/local-first/planning-workbook.js';
+import { exportWorkbookXlsx, importWorkbookXlsx } from '../../public/local-first/exchange.mjs';
+import {
+  linkedPagesForMetric, DIMENSION_AXES, CHANNELS, REGIONS,
   DEFAULT_TABLE_SETTINGS, BLOCK_TYPES, createCanvasBlock, interpolateMetricTokens,
   PLANNING_TOOLS, formatValue, METRICS, OFFER_INPUTS, COMPANY_INPUTS,
 } from '../../public/local-first/planning-catalog.js';
@@ -30,7 +34,7 @@ test('segment aggregation, 2D Sheets SUM provenance and rolling balance checks',
   for (const m of baseline) {
     assert.ok(Math.abs(m.data.check) < 1e-6);
     assert.equal(m.data.recurring, m.segments.reduce((sum, s) => sum + s.data.recurring, 0));
-    assert.match(m.segments[0].formulas.recurring.source, /^=A\d+ \* A\d+$/);
+    assert.equal(m.segments[0].formulas.recurring.source, '=active * price');
     assert.match(m.formulas.recurring.source, /^=SUM\(B\d+:C\d+\)$/);
     assert.equal(m.formulas.recurring.references.length, 2);
   }
@@ -103,7 +107,7 @@ test('imported actuals, Last Close cutover, and cohort retention', () => {
   assert.ok(cohortCount(ms, 0, 1) < ms[0].data.added);
 });
 
-test('formula overrides, period summaries, selection stats, linked views, and OOXML xlsx export', () => {
+test('formula overrides, period summaries, selection stats, linked views, and owner workbook export', () => {
   const p = fixture();
   const fns = installedWorkbookFunctions();
   for (const name of ['SUM', 'LAG', 'LEAD', 'YTD', 'ROLLING_SUM', 'ROLLING_AVG', 'NPV', 'IRR']) {
@@ -127,21 +131,39 @@ test('formula overrides, period summaries, selection stats, linked views, and OO
   assert.ok(Math.abs(summary.average - summary.total / 6) < 1e-6);
   assert.ok(Number.isFinite(summary.changePct));
 
-  const stats = selectionStats([10, 20, 30, 40]);
-  assert.deepEqual(stats, { count: 4, sum: 100, avg: 25, min: 10, max: 40 });
+  const stats = summarizeSelectionRange([10, 20, 30, 40]);
+  assert.deepEqual(stats, { count: 4, numericCount: 4, sum: 100, average: 25, min: 10, max: 40 });
 
   const linked = linkedPagesForMetric('recurring');
   assert.ok(linked.some(item => item.id === 'volume') && linked.some(item => item.id === 'statements'));
 
-  const withFormulas = buildWorkbookXlsx(p, groups, PAGE_METRICS.volume, { includeFormulas: true });
-  const valuesOnly = buildWorkbookXlsx(p, groups, PAGE_METRICS.volume, { includeFormulas: false });
-  assert.equal(withFormulas[0], 0x50);
-  assert.equal(withFormulas[1], 0x4b);
-  const xmlFormulas = new TextDecoder().decode(withFormulas);
-  const xmlValues = new TextDecoder().decode(valuesOnly);
-  assert.match(xmlFormulas, /<f>SUM\(/);
-  assert.match(xmlFormulas, /<f>AVERAGE\(/);
-  assert.doesNotMatch(xmlValues, /<f>/);
+  const { workbook, sheets } = buildPlanningWorkbook(p);
+  assert.deepEqual(sheets, ['Volume & Revenue', 'Assumptions', 'Financial Statements', 'Cohort Retention', 'Ledger', 'Actuals']);
+  const volumeSheet = Object.values(workbook.sheets).find(sheet => sheet.name === 'Volume & Revenue');
+  assert.ok(Object.values(volumeSheet.cells).some(cell => cell.type === 'formula' && cell.value.includes('SUM(')));
+  const formulas = importWorkbookXlsx(exportPlanningWorkbook(p), { name: p.name });
+  const values = importWorkbookXlsx(exportPlanningWorkbook(p, { includeFormulas: false }), { name: p.name });
+  assert.equal(formulas.sheetOrder.length, 6);
+  assert.ok(Object.values(Object.values(formulas.sheets).find(sheet => sheet.name === 'Volume & Revenue').cells).some(cell => cell.type === 'formula'));
+  assert.ok(Object.values(Object.values(values.sheets).find(sheet => sheet.name === 'Volume & Revenue').cells).every(cell => cell.type !== 'formula'));
+});
+
+test('planning workbook owner round-trip applies edited assumptions and actuals', () => {
+  const plan = fixture(), { workbook } = buildPlanningWorkbook(plan);
+  const assumptions = workbook.sheets.assumptions;
+  const priceRow = Object.entries(assumptions.cells).find(([address, cell]) => address.startsWith('C') && cell.value === 'price')[0].slice(1);
+  const originalPrice = plan.segments[0].price;
+  assumptions.cells[`D${priceRow}`].value = originalPrice + 5;
+  workbook.sheets.actuals.cells.C2 = { type: 'number', value: 125 };
+  const updated = importPlanningWorkbook(exportWorkbookXlsx(workbook), plan);
+  assert.equal(updated.segments[0].price, originalPrice + 5);
+  assert.equal(updated.settlements.byMonth[plan.start], 125);
+  const csvRows = exportPlanningCsvSheet(plan, 'Assumptions').trim().split(/\r?\n/);
+  const priceRowIndex = csvRows.findIndex(row => row.split(',')[2] === 'price');
+  const csvPriceRow = csvRows[priceRowIndex].split(',');
+  csvPriceRow[3] = String(originalPrice + 8);
+  csvRows[priceRowIndex] = csvPriceRow.join(',');
+  assert.equal(importPlanningCsv(csvRows.join('\r\n'), 'assumptions.csv', plan).segments[0].price, originalPrice + 8);
 });
 
 test('2D time-series and financial overrides (LAG, LEAD, YTD, ROLLING_SUM, ROLLING_AVG, NPV, IRR) and computeSeriesFinance', () => {
@@ -339,8 +361,20 @@ test('source anti-hardcode and origin-neutrality gate', () => {
   const readRel = rel => fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
   const runtimeJs = [
     'planning-catalog.js', 'planning-grid.js', 'planning-model.js',
-    'planning-scenarios.js', 'planning-sources.js', 'planning-workspace.js',
+    'planning-scenarios.js', 'planning-sources.js', 'planning-workbook.js',
+    'planning-history.js', 'planning-workspace.js',
   ].map(name => ['public/local-first/' + name, readRel('../../public/local-first/' + name)]);
+  const formulaOwners = [
+    'planning-model.js', 'planning-catalog.js', 'planning-sources.js',
+    'planning-workbook.js', 'planning-grid.js',
+  ].map(name => [name, readRel('../../public/local-first/' + name)]);
+  const shadowedWorkbookEngine = /\b(?:EXTRA_WORKBOOK_FNS|solveIrr|splitCallArgs|compile2DOverride|selectionStats|CRC_TABLE|crc32|storeZip|buildWorkbookXlsx)\b/;
+  for (const [name, source] of formulaOwners) assert.doesNotMatch(source, shadowedWorkbookEngine, name);
+  const planningWorkbook = readRel('../../public/local-first/planning-workbook.js');
+  assert.match(planningWorkbook, /from '\.\/formula-engine\.mjs'/);
+  assert.match(planningWorkbook, /from '\.\/exchange\.mjs'/);
+  assert.match(planningWorkbook, /from '\.\/workbook-model\.mjs'/);
+  assert.match(planningWorkbook, /from '\.\/facade\.mjs'/);
   const styleCss = ['public/local-first/style.css', readRel('../../public/local-first/style.css')];
   const testMjs = ['planning-model.test.mjs', 'planning-browser.mjs']
     .map(name => ['test/local-first/' + name, readRel('./' + name)]);
@@ -507,16 +541,10 @@ test('multi-seed dynamic calculation invariance across horizons, currencies, ove
       if (axisId === 'offer' || axisId === 'offer_channel') assert.equal(slices.length, S);
       groups.forEach((g, cIdx) => assert.ok(Math.abs(slices.reduce((a, s) => a + s.values[cIdx], 0) - periodValue(g, 'recurring')) < 1e-5));
     }
-    const firstSegRow = 2 + 4 * (S + 1), lastSegRow = firstSegRow + S - 1, recRow = lastSegRow + 1;
-    const lastPerCol = String.fromCharCode(65 + P), totalCol = String.fromCharCode(66 + P), avgCol = String.fromCharCode(67 + P);
-    const recSummary = summarizePeriodSeries(groups, 'recurring');
-    const xmlFormulas = new TextDecoder().decode(buildWorkbookXlsx(plan, groups, PAGE_METRICS.volume, { includeFormulas: true }));
-    const xmlValues = new TextDecoder().decode(buildWorkbookXlsx(plan, groups, PAGE_METRICS.volume, { includeFormulas: false }));
-    assert.ok(xmlFormulas.includes(`<c r="B${recRow}" s="2"><f>SUM(B${firstSegRow}:B${lastSegRow})</f><v>${Number(periodValue(groups[0], 'recurring').toFixed(6))}</v></c>`));
-    assert.ok(xmlFormulas.includes(`<c r="${totalCol}${recRow}" s="2"><f>SUM(B${recRow}:${lastPerCol}${recRow})</f><v>${Number(recSummary.total.toFixed(6))}</v></c>`));
-    assert.ok(xmlFormulas.includes(`<c r="${avgCol}${recRow}" s="2"><f>AVERAGE(B${recRow}:${lastPerCol}${recRow})</f><v>${Number(recSummary.average.toFixed(6))}</v></c>`));
-    assert.doesNotMatch(xmlValues, /<f>/);
-    assert.ok(xmlValues.includes(`<c r="B${recRow}" s="2"><v>${Number(periodValue(groups[0], 'recurring').toFixed(6))}</v></c>`));
+    const exported = importWorkbookXlsx(exportPlanningWorkbook(plan), { name: plan.name });
+    assert.ok(Object.values(Object.values(exported.sheets).find(sheet => sheet.name === 'Volume & Revenue').cells).some(cell => cell.type === 'formula' && cell.value.includes('SUM(')));
+    const valueOnly = importWorkbookXlsx(exportPlanningWorkbook(plan, { includeFormulas: false }), { name: plan.name });
+    assert.ok(Object.values(Object.values(valueOnly.sheets).find(sheet => sheet.name === 'Volume & Revenue').cells).every(cell => cell.type !== 'formula'));
 
     // @metric token interpolation, scenario comparison, and all 4 WebMCP /planning.* commands
     const interp = interpolateMetricTokens('Billings @recurring | Cash @cash | Active @active | @literalToken', groups, plan.currency);

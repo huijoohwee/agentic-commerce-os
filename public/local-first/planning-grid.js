@@ -1,9 +1,10 @@
 import { METRICS, DEFAULT_TABLE_SETTINGS, DIMENSION_LABEL, DIMENSION_AXES, formatValue, formatStatNumber, linkedPagesForMetric } from './planning-catalog.js';
 import {
-  periodValue, summarizePeriodSeries, selectionStats, installedWorkbookFunctions,
+  periodValue, summarizePeriodSeries, installedWorkbookFunctions,
   groupDimensionSlices, buildDriverDag, computeSeriesFinance, projectPlan, bucketPeriods,
 } from './planning-model.js';
 import { createVarianceBar } from './source-explorer.js';
+import { summarizeSelectionRange } from './formula-engine.mjs';
 
 export function node(tag, text, cls) {
   const el = document.createElement(tag);
@@ -82,15 +83,15 @@ export function describeCell(selection, groups, currency) {
 }
 
 export function renderSelectionSummary(host, values) {
-  const stats = selectionStats(values);
+  const stats = summarizeSelectionRange(values);
   host.replaceChildren();
   if (!stats.count) return;
   const parts = [
-    ['Count', String(stats.count)],
+    ['Count', String(stats.numericCount)],
     ['Sum', formatStatNumber(stats.sum)],
-    ['Avg', formatStatNumber(stats.avg)],
+    ['Avg', formatStatNumber(stats.average)],
   ];
-  if (stats.count > 1) {
+  if (stats.numericCount > 1) {
     parts.push(['Min', formatStatNumber(stats.min)], ['Max', formatStatNumber(stats.max)]);
   }
   for (const [k, v] of parts) {
@@ -173,15 +174,19 @@ export function renderFormulaBar(host, {
     if (onApplyOverride && formula && key !== 'runway') {
       const custom = plan.overrides?.[key] ?? '';
       const form = node('div', undefined, 'agentic-model-controls');
-      const input = node('input');
-      input.type = 'text';
-      input.maxLength = 180;
-      input.placeholder = formula.forecastFormula || formula.expression;
-      input.value = custom;
+      const input = node('input'), suggestions = node('datalist'), listId = `planning-functions-${key}`;
+      input.type = 'text'; input.maxLength = 180; input.autocomplete = 'off'; input.spellcheck = false;
+      input.placeholder = formula.forecastFormula || formula.expression; input.value = custom; input.setAttribute('list', listId);
+      suggestions.id = listId;
+      for (const fn of installedWorkbookFunctions()) {
+        const option = node('option'); option.value = `=${fn.name}(`; option.label = fn.signature; suggestions.append(option);
+      }
       const hint = node('span', custom ? 'Custom forecast override active' : 'Default model formula active', 'agentic-formula-hint');
+      const apply = () => onApplyOverride(key, input.value, statusText => { hint.textContent = statusText; });
+      input.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); apply(); } };
       form.append(
-        labelled('Forecast formula override', input),
-        button('Apply formula', () => onApplyOverride(key, input.value, statusText => { hint.textContent = statusText; })),
+        labelled('Forecast formula override', input), suggestions,
+        button('Apply formula', apply),
       );
       if (custom && onResetOverride) form.append(button('Reset formula', () => onResetOverride(key)));
       form.append(hint);
@@ -299,7 +304,7 @@ function summarizeSliceValues(values, aggregation) {
 }
 
 function editForecastCell(td, cell, payload, onEdit) {
-  const input = node('input'); input.type = 'text'; input.maxLength = 180; input.value = String(payload.value ?? '');
+  const input = node('input'); input.type = 'text'; input.maxLength = 180; input.value = String(payload.formula ?? '');
   input.setAttribute('aria-label', `Forecast formula for ${METRICS[payload.key].label}, ${payload.group}`);
   const cancel = () => { td.replaceChildren(cell); cell.focus(); };
   input.oninput = () => input.setCustomValidity('');
@@ -498,8 +503,9 @@ export function renderGrid(host, {
     groups.forEach((group, colIdx) => {
       const value = slice && axis !== 'offer' ? (slice.values?.[colIdx] ?? null) : periodValue(group, key, slice?.id);
       const td = tr.insertCell();
-      const nextPayload = { key, group: group.label, id: slice?.id, label: slice?.label, axis: slice ? axis : undefined, value, rowIdx, colIdx };
-      const editable = !slice && !group.isActual && onEditCell;
+      const formula = group.months[0]?.formulas?.[key];
+      const nextPayload = { key, group: group.label, id: slice?.id, label: slice?.label, axis: slice ? axis : undefined, formula: formula?.forecastFormula ?? formula?.expression ?? '', value, rowIdx, colIdx };
+      const editable = !slice && !group.isActual && key !== 'runway' && onEditCell;
       const b = button(formatValue(value, spec.unit, currency), event => {
         if (pendingForecastClick) clearTimeout(pendingForecastClick);
         if (!editable) { onSelect(nextPayload, Boolean(event?.shiftKey || rangeMode), gridCoords); return; }
