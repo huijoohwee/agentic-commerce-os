@@ -43,8 +43,10 @@ export function precedentKeys(selection, groups) {
   return refs.map(r => r.key).filter(k => METRICS[k]).slice(0, 3);
 }
 
+export const UNSELECTED_CELL_PROMPT = 'Select a cell to inspect its formula. Press Escape to clear selection.';
+
 export function describeCell(selection, groups, currency) {
-  if (!selection) return '';
+  if (!selection) return UNSELECTED_CELL_PROMPT;
   const { key, id } = selection;
   const g = groups.find(group => group.label === selection.group);
   if (!g || !METRICS[key]) return '';
@@ -117,7 +119,10 @@ export function renderFormulaBar(host, {
         forecastFormula: 'Forecast slice rollup',
       } : null))
     : null;
-  const expr = node('code', formula ? `${formula.expression}${formula.source ? '  [' + formula.source + ']' : ''}` : 'No formula for this cell.', 'agentic-mono');
+  const exprText = !selection
+    ? UNSELECTED_CELL_PROMPT
+    : formula ? `${formula.expression}${formula.source ? '  [' + formula.source + ']' : ''}` : 'No formula for this cell.';
+  const expr = node('code', exprText, 'agentic-mono');
   const addr = node('span', selection && METRICS[selection.key]
     ? [METRICS[selection.key].label, sliceLabel, selection.group].filter(Boolean).join(' · ')
     : 'Select a cell', 'agentic-formula-address');
@@ -474,14 +479,24 @@ export function renderGrid(host, {
 
     if (cfg.showTotals && !cfg.totalsAfter) appendSummaryCells(tr, key, slice);
 
-    const rowIdx = gridCoords.length;
-    const rowEntries = [];
+    const rowIdx = gridCoords.length, rowEntries = [];
     const cmpEntry = !slice && compareMap ? readCompare(key) : null;
+    const keyMoves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
     groups.forEach((group, colIdx) => {
       const value = slice && axis !== 'offer' ? (slice.values?.[colIdx] ?? null) : periodValue(group, key, slice?.id);
       const td = tr.insertCell();
       const nextPayload = { key, group: group.label, id: slice?.id, label: slice?.label, axis: slice ? axis : undefined, value, rowIdx, colIdx };
       const b = button(formatValue(value, spec.unit, currency), event => onSelect(nextPayload, Boolean(event?.shiftKey || rangeMode), gridCoords));
+      b.onkeydown = event => {
+        if (event.key === 'Escape') { event.preventDefault(); onSelect(null, false, gridCoords); return; }
+        const move = keyMoves[event.key];
+        if (!move) return;
+        event.preventDefault();
+        const target = gridCoords[rowIdx + move[0]]?.[colIdx + move[1]];
+        if (!target) return;
+        const { button: _btn, ...targetPayload } = target;
+        onSelect(targetPayload, Boolean(event.shiftKey || rangeMode), gridCoords);
+      };
       if (onInspectActuals) b.ondblclick = () => onInspectActuals(nextPayload);
       b.className = 'secondary agentic-grid-cell agentic-mono';
       if (cfg.colorBySign && spec.signed && typeof value === 'number' && value !== 0) {
@@ -499,7 +514,7 @@ export function renderGrid(host, {
       b.setAttribute('aria-label', [spec.label, slice?.label, group.label, b.textContent].filter(Boolean).join(' · '));
       b.setAttribute('aria-pressed', String(isPrimary));
       td.append(b);
-      rowEntries.push({ key, id: slice?.id, group: group.label, value, button: b });
+      rowEntries.push({ ...nextPayload, button: b });
     });
     gridCoords.push(rowEntries);
 

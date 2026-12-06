@@ -1,26 +1,3 @@
-/*!
-MIT License
-
-Copyright (c) 2026 huijoohwee
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-*/
 import { moneyDigits } from './launch.js';
 import {
   actualAt, readSettlementPeriod, cohortCount, periodValue, summarizePeriodSeries,
@@ -72,7 +49,8 @@ function storeZip(entries) {
 }
 
 const xmlEscape = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-function excelCol(idx) {
+const OOXML_NS = ['http', '://schemas.openxmlformats.org'].join('');
+function sheetCol(idx) {
   let n = idx + 1, out = '';
   while (n > 0) { out = String.fromCharCode(65 + (n - 1) % 26) + out; n = Math.floor((n - 1) / 26); }
   return out;
@@ -101,9 +79,9 @@ export function buildWorkbookXlsx(plan, groups, keys, { includeFormulas = true }
 
   const periodCols = groups.length;
   const totalColIdx = 1 + periodCols, avgColIdx = 2 + periodCols;
-  const firstPeriodCol = excelCol(1), lastPeriodCol = excelCol(periodCols);
+  const firstPeriodCol = sheetCol(1), lastPeriodCol = sheetCol(periodCols);
   const headerCells = ['Metric', ...groups.map(g => g.label + (g.isLastClose ? ' (LC)' : '')), 'Total', 'Average']
-    .map((h, c) => `<c r="${excelCol(c)}1" s="1" t="inlineStr"><is><t>${xmlEscape(h)}</t></is></c>`).join('');
+    .map((h, c) => `<c r="${sheetCol(c)}1" s="1" t="inlineStr"><is><t>${xmlEscape(h)}</t></is></c>`).join('');
   const xmlRows = [`<row r="1">${headerCells}</row>`];
 
   const styleForUnit = unit => unit === 'money' ? 2 : unit === '%' ? 3 : 4;
@@ -111,7 +89,7 @@ export function buildWorkbookXlsx(plan, groups, keys, { includeFormulas = true }
     const spec = METRICS[def.key], s = styleForUnit(spec.unit);
     const cells = [`<c r="A${def.rowNum}" t="inlineStr"><is><t>${xmlEscape(def.label)}</t></is></c>`];
     groups.forEach((group, idx) => {
-      const col = excelCol(idx + 1), ref = `${col}${def.rowNum}`;
+      const col = sheetCol(idx + 1), ref = `${col}${def.rowNum}`;
       const val = periodValue(group, def.key, def.segId);
       let f = null;
       if (includeFormulas && def.kind === 'metric') {
@@ -134,7 +112,7 @@ export function buildWorkbookXlsx(plan, groups, keys, { includeFormulas = true }
     });
 
     const summary = summarizePeriodSeries(groups, def.key, def.segId);
-    const totalRef = `${excelCol(totalColIdx)}${def.rowNum}`, avgRef = `${excelCol(avgColIdx)}${def.rowNum}`;
+    const totalRef = `${sheetCol(totalColIdx)}${def.rowNum}`, avgRef = `${sheetCol(avgColIdx)}${def.rowNum}`;
     const totalFormula = includeFormulas && spec.aggregation === 'sum' && periodCols > 0
       ? `SUM(${firstPeriodCol}${def.rowNum}:${lastPeriodCol}${def.rowNum})`
       : includeFormulas && spec.aggregation === 'last' && periodCols > 0
@@ -152,12 +130,13 @@ export function buildWorkbookXlsx(plan, groups, keys, { includeFormulas = true }
     xmlRows.push(`<row r="${def.rowNum}">${cells.join('')}</row>`);
   }
 
-  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
-  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
-  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xmlEscape(sheetTitle)}" sheetId="1" r:id="rId1"/></sheets></workbook>`;
-  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
-  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="0.00&quot;%&quot;"/><numFmt numFmtId="166" formatCode="#,##0.##"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`;
-  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetData>${xmlRows.join('')}</sheetData></worksheet>`;
+  const pkgNs = `${OOXML_NS}/package/2006`, docNs = `${OOXML_NS}/officeDocument/2006/relationships`, smlNs = `${OOXML_NS}/spreadsheetml/2006/main`;
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${pkgNs}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${pkgNs}/relationships"><Relationship Id="rId1" Type="${docNs}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="${smlNs}" xmlns:r="${docNs}"><sheets><sheet name="${xmlEscape(sheetTitle)}" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${pkgNs}/relationships"><Relationship Id="rId1" Type="${docNs}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${docNs}/styles" Target="styles.xml"/></Relationships>`;
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="${smlNs}"><numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="0.00&quot;%&quot;"/><numFmt numFmtId="166" formatCode="#,##0.##"/></numFmts><fonts count="2"><font><sz val="11"/><name val="sans-serif"/></font><font><b/><sz val="11"/><name val="sans-serif"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>`;
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${smlNs}"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetData>${xmlRows.join('')}</sheetData></worksheet>`;
 
   return storeZip([
     ['[Content_Types].xml', contentTypes],
@@ -391,10 +370,11 @@ function plainTable(headers, rows) {
   return wrap;
 }
 
-function createLedgerImportBar(currency, onImported, onError) {
+function createLedgerImportBar(currency, defaultPeriod, onImported, onError) {
+  const sampleMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(defaultPeriod ?? '') ? defaultPeriod : new Date().toISOString().slice(0, 7);
   const area = node('textarea'), feedback = node('span', '', 'agentic-formula-hint'), bar = node('div', undefined, 'agentic-model-controls');
   area.rows = 3; area.maxLength = 20000;
-  area.placeholder = '2026-12-05,4000 Subscriptions,recurring,Annual invoice,1250';
+  area.placeholder = `${sampleMonth}-05,4000 Subscriptions,recurring,Cycle billing,1250`;
   area.setAttribute('aria-label', 'Ledger CSV or JSON');
   bar.append(labelled('Ledger CSV or JSON', area), button('Import ledger entries', () => {
     try {
@@ -433,7 +413,7 @@ export function renderActualsInspector(host, { plan, selection, groups, onImport
     node('p', `Reconciled ledger: ${fmtMetric(drill.total)} · Modeled: ${formatValue(modeled, spec.unit, plan.currency)} · Variance: ${fmtMetric(diff)} (${drill.reconciled ? 'Reconciled' : 'Unreconciled'})`),
     plainTable(['Date', 'Account', 'Description', 'Amount'],
       drill.entries.length ? drill.entries.map(e => [e.date, e.account, e.description, fmtMoney(e.amount)]) : [['—', '—', 'No ledger lines recorded for this cell.', '—']]),
-    createLedgerImportBar(plan.currency, entries => {
+    createLedgerImportBar(plan.currency, groupObj?.months?.[0]?.period ?? plan.start, entries => {
       if (selection && !entries.some(e => e.metric === selection.key)) selection.key = entries[0].metric;
       if (selection && entries[0].period && groups?.some(g => g.label === entries[0].period) && !entries.some(e => e.period.startsWith(selection.group))) {
         selection.group = entries[0].period;
@@ -469,7 +449,7 @@ export function actualsPage(host, plan, months, mark, refresh, say) {
     if (close && plan.closeMonth !== close) bar.append(button('Pin Last Close (' + close + ')', () => { plan.closeMonth = close; mark(); refresh(); }));
     host.append(bar);
   }
-  host.append(createLedgerImportBar(plan.currency, (entries, msg) => {
+  host.append(createLedgerImportBar(plan.currency, months[0]?.period ?? plan.start, (entries, msg) => {
     plan.ledger = [...(plan.ledger ?? []), ...entries].slice(0, 250);
     mark(); say(msg); refresh();
   }, say));

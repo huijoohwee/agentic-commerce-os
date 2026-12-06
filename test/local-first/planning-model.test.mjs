@@ -1,18 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createPlan, newSegment } from '../../public/local-first/planning-scenarios.js';
 import {
   projectPlan, periodValue, bucketPeriods, sensitivity, summarizePeriodSeries,
   selectionStats, previewFormulaOverride, effectiveCloseMonth, installedWorkbookFunctions,
   readSettlementPeriod, actualAt, cohortCount, computeSeriesFinance,
   groupDimensionSlices, parseLedgerImport, ledgerEntriesForCell,
-  compareScenarioGroups, buildDriverDag, executePlanningCommand,
+  compareScenarioGroups, buildDriverDag, executePlanningCommand, monthAt, SUM_KEYS,
 } from '../../public/local-first/planning-model.js';
 import { buildWorkbookXlsx } from '../../public/local-first/planning-sources.js';
 import {
   linkedPagesForMetric, PAGE_METRICS, DIMENSION_AXES, CHANNELS, REGIONS,
   DEFAULT_TABLE_SETTINGS, BLOCK_TYPES, createCanvasBlock, interpolateMetricTokens,
-  PLANNING_TOOLS, formatValue, METRICS,
+  PLANNING_TOOLS, formatValue, METRICS, OFFER_INPUTS, COMPANY_INPUTS,
 } from '../../public/local-first/planning-catalog.js';
 import { verifyPlanningPins } from '../../scripts/local-first-release/planning-pins.mjs';
 
@@ -332,4 +333,232 @@ test('canvas blocks, interpolateMetricTokens, compareScenarioGroups, buildDriver
   assert.equal(r4.ok, true);
   assert.ok(r4.data.cashDelta > 0);
   assert.equal(JSON.stringify([base, upside]), snapshotBefore);
+});
+
+test('source anti-hardcode and origin-neutrality gate', () => {
+  const readRel = rel => fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+  const runtimeJs = [
+    'planning-catalog.js', 'planning-grid.js', 'planning-model.js',
+    'planning-scenarios.js', 'planning-sources.js', 'planning-workspace.js',
+  ].map(name => ['public/local-first/' + name, readRel('../../public/local-first/' + name)]);
+  const styleCss = ['public/local-first/style.css', readRel('../../public/local-first/style.css')];
+  const testMjs = ['planning-model.test.mjs', 'planning-browser.mjs']
+    .map(name => ['test/local-first/' + name, readRel('./' + name)]);
+
+  const externalSchemeRe = new RegExp('https?' + '://', 'i');
+  const inlineStyleRe = /\bstyle\s*=|setAttribute\(\s*['"`]style['"`]/i;
+  const hexColorRe = /#[0-9a-fA-F]{3,8}(?![0-9a-fA-Za-z_-])/;
+  const quotedYearRe = /['"`]2026\b/;
+
+  for (const [label, src] of [...runtimeJs, styleCss, ...testMjs]) {
+    assert.doesNotMatch(src, externalSchemeRe, 'unexpected external URL in ' + label);
+  }
+  for (const [label, src] of runtimeJs) {
+    assert.doesNotMatch(src, inlineStyleRe, 'unexpected inline style attribute in ' + label);
+    assert.doesNotMatch(src, quotedYearRe, 'unexpected hardcoded 2026 literal in ' + label);
+    const codeOnly = src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+    assert.doesNotMatch(codeOnly, /\b2026\b/, 'unexpected hardcoded 2026 year in runtime code of ' + label);
+  }
+  for (const [label, src] of [...runtimeJs, styleCss, ...testMjs]) {
+    assert.doesNotMatch(src, hexColorRe, 'unexpected hex color literal in ' + label);
+  }
+});
+
+test('multi-seed dynamic calculation invariance across horizons, currencies, overrides, xlsx, and commands', () => {
+  const seeds = [
+    {
+      startIso: '2028-04-01T00:00:00Z',
+      currency: 'EUR',
+      closeOffset: 1,
+      discountRate: 0.0125,
+      whatIf: { driver: 'price', deltaPct: 13.5 },
+      company: { openingCash: 14250.75, overhead: 318.4, staff: 2, hires: 1, hiring: 8, wages: 485.5, tools: 73.25, capex: 34.8, receivable: 12.5, payable: 8.25, finance: 1850.5, funding: 4, target: 3.4 },
+      offers: [{ name: 'Core retainer', channel: 'Direct', region: 'Domestic', opening: 13, leads: 19, convert: 23.75, growth: 2.35, churn: 3.15, price: 47.85, cost: 11.4, cac: 29.65 }],
+    },
+    {
+      startIso: '2029-08-01T00:00:00Z',
+      currency: 'JPY',
+      closeOffset: 2,
+      discountRate: 0.0085,
+      whatIf: { driver: 'convert', deltaPct: 11.25 },
+      company: { openingCash: 875000, overhead: 68400, staff: 2, hires: 1, hiring: 9, wages: 92500, tools: 14750, capex: 24500, receivable: 15.5, payable: 9.5, finance: 180000, funding: 4, target: 2.8 },
+      offers: [
+        { name: 'Standard plan', channel: 'Direct', region: 'Domestic', opening: 23, leads: 17, convert: 18.4, growth: 1.65, churn: 1.85, price: 3850, cost: 910, cac: 2150 },
+        { name: 'Reseller bundle', channel: 'Partner', region: 'International', opening: 11, leads: 9, convert: 31.2, growth: 2.85, churn: 2.75, price: 6420, cost: 1530, cac: 3480 },
+        { name: 'Priority desk', channel: 'Direct', region: 'International', opening: 4, leads: 5, convert: 42.5, growth: 0.95, churn: 1.45, price: 9175, cost: 2240, cac: 4890 },
+      ],
+    },
+    {
+      startIso: '2031-11-01T00:00:00Z',
+      currency: 'SGD',
+      closeOffset: 3,
+      discountRate: 0.0175,
+      whatIf: { driver: 'wages', deltaPct: -7.5 },
+      company: { openingCash: 28410.6, overhead: 2612.35, staff: 4, hires: 3, hiring: 6, wages: 745.8, tools: 118.9, capex: 62.45, receivable: 18.75, payable: 11.25, finance: 12750.25, funding: 2, target: 4.1 },
+      offers: [
+        { name: 'Local starter', channel: 'Direct', region: 'Domestic', opening: 31, leads: 22, convert: 21.6, growth: 1.45, churn: 2.25, price: 33.45, cost: 8.15, cac: 24.5 },
+        { name: 'Agency domestic', channel: 'Partner', region: 'Domestic', opening: 14, leads: 15, convert: 28.4, growth: 2.15, churn: 3.45, price: 78.9, cost: 19.4, cac: 48.75 },
+        { name: 'Cross-border pro', channel: 'Direct', region: 'International', opening: 9, leads: 8, convert: 34.8, growth: 3.05, churn: 1.95, price: 124.65, cost: 31.25, cac: 82.3 },
+        { name: 'Regional alliance', channel: 'Partner', region: 'International', opening: 6, leads: 5, convert: 46.2, growth: 1.85, churn: 1.35, price: 219.35, cost: 54.8, cac: 135.6 },
+      ],
+    },
+  ];
+
+  seeds.forEach((seed, seedIdx) => {
+    const plan = createPlan([], new Date(seed.startIso));
+    plan.name = `Synthetic scenario ${seedIdx + 1}`;
+    plan.currency = seed.currency;
+    Object.assign(plan.company, seed.company);
+    plan.segments = seed.offers.map((o, idx) => ({ ...newSegment(o.name, idx), ...o }));
+    plan.closeMonth = monthAt(plan.start, seed.closeOffset);
+
+    const months = projectPlan(plan);
+    const S = seed.offers.length, lastSegCol = String.fromCharCode(65 + S);
+    assert.equal(months.length, 24);
+    assert.equal(months[0].period, seed.startIso.slice(0, 7));
+    assert.equal(effectiveCloseMonth(plan), months[seed.closeOffset].period);
+    assert.ok(months.every(m => !m.period.startsWith('2026')));
+
+    for (let t = 0; t < 24; t++) {
+      const m = months[t], prev = months[t - 1];
+      assert.equal(m.isActual, t <= seed.closeOffset);
+      assert.equal(m.isLastClose, t === seed.closeOffset);
+      assert.match(m.formulas.recurring.source, new RegExp(`^=SUM\\(B\\d+:${lastSegCol}\\d+\\)$`));
+      m.segments.forEach((seg, j) => {
+        const cfg = seed.offers[j], prevSeg = prev?.segments[j].data;
+        const opening = t === 0 ? cfg.opening : prevSeg.active;
+        const leads = t === 0 ? cfg.leads : prevSeg.leads * (1 + cfg.growth / 100);
+        const added = leads * cfg.convert / 100, lost = opening * cfg.churn / 100;
+        const active = opening + added - lost, recurring = active * cfg.price;
+        const service = active * cfg.cost, acquisition = added * cfg.cac, margin = recurring - service;
+        const original = (t === 0 ? cfg.opening : prevSeg.original) * (1 - cfg.churn / 100);
+        for (const [val, exp] of [
+          [seg.data.opening, opening], [seg.data.leads, leads], [seg.data.added, added], [seg.data.lost, lost],
+          [seg.data.active, active], [seg.data.recurring, recurring], [seg.data.runRate, recurring * 12],
+          [seg.data.service, service], [seg.data.acquisition, acquisition], [seg.data.margin, margin], [seg.data.original, original],
+        ]) assert.ok(Math.abs(val - exp) < 1e-5);
+      });
+      for (const k of SUM_KEYS) {
+        assert.ok(Math.abs(m.data[k] - m.segments.reduce((acc, s) => acc + s.data[k], 0)) < 1e-5);
+      }
+      const c = plan.company, staff = c.staff + (t + 1 >= c.hiring ? c.hires : 0);
+      const payroll = staff * c.wages, opex = payroll + c.tools + c.overhead + m.data.acquisition;
+      const result = m.data.margin - opex, ar = m.data.recurring * c.receivable / 100, ap = m.data.service * c.payable / 100;
+      const receipts = m.data.recurring - ar + (prev?.data.ar ?? 0), paid = m.data.service - ap + (prev?.data.ap ?? 0);
+      const burn = paid + opex - receipts, funding = t + 1 === c.funding ? c.finance : 0;
+      const cashFlow = funding - c.capex - burn, cash = (prev?.data.cash ?? c.openingCash) + cashFlow;
+      const equipment = (prev?.data.equipment ?? 0) + c.capex, equity = (prev?.data.equity ?? c.openingCash) + funding + result;
+      for (const [val, exp] of [
+        [m.data.staff, staff], [m.data.payroll, payroll], [m.data.opex, opex], [m.data.result, result],
+        [m.data.receipts, receipts], [m.data.paid, paid], [m.data.burn, burn], [m.data.cashFlow, cashFlow],
+        [m.data.cash, cash], [m.data.equipment, equipment], [m.data.equity, equity],
+        [m.data.assets, cash + ar + equipment], [m.data.liabilitiesEquity, ap + equity], [m.data.check, 0],
+      ]) assert.ok(Math.abs(val - exp) < 1e-5);
+    }
+
+    // Custom LAG, LEAD, YTD, ROLLING_SUM, ROLLING_AVG, NPV, and IRR overrides
+    const lagOff = (seedIdx % 2) + 1, win = seedIdx + 2, fbLag = -13.5, fbLead = 9.25;
+    const ovrPlan = structuredClone(plan);
+    ovrPlan.overrides = {
+      arpu: `LAG(opex_ROW, PERIOD_INDEX, ${lagOff}, ${fbLag}) + LEAD(opex_ROW, PERIOD_INDEX, 1, ${fbLead})`,
+      churnRate: `YTD(opex_ROW, PERIOD_INDEX) - ROLLING_SUM(opex_ROW, PERIOD_INDEX, ${win}) + ROLLING_AVG(opex_ROW, PERIOD_INDEX, ${win})`,
+    };
+    const ovrMonths = projectPlan(ovrPlan);
+    for (let t = 0; t < 24; t++) {
+      const expLag = t >= lagOff ? months[t - lagOff].data.opex : fbLag;
+      const expLead = t + 1 < 24 ? months[t + 1].data.opex : fbLead;
+      assert.ok(Math.abs(ovrMonths[t].data.arpu - (expLag + expLead)) < 1e-5);
+      const ytd = months.slice(0, t + 1).reduce((a, x) => a + x.data.opex, 0);
+      const trail = months.slice(Math.max(0, t + 1 - win), t + 1).map(x => x.data.opex);
+      const rSum = trail.reduce((a, v) => a + v, 0), rAvg = rSum / trail.length;
+      assert.ok(Math.abs(ovrMonths[t].data.churnRate - (ytd - rSum + rAvg)) < 1e-5);
+    }
+
+    const finPlan = structuredClone(plan);
+    finPlan.overrides = {
+      arpu: `NPV(${seed.discountRate}, cashFlow_ROW)`,
+      churnRate: 'IRR(cashFlow_ROW)',
+    };
+    const finMonths = projectPlan(finPlan);
+    const fullGroups = bucketPeriods(months, months[0].period, months[23].period, 'month');
+    const finCalc = computeSeriesFinance(fullGroups, 'cashFlow', seed.discountRate);
+    const manualNpv = months.reduce((acc, m, t) => acc + m.data.cashFlow / ((1 + seed.discountRate) ** (t + 1)), 0);
+    assert.ok(Math.abs(finMonths[0].data.arpu - manualNpv) < 1e-4);
+    assert.ok(Math.abs(finCalc.npv - manualNpv) < 1e-4);
+    assert.ok(finCalc.irr !== null && Math.abs(finMonths[0].data.churnRate - finCalc.irr) < 1e-6);
+    const npvAtIrr = months.reduce((acc, m, t) => acc + m.data.cashFlow / ((1 + finCalc.irr) ** (t + 1)), 0);
+    const cfScale = months.reduce((acc, m) => acc + Math.abs(m.data.cashFlow), 0);
+    assert.ok(Math.abs(npvAtIrr) / cfScale < 1e-7);
+
+    // Dynamic CSV + JSON ledger import and reconciliation
+    const exactRec0 = months[0].data.recurring, partA = Number((exactRec0 * 0.4).toFixed(4)), partB = exactRec0 - partA;
+    const csvRows = parseLedgerImport(`${months[0].period}-09,4000 Subscriptions,recurring,Cycle slice A,${partA}`, plan.currency);
+    const jsonRows = parseLedgerImport(JSON.stringify([{ date: `${months[0].period}-19`, account: '4010 Billings', metric: 'recurring', description: 'Cycle slice B', amount: partB }]), plan.currency);
+    plan.ledger = [...csvRows, ...jsonRows];
+    const drill = ledgerEntriesForCell(plan, 'recurring', months[0].period);
+    assert.equal(drill.entries.length, 2);
+    assert.equal(drill.reconciled, true);
+    assert.ok(Math.abs(drill.total - exactRec0) < 1e-5);
+
+    // Dynamic .xlsx export and 4-axis dimension slices scaling with offer count S and period count P
+    const P = 4 + seedIdx * 2, groups = bucketPeriods(months, months[0].period, months[P - 1].period, 'month');
+    for (const [axisId] of DIMENSION_AXES) {
+      const slices = groupDimensionSlices(groups, 'recurring', axisId);
+      if (axisId === 'offer' || axisId === 'offer_channel') assert.equal(slices.length, S);
+      groups.forEach((g, cIdx) => assert.ok(Math.abs(slices.reduce((a, s) => a + s.values[cIdx], 0) - periodValue(g, 'recurring')) < 1e-5));
+    }
+    const firstSegRow = 2 + 4 * (S + 1), lastSegRow = firstSegRow + S - 1, recRow = lastSegRow + 1;
+    const lastPerCol = String.fromCharCode(65 + P), totalCol = String.fromCharCode(66 + P), avgCol = String.fromCharCode(67 + P);
+    const recSummary = summarizePeriodSeries(groups, 'recurring');
+    const xmlFormulas = new TextDecoder().decode(buildWorkbookXlsx(plan, groups, PAGE_METRICS.volume, { includeFormulas: true }));
+    const xmlValues = new TextDecoder().decode(buildWorkbookXlsx(plan, groups, PAGE_METRICS.volume, { includeFormulas: false }));
+    assert.ok(xmlFormulas.includes(`<c r="B${recRow}" s="2"><f>SUM(B${firstSegRow}:B${lastSegRow})</f><v>${Number(periodValue(groups[0], 'recurring').toFixed(6))}</v></c>`));
+    assert.ok(xmlFormulas.includes(`<c r="${totalCol}${recRow}" s="2"><f>SUM(B${recRow}:${lastPerCol}${recRow})</f><v>${Number(recSummary.total.toFixed(6))}</v></c>`));
+    assert.ok(xmlFormulas.includes(`<c r="${avgCol}${recRow}" s="2"><f>AVERAGE(B${recRow}:${lastPerCol}${recRow})</f><v>${Number(recSummary.average.toFixed(6))}</v></c>`));
+    assert.doesNotMatch(xmlValues, /<f>/);
+    assert.ok(xmlValues.includes(`<c r="B${recRow}" s="2"><v>${Number(periodValue(groups[0], 'recurring').toFixed(6))}</v></c>`));
+
+    // @metric token interpolation, scenario comparison, and all 4 WebMCP /planning.* commands
+    const interp = interpolateMetricTokens('Billings @recurring | Cash @cash | Active @active | @literalToken', groups, plan.currency);
+    assert.equal(interp.tokens.length, 3);
+    assert.ok(interp.text.includes(formatValue(periodValue(groups.at(-1), 'recurring'), 'money', plan.currency)));
+    assert.ok(interp.text.includes('@literalToken'));
+
+    const deltaPrice = 7.35 * (seedIdx + 1), variant = structuredClone(plan);
+    variant.id = crypto.randomUUID();
+    variant.name = `${plan.name} upside`;
+    for (const s of variant.segments) s.price += deltaPrice;
+    const varMonths = projectPlan(variant), varGroups = bucketPeriods(varMonths, varMonths[0].period, varMonths[P - 1].period, 'month');
+    const cmp = compareScenarioGroups(varGroups, groups, ['recurring', 'result', 'cash']);
+    assert.ok(Math.abs(cmp.get('recurring')[0].delta - deltaPrice * periodValue(groups[0], 'active')) < 1e-5);
+    assert.ok(Math.abs(cmp.get('result').deltaTotal - cmp.get('recurring').deltaTotal) < 1e-4);
+
+    const ctx = { plans: new Map([[plan.id, plan], [variant.id, variant]]), currentId: variant.id };
+    const qRes = executePlanningCommand('/planning.query.series @planning #workbook {"metric":"recurring","axis":"region","frequency":"quarter"}', ctx);
+    assert.equal(qRes.ok, true);
+    const q12 = bucketPeriods(varMonths, varMonths[0].period, varMonths[11].period, 'quarter');
+    assert.ok(Math.abs(qRes.data.summary.total - summarizePeriodSeries(q12, 'recurring').total) < 1e-4);
+
+    const cRes = executePlanningCommand(`/planning.compare.scenarios @planning #scenarios {"baselineId":"${plan.id}","metrics":["recurring","result"],"frequency":"month"}`, ctx);
+    assert.equal(cRes.ok, true);
+    const exp12Delta = varMonths.slice(0, 12).reduce((a, m, i) => a + deltaPrice * months[i].data.active, 0);
+    assert.ok(Math.abs(cRes.data.comparisons.recurring.deltaTotal - exp12Delta) < 1e-4);
+
+    const aRes = executePlanningCommand(`/planning.explain.actuals @planning #actuals {"metric":"recurring","period":"${months[0].period}"}`, { plans: ctx.plans, currentId: plan.id });
+    assert.equal(aRes.ok, true);
+    assert.equal(aRes.data.reconciled, true);
+    assert.equal(aRes.data.entries.length, 2);
+
+    const manualClone = structuredClone(plan), { driver, deltaPct } = seed.whatIf, factor = 1 + deltaPct / 100;
+    if (Object.hasOwn(OFFER_INPUTS, driver)) {
+      for (const s of manualClone.segments) s[driver] = Math.min(OFFER_INPUTS[driver].max, s[driver] * factor);
+    } else {
+      manualClone.company[driver] = Math.min(COMPANY_INPUTS[driver].max, manualClone.company[driver] * factor);
+    }
+    const manualSim = projectPlan(manualClone);
+    const sRes = executePlanningCommand(`/planning.simulate.whatif @planning #simulation ${JSON.stringify(seed.whatIf)}`, { plans: ctx.plans, currentId: plan.id });
+    assert.equal(sRes.ok, true);
+    assert.ok(Math.abs(sRes.data.cashDelta - (manualSim.at(-1).data.cash - months.at(-1).data.cash)) < 1e-5);
+    assert.ok(Math.abs(sRes.data.resultDelta - (manualSim.at(-1).data.result - months.at(-1).data.result)) < 1e-5);
+  });
 });

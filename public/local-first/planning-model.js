@@ -244,7 +244,8 @@ function checkInputs(input, fields) {
   }
 }
 export function effectiveCloseMonth(plan) {
-  if (typeof plan?.closeMonth === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(plan.closeMonth)) return plan.closeMonth;
+  const explicit = plan?.closeMonth || plan?.closePeriod;
+  if (typeof explicit === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(explicit)) return explicit;
   if (!plan?.settlements || !/^\d{4}-(0[1-9]|1[0-2])$/.test(plan?.start ?? '')) return null;
   let lastCovered = null;
   for (let i = 0; i < 24; i++) { const p = monthAt(plan.start, i); if (actualAt(plan.settlements, p) !== null) lastCovered = p; }
@@ -279,7 +280,8 @@ export function projectPlan(plan) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(plan.start) || Number(plan.start.slice(0, 4)) < 1000 || Number(plan.start.slice(0, 4)) > 9997 ||
     !/^[A-Z]{3}$/.test(plan.currency) || !Array.isArray(plan.segments) || !plan.segments.length || plan.segments.length > 8 ||
     new Set(plan.segments.map(s => s.id)).size !== plan.segments.length) throw Error('Invalid planning horizon, currency or offers');
-  if (plan.closeMonth != null && plan.closeMonth !== '' && !/^\d{4}-(0[1-9]|1[0-2])$/.test(plan.closeMonth)) throw Error('Invalid close month');
+  const rawClose = plan.closeMonth ?? plan.closePeriod;
+  if (rawClose != null && rawClose !== '' && !/^\d{4}-(0[1-9]|1[0-2])$/.test(rawClose)) throw Error('Invalid close month');
   checkInputs(plan.company, COMPANY_INPUTS);
   for (const s of plan.segments) checkInputs(s, OFFER_INPUTS);
   const overrideEntries = Object.entries(plan.overrides && typeof plan.overrides === 'object' ? plan.overrides : {}).filter(([, v]) => String(v ?? '').trim());
@@ -482,21 +484,24 @@ export function executePlanningCommand(input, { plans, currentId } = {}) {
   const spec = PLANNING_TOOLS.find(t => t.name === toolName);
   if (!spec) return { ok: false, tool: toolName || 'unknown', provenance: 'browser-local', summary: 'Unsupported planning command: ' + (toolName || 'empty'), data: { tools: PLANNING_TOOLS.map(t => t.name) } };
   const args = { ...spec.defaultArgs, ...(rawArgs && typeof rawArgs === 'object' ? rawArgs : {}) }, months = projectPlan(activePlan);
+  const fromPeriod = typeof args.from === 'string' && months.some(m => m.period === args.from) ? args.from : months[0].period;
+  const throughPeriod = typeof args.through === 'string' && months.some(m => m.period === args.through && m.period >= fromPeriod) ? args.through : months[Math.min(11, months.length - 1)].period;
   if (spec.name === 'planning.query.series') {
     const metric = Object.hasOwn(METRICS, args.metric) ? args.metric : 'recurring', frequency = ['month', 'quarter', 'year'].includes(args.frequency) ? args.frequency : 'month';
-    const axis = ['offer', 'channel', 'region', 'offer_channel'].includes(args.axis) ? args.axis : 'offer', groups = bucketPeriods(months, months[0].period, months[11].period, frequency);
+    const axis = ['offer', 'channel', 'region', 'offer_channel'].includes(args.axis) ? args.axis : 'offer', groups = bucketPeriods(months, fromPeriod, throughPeriod, frequency);
     const summary = summarizePeriodSeries(groups, metric), finance = computeSeriesFinance(groups, metric), slices = groupDimensionSlices(groups, metric, axis).map(s => ({ id: s.id, label: s.label, axisLabel: s.axisLabel, values: s.values }));
     return { ok: true, tool: spec.name, provenance: 'browser-local', summary: `${METRICS[metric].label} (${activePlan.name}) · Total ${formatValue(summary.total, METRICS[metric].unit, activePlan.currency)} across ${groups.length} periods`, data: { scenario: activePlan.name, binding, scope, metric, axis, frequency, summary, finance, series: groups.map(g => ({ period: g.label, value: periodValue(g, metric) })), slices } };
   }
   if (spec.name === 'planning.compare.scenarios') {
     const baselinePlan = planList.find(p => p.id === args.baselineId) ?? planList.find(p => p.id !== activePlan.id && p.currency === activePlan.currency) ?? activePlan;
     const frequency = ['month', 'quarter', 'year'].includes(args.frequency) ? args.frequency : 'quarter', reqKeys = Array.isArray(args.metrics) ? args.metrics.filter(k => Object.hasOwn(METRICS, k)) : [], keys = reqKeys.length ? reqKeys : ['recurring', 'result', 'cash'];
-    const cmp = compareScenarioGroups(bucketPeriods(months, months[0].period, months[11].period, frequency), bucketPeriods(projectPlan(baselinePlan), months[0].period, months[11].period, frequency), keys);
+    const baseMonths = projectPlan(baselinePlan), baseFrom = baseMonths[0].period, baseThrough = baseMonths[Math.min(11, baseMonths.length - 1)].period;
+    const cmp = compareScenarioGroups(bucketPeriods(months, fromPeriod, throughPeriod, frequency), bucketPeriods(baseMonths, baseFrom, baseThrough, frequency), keys);
     const comparisons = Object.fromEntries([...cmp.entries()].map(([k, arr]) => [k, { activeTotal: arr.activeTotal, baselineTotal: arr.baselineTotal, deltaTotal: arr.deltaTotal, deltaPctTotal: arr.deltaPctTotal, periods: [...arr] }]));
     return { ok: true, tool: spec.name, provenance: 'browser-local', summary: `Compared ${activePlan.name} vs ${baselinePlan.name} across ${keys.length} metrics (${frequency}).`, data: { activeScenario: activePlan.name, baselineScenario: baselinePlan.name, binding, scope, frequency, comparisons } };
   }
   if (spec.name === 'planning.explain.actuals') {
-    const metric = Object.hasOwn(METRICS, args.metric) ? args.metric : 'receipts', period = args.period || effectiveCloseMonth(activePlan) || months[0].period, drill = ledgerEntriesForCell(activePlan, metric, period);
+    const metric = Object.hasOwn(METRICS, args.metric) ? args.metric : 'receipts', period = (typeof args.period === 'string' && args.period.trim()) || effectiveCloseMonth(activePlan) || months[0].period, drill = ledgerEntriesForCell(activePlan, metric, period);
     return { ok: true, tool: spec.name, provenance: 'browser-local', summary: `${METRICS[metric].label} (${period}) · ${drill.entries.length} ledger entries (${formatValue(drill.total, METRICS[metric].unit, activePlan.currency)})`, data: { scenario: activePlan.name, binding, scope, metric, period, ...drill, upstream: buildDriverDag(metric).upstream } };
   }
   const driver = Object.hasOwn(OFFER_INPUTS, args.driver) || Object.hasOwn(COMPANY_INPUTS, args.driver) ? args.driver : 'price';

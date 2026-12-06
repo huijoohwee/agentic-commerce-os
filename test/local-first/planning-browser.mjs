@@ -11,6 +11,7 @@ export async function checkPlanning({ browser, url, screenshot }) {
     await expect(nav).toBeVisible();
     await expect(root.getByRole('heading', { name: 'Volume and revenue' })).toBeVisible();
     const period = await root.getByRole('columnheader').nth(1).textContent();
+    const nextPeriod = await root.getByRole('columnheader').nth(2).textContent();
     const choose = async (label, value) => {
       await root.getByRole('button', { name: label, exact: true }).click();
       await page.getByRole('menuitemradio', { name: value, exact: true }).click();
@@ -27,6 +28,18 @@ export async function checkPlanning({ browser, url, screenshot }) {
     await cell('Subscription billings').click();
     await expect(root.getByLabel('Cell formula')).toContainText('Sum across offers');
     await expect(root.getByRole('region', { name: 'Selection summary' })).toContainText('Count: 1');
+
+    // Spreadsheet grid keyboard navigation: ArrowRight, Shift+ArrowDown/Left 2x2 range, and Escape deselection
+    await page.keyboard.press('ArrowRight');
+    await expect(root.getByLabel('Cell formula')).toContainText(nextPeriod);
+    await expect(root.getByRole('button', { name: new RegExp('^Subscription billings · ' + nextPeriod + ' ·') }).first()).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Shift+ArrowDown');
+    await expect(root.getByRole('region', { name: 'Selection summary' })).toContainText('Count: 2');
+    await page.keyboard.press('Shift+ArrowLeft');
+    await expect(root.getByRole('region', { name: 'Selection summary' })).toContainText('Count: 4');
+    await page.keyboard.press('Escape');
+    await expect(root.getByLabel('Cell formula')).toContainText('Select a cell to inspect its formula');
+    await expect(root.getByRole('region', { name: 'Selection summary' })).toHaveText('');
 
     // Expand offer dimension breakdown, verify dimension section header, segment formula, and multi-cell range selection
     await root.getByRole('button', { name: '▸ Subscription billings', exact: true }).click();
@@ -74,11 +87,14 @@ export async function checkPlanning({ browser, url, screenshot }) {
     await choose('View mode', 'Spreadsheet grid');
     await root.locator('summary').filter({ hasText: /^Table settings$/ }).click();
 
-    // Verify Excel (.xlsx) download with formulas and values-only
+    // Verify OOXML (.xlsx) downloads with formulas and values-only
     await root.locator('summary').filter({ hasText: /^Download spreadsheet$/ }).click();
     const xlsxDownloadPromise = page.waitForEvent('download');
-    await root.getByRole('button', { name: 'Download Excel (.xlsx) · With formulas' }).click();
+    await root.getByRole('button', { name: /Download .*\.xlsx.* · With formulas/ }).click();
     expect((await xlsxDownloadPromise).suggestedFilename()).toBe('planning-formulas.xlsx');
+    const xlsxValuesPromise = page.waitForEvent('download');
+    await root.getByRole('button', { name: /Download .*\.xlsx.* · Values only/ }).click();
+    expect((await xlsxValuesPromise).suggestedFilename()).toBe('planning-values.xlsx');
 
     // Scenario duplication, composable narrative (@metric), actuals drill-through CSV import, inline scenario variance, and commands
     await root.getByRole('button', { name: 'Duplicate scenario' }).click();
@@ -86,11 +102,15 @@ export async function checkPlanning({ browser, url, screenshot }) {
     await root.getByRole('button', { name: 'Insert block', exact: true }).click();
     await expect(root.getByLabel('Narrative template')).toHaveValue(/Closing recurring billings @recurring/);
     await expect(root.locator('.agentic-narrative-preview')).toContainText('Closing recurring billings $');
+    const parseMoney = s => Number(String(s).replace(/−/g, '-').replace(/[^0-9.-]/g, ''));
+    const readNarrativeBillings = async () => parseMoney((await root.locator('.agentic-narrative-preview').textContent()).split(' with ending cash')[0]);
+    const recBase = await readNarrativeBillings();
 
+    await cell('Subscription billings').click();
     await root.getByRole('button', { name: 'Inspect actuals', exact: true }).click();
     const actualsRegion = root.getByRole('region', { name: 'Actuals drill-through' });
     await expect(actualsRegion).toBeVisible();
-    await actualsRegion.getByLabel('Ledger CSV or JSON').fill('2026-12-05,4000 Subscriptions,recurring,Enterprise annual invoice,1250');
+    await actualsRegion.getByLabel('Ledger CSV or JSON').fill(period + '-05,4000 Subscriptions,recurring,Enterprise annual invoice,1250');
     await actualsRegion.getByRole('button', { name: 'Import ledger entries', exact: true }).click();
     await expect(actualsRegion).toContainText('Enterprise annual invoice');
     await actualsRegion.getByRole('button', { name: 'Close actuals', exact: true }).click();
@@ -100,19 +120,49 @@ export async function checkPlanning({ browser, url, screenshot }) {
     await expect(root.locator('.agentic-command-panel')).toContainText('browser-local');
     await root.locator('summary').filter({ hasText: /^Commands & WebMCP$/ }).click();
 
+    // Dynamic non-hardcoded reactivity across non-round assumptions, @metric narrative, and scenario variance delta
+    const ensureSettings = async open => {
+      const details = root.locator('details.agentic-table-settings');
+      if ((await details.evaluate(el => el.open)) !== open) await details.locator('summary').click();
+    };
+    const varianceCell = () => root.locator('tbody tr')
+      .filter({ has: page.getByRole('button', { name: /^[▸▾] Subscription billings$/ }) })
+      .locator('td').nth(13);
+
+    await pageLink('Commercial plan', 'Assumptions');
+    await root.getByLabel('Recurring price').fill('37.85');
+    await root.getByLabel('Recurring price').press('Tab');
+    await pageLink('Commercial plan', 'Volume and revenue');
+    const recMid = await readNarrativeBillings();
+    expect(recMid).toBeGreaterThan(recBase);
+    await ensureSettings(true);
+    await choose('Compare scenario', 'Example plan');
+    await expect(root.getByRole('columnheader', { name: 'Baseline', exact: true })).toBeVisible();
+    await expect(root.getByRole('columnheader', { name: 'Variance', exact: true })).toBeVisible();
+    await expect(varianceCell()).toHaveAttribute('data-sign', 'positive');
+    const varMid = parseMoney(await varianceCell().textContent());
+    expect(varMid).toBeGreaterThan(0);
+
+    await pageLink('Commercial plan', 'Assumptions');
+    await root.getByLabel('Recurring price').fill('19.35');
+    await root.getByLabel('Recurring price').press('Tab');
+    await pageLink('Commercial plan', 'Volume and revenue');
+    expect(await readNarrativeBillings()).toBeLessThan(recBase);
+    await expect(varianceCell()).toHaveAttribute('data-sign', 'negative');
+    expect(parseMoney(await varianceCell().textContent())).toBeLessThan(0);
+
     await pageLink('Commercial plan', 'Assumptions');
     await root.getByLabel('Recurring price').fill('54');
     await root.getByLabel('Recurring price').press('Tab');
     await root.getByRole('button', { name: 'Save scenario' }).click();
     await expect(root.getByRole('status')).toContainText('Saved scenario revision 1');
     await pageLink('Commercial plan', 'Volume and revenue');
+    expect(await readNarrativeBillings()).toBeGreaterThan(recMid);
     await expect(cell('Subscription billings')).not.toHaveText(baseline);
-    await root.locator('summary').filter({ hasText: /^Table settings$/ }).click();
-    await choose('Compare scenario', 'Example plan');
-    await expect(root.getByRole('columnheader', { name: 'Baseline', exact: true })).toBeVisible();
-    await expect(root.getByRole('columnheader', { name: 'Variance', exact: true })).toBeVisible();
+    expect(parseMoney(await varianceCell().textContent())).toBeGreaterThan(varMid);
+    await ensureSettings(true);
     await choose('Compare scenario', 'None');
-    await root.locator('summary').filter({ hasText: /^Table settings$/ }).click();
+    await ensureSettings(false);
     await choose('Scenario', 'Example plan');
     await expect(cell('Subscription billings')).toHaveText(baseline);
     await choose('Period grouping', 'Quarterly');

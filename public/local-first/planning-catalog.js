@@ -137,7 +137,7 @@ const EXTRA_PAGE_METRICS = {
   board: ['active', 'recurring', 'result', 'cash'],
   report: ['active', 'recurring', 'result', 'cash'],
 };
-export const formatValue = (value, unit, currency) => value == null ? '—' : new Intl.NumberFormat(undefined,
+export const formatValue = (value, unit, currency = 'USD') => value == null ? '—' : new Intl.NumberFormat(undefined,
   unit === 'money' ? { style: 'currency', currency, maximumFractionDigits: 2 } : { maximumFractionDigits: 2 }).format(value)
   + (unit === '%' ? '%' : unit === 'ratio' ? '×' : unit === 'months' ? ' mo' : '');
 
@@ -330,7 +330,7 @@ export function parseLedgerImport(rawText, currency = 'USD') {
   return rawRows.map((row, idx) => {
     const date = String(row?.date ?? '').trim(), ms = Date.parse(date + 'T00:00:00Z');
     if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date) || Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== date) throw Error(`Invalid YYYY-MM-DD ledger date at row ${idx + 1}: ${date}`);
-    const amount = typeof row?.amount === 'number' ? row.amount : Number(String(row?.amount ?? '').replace(/[^0-9eE.+_-]/g, ''));
+    const amount = typeof row?.amount === 'number' ? row.amount : Number(String(row?.amount ?? '').replace(/[^0-9eE.+-]/g, ''));
     if (!Number.isFinite(amount)) throw Error(`Invalid ledger amount at row ${idx + 1}`);
     const account = String(row?.account ?? 'General').trim().slice(0, 120) || 'General';
     let id = typeof row?.id === 'string' && row.id.trim() ? row.id.trim() : crypto.randomUUID();

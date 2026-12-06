@@ -59,6 +59,7 @@ function normalizeLedger(ledger) {
 }
 
 function normalizePlan(plan) {
+  if (plan.closeMonth == null && typeof plan.closePeriod === 'string' && plan.closePeriod) plan.closeMonth = plan.closePeriod;
   plan.segments = normalizeSegments(plan.segments);
   plan.blocks = normalizeBlocks(plan.blocks);
   plan.ledger = normalizeLedger(plan.ledger);
@@ -66,6 +67,8 @@ function normalizePlan(plan) {
 }
 
 export function createPlan(drafts = [], now = new Date()) {
+  const parsedNow = now instanceof Date ? now : new Date(now);
+  const clock = !Number.isNaN(parsedNow.valueOf()) ? parsedNow : new Date();
   const eligible = drafts.filter(d => !isArchived(d) && validLaunchTerms(d.launch));
   const currency = eligible[0]?.launch.currency ?? 'USD';
   const segments = eligible.filter(d => d.launch.currency === currency).slice(0, 8).map((d, i) => {
@@ -88,7 +91,7 @@ export function createPlan(drafts = [], now = new Date()) {
     id: crypto.randomUUID(),
     name: eligible.length ? 'Offer plan' : 'Example plan',
     revision: 0,
-    start: now.toISOString().slice(0, 7),
+    start: clock.toISOString().slice(0, 7),
     closeMonth: null,
     overrides: {},
     blocks: {},
