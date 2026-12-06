@@ -442,7 +442,6 @@ figure{margin:0}
   #planning-root .agentic-cell-inspector { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   #planning-root .agentic-formula-bar { flex-wrap: nowrap; min-block-size: 2.5rem; overflow: hidden; padding-block: .2rem; }
   #planning-root .agentic-formula-bar > code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #planning-root .agentic-model-scroll { --agentic-toolbar-height: 1.375rem; }
   #planning-root .agentic-model-scroll :is(td,th) { padding-block: 0; line-height: 1.1; }
   #planning-root .agentic-model-scroll :is(td,th) > button { block-size: 1.375rem; min-block-size: 1.375rem; padding-block: 0; line-height: 1; }
   #planning-root .agentic-model-scroll tbody :is(td,th) > button { font-size: .78rem; }
