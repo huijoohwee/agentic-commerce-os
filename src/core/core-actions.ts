@@ -380,7 +380,8 @@ export async function deployMerchantTheme(
 export async function revenuePeriod(url: URL, env: CoreEnv, requestId: string): Promise<Response> {
   const start = Number(url.searchParams.get('start'))
   const end = Number(url.searchParams.get('end'))
-  const result = await revenueLedgerStub(env).readPeriod(start, end)
+  const currency = url.searchParams.get('currency') ?? undefined
+  const result = await revenueLedgerStub(env).readPeriod(start, end, currency)
   return respond(result, requestId, resultOk(result) ? 200 : 400)
 }
 

@@ -1,7 +1,5 @@
-import { Server } from '@modelcontextprotocol/sdk/server/index.js'
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { isHttpFailure, isRecord, readJsonObject } from '../shared/http.ts'
+import { dispatchStatelessMcpPost } from '../shared/mcp-http.ts'
 // @ts-expect-error The browser-safe JavaScript module is shared by the UI and the Worker.
 import { smePackFailure, smeToolResult, PACK_INDEX, PACK_PATH } from '../../public/local-first/sme-business-pack-core.js'
 
@@ -46,7 +44,6 @@ export async function handleSmeBusinessPackRequest(request: Request, sourceRevis
   if (request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } })
   const controller = new AbortController(), signal = AbortSignal.any([request.signal, controller.signal])
   const timer = setTimeout(() => controller.abort(), SME_PACK_LIMITS.deadlineMs)
-  let server: Server | undefined, transport: WebStandardStreamableHTTPServerTransport | undefined
   try {
     const body = await readJsonObject(requestBody(request, signal), SME_PACK_LIMITS.requestBytes)
     if (isHttpFailure(body)) return failure(body.code === 'body_too_large' ? 413 : body.code === 'content_type_required' ? 415 : 400, body.code)
@@ -57,23 +54,27 @@ export async function handleSmeBusinessPackRequest(request: Request, sourceRevis
       try { return await responseWithinLimit(Response.json(await invokeSmeServiceTool(body.tool, body.arguments, host))) }
       catch (error) { return failure(422, smePackFailure(error).code, smePackFailure(error)) }
     }
-    server = new Server({ name: 'sme-business-pack', version: '1.0.0' }, { capabilities: { tools: {} } })
-    server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: toolSchemas() }))
-    server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
-      try {
-        const value = await invokeSmeServiceTool(params.name, params.arguments ?? {}, host)
-        return smeToolResult(value)
-      } catch (error) { const failure = smePackFailure(error); return { isError: true, structuredContent: failure, content: [{ type: 'text' as const, text: failure.reasons ? JSON.stringify(failure) : failure.code }] } }
-    })
-    transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true })
-    await server.connect(transport)
     const mcpRequest = new Request(request.url, { method: 'POST', signal, headers: {
       'content-type': 'application/json', accept: request.headers.get('accept') ?? '',
       ...(request.headers.has('mcp-protocol-version') ? { 'mcp-protocol-version': request.headers.get('mcp-protocol-version')! } : {}),
     } })
-    const response = await transport.handleRequest(mcpRequest, { parsedBody: body })
+    const response = await dispatchStatelessMcpPost({
+      request: mcpRequest,
+      body,
+      serverInfo: { name: 'sme-business-pack', version: '1.0.0' },
+      listTools: () => toolSchemas(),
+      callTool: async (params) => {
+        try {
+          const value = await invokeSmeServiceTool(params.name, params.arguments ?? {}, host)
+          return smeToolResult(value)
+        } catch (error) {
+          const err = smePackFailure(error)
+          return { isError: true, structuredContent: err, content: [{ type: 'text' as const, text: err.reasons ? JSON.stringify(err) : err.code }] }
+        }
+      },
+    })
     return await responseWithinLimit(response)
   } catch (error) {
     return failure(signal.aborted ? 504 : 422, signal.aborted ? 'sme_pack_deadline_or_cancelled' : smePackFailure(error).code)
-  } finally { clearTimeout(timer); await server?.close(); await transport?.close() }
+  } finally { clearTimeout(timer) }
 }

@@ -1,9 +1,7 @@
-import { Server } from '@modelcontextprotocol/sdk/server/index.js'
-import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js'
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { createWorkspaceProgramPack, WORKSPACE_PACK_SCHEMA } from '../generated/graph-workspace-pack.js'
 import graphPin from '../../config/workspace-pack-graph.json' with { type: 'json' }
 import { isHttpFailure, isRecord, readJsonObject } from '../shared/http.ts'
+import { dispatchStatelessMcpPost, McpRpcError } from '../shared/mcp-http.ts'
 
 export const WORKSPACE_PACK_PATH = '/agentic-commerce-os/services/workspace-pack'
 const TOOL = 'commerce.workspace.program-pack.create'
@@ -46,7 +44,6 @@ export async function handleWorkspacePack(request: Request, sourceRevision: stri
   if (request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } })
   const deadline = new AbortController(), signal = AbortSignal.any([request.signal, deadline.signal])
   const timer = setTimeout(() => deadline.abort(), LIMITS.deadlineMs)
-  let server: Server | undefined
   try {
     // Aborting the pipe interrupts a stalled body reader as well as downstream work.
     const bounded = new Request(request, { body: request.body?.pipeThrough(new TransformStream(), { signal }) ?? null,
@@ -54,29 +51,28 @@ export async function handleWorkspacePack(request: Request, sourceRevision: stri
     const body = await readJsonObject(bounded, LIMITS.requestBytes)
     if (isHttpFailure(body)) return fail(body.code === 'body_too_large' ? 413 : body.code === 'content_type_required' ? 415 : 400, body.code)
     if (route === '/api') return Response.json(await convert(body, signal))
-    server = new Server({ name: 'agentic-commerce-os-workspace-pack', version: '0.1.0' }, { capabilities: { tools: {} } })
-    server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: [{ name: TOOL, title: 'Create a Workspace Program Pack',
-      description: 'Convert supported Python into Python, Block/JSON, Markdown and Canvas files. Free. Does not execute code or publish files.',
-      inputSchema, annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    }] }))
-    server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
-      if (params.name !== TOOL) throw new McpError(ErrorCode.InvalidParams, 'Unknown tool')
-      try { return { content: [{ type: 'text' as const, text: JSON.stringify(await convert(params.arguments, signal)) }] } }
-      catch { return { isError: true, content: [{ type: 'text' as const,
-        text: 'Workspace conversion refused. Check source, digest and supported Python syntax.' }] } }
+    const result = await dispatchStatelessMcpPost({
+      request: new Request(request.url, { method: 'POST', signal,
+        headers: { 'content-type': 'application/json', accept: request.headers.get('accept') ?? '',
+          ...(request.headers.has('mcp-protocol-version') ? { 'mcp-protocol-version': request.headers.get('mcp-protocol-version')! } : {}) } }),
+      body,
+      serverInfo: { name: 'agentic-commerce-os-workspace-pack', version: '0.1.0' },
+      listTools: () => [{ name: TOOL, title: 'Create a Workspace Program Pack',
+        description: 'Convert supported Python into Python, Block/JSON, Markdown and Canvas files. Free. Does not execute code or publish files.',
+        inputSchema, annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      }],
+      callTool: async (params) => {
+        if (params.name !== TOOL) throw new McpRpcError(-32_602, 'Unknown tool')
+        try { return { content: [{ type: 'text' as const, text: JSON.stringify(await convert(params.arguments, signal)) }] } }
+        catch { return { isError: true, content: [{ type: 'text' as const,
+          text: 'Workspace conversion refused. Check source, digest and supported Python syntax.' }] } }
+      },
     })
-    const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true })
-    await server.connect(transport)
-    const result = await transport.handleRequest(new Request(request.url, { method: 'POST', signal,
-      headers: { 'content-type': 'application/json', accept: request.headers.get('accept') ?? '',
-        ...(request.headers.has('mcp-protocol-version') ? { 'mcp-protocol-version': request.headers.get('mcp-protocol-version')! } : {}) } }),
-    { parsedBody: body })
-    // The locked SDK receives only a bounded body and one bounded Graph result.
     const text = await result.text()
     if (new TextEncoder().encode(text).length >= 500000) return fail(503, 'workspace_pack_result_limit')
     return new Response(result.status === 202 ? null : text, { status: result.status, headers: result.headers })
   } catch (error) {
     return fail(signal.aborted ? 504 : 422, error instanceof Error && /^workspace_pack_[a-z_]+$/.test(error.message)
       ? error.message : 'workspace_pack_request_refused')
-  } finally { clearTimeout(timer); await server?.close() }
+  } finally { clearTimeout(timer) }
 }

@@ -33,6 +33,12 @@
         "new_sqlite_classes": [
           "AuthoringClaim"
         ]
+      },
+      {
+        "tag": "v6",
+        "new_sqlite_classes": [
+          "X402SettlementJournal"
+        ]
       }
     ],
     "productionDurableObjectBindings": [
@@ -106,7 +112,7 @@
     {
       "sourceFile": "src/core/checkout-finalization.ts",
       "purpose": "Post-settlement finalization preserves the committed result across evidence failures.",
-      "sourceSha256": "670756a0ba01d6cadd3a6c010bc1ea2c435bb5367bcbebf63827d9d0bf077f96"
+      "sourceSha256": "53ba80a87e54dc9827e0e8535b4bda419a2e7a93e348a892d23c7f2b52abb015"
     },
     {
       "sourceFile": "src/core/checkout-markup.ts",
@@ -126,12 +132,12 @@
     {
       "sourceFile": "src/core/offer-watch.ts",
       "purpose": "Held-offer observation events persisted by CheckoutSession.",
-      "sourceSha256": "5b057204277dda79b7a00c3bb1cf423db7f7451d0b5e2a43c64ffd62ac46855b"
+      "sourceSha256": "2c8b4b65a228d9069e345adc3ad3bf8e20199a382aeed12fd48dd0b6e76bf3bd"
     },
     {
       "sourceFile": "src/core/take-rate.ts",
       "purpose": "Integer take-rate arithmetic persisted by RevenueLedger.",
-      "sourceSha256": "95b7d4d018ad39580ab3fb9970ca408244f78ab2a85f42e04bdaa811135e6971"
+      "sourceSha256": "39e6ea21457b05790166d9097cd84bf28cdb4b35c967952a8055bf71308b05b3"
     },
     {
       "sourceFile": "src/core/theme-deployment.ts",
@@ -146,7 +152,7 @@
     {
       "sourceFile": "src/domain/selection-policy.ts",
       "purpose": "Deterministic selection projection persisted in route decisions.",
-      "sourceSha256": "ba3b0f9d593c9458fc0bf72d63f8efbda0560a4bb1d64831dc6ad72c50086430"
+      "sourceSha256": "75fe92d28297153b858f57d61e132b68820bfe5722157442d6a5d3ac07c8da90"
     },
     {
       "sourceFile": "src/domain/authoring-claim-policy.ts",
@@ -156,7 +162,7 @@
     {
       "sourceFile": "src/core/core-actions.ts",
       "purpose": "Boundary normalization for records passed to Durable Objects.",
-      "sourceSha256": "7f7a28f983f6d01272475cde36fab6d508026b7aab635b5885b1ce9de69f8e5a"
+      "sourceSha256": "e9868e951c637bea1faa0b8d2ec2184120a5bbf7cd909a385bc0202ecfa3f353"
     },
     {
       "sourceFile": "src/core/checkout-input.ts",
@@ -248,7 +254,7 @@
     {
       "className": "CheckoutSession",
       "sourceFile": "src/core/checkout-session.ts",
-      "sourceSha256": "61f84eb7976d3bede0a2026bc4d8fa87f52c4a3734d2d0c7b92e9bf8b9f7a30f",
+      "sourceSha256": "924fabbf6d5d66b77d9996dbf81ec39ece9ae9cfbe85ab7f9755a9842b90cf9d",
       "startMarker": "    state.blockConcurrencyWhile(async () => {",
       "endMarker": "\n  async prepare(",
       "regionSha256": "0d46dcbcf16954068d1db6159555e92b9a8fd0f501cb88ad88f32bb82b6444fe",
@@ -290,7 +296,7 @@
     {
       "className": "RevenueLedger",
       "sourceFile": "src/core/revenue-ledger.ts",
-      "sourceSha256": "3783e1201ca9fab89268e6375e0e486c0b028ef97c6770ae7413737d20a0d348",
+      "sourceSha256": "d85e636b71ae87bae556b4bbc33d38eaf570be81e7eacd0fd7b7501cea17a79b",
       "startMarker": "    state.blockConcurrencyWhile(async () => {",
       "endMarker": "\n  async appendLine(",
       "regionSha256": "ef9fa390e978cd272145932c4d1263b61cfdc9d905d6b44c5b17d4caae630e75",
@@ -370,5 +376,5 @@
       ]
     }
   ],
-  "revision": "1a25f1b347f7731577e0ac4bf00eda5ebbc794ca1705ac9f8768cf88d451fddc"
+  "revision": "86fa2f99906ca9615a3c2a2cef185c1245569558e61fcbb06d129af1e8f3fcd7"
 }

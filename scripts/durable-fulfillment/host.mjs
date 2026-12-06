@@ -10,6 +10,7 @@ import {fulfillmentContext} from '../../src/local-first/fulfillment.ts';
 import {createListingRuntime} from './runtime.mjs';
 import {createListingExecutor} from './executor.mjs';
 import {createListingHostRelay} from './relay.mjs';
+import {createSqliteX402Journal} from './x402-sqlite-journal.mjs';
 
 const defaultAssets=fileURLToPath(new URL('../../public/local-first/',import.meta.url));
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8',
@@ -47,17 +48,18 @@ export async function startListingHost({directory,sessionSecret,model,port=5192,
   const relay=createListingHostRelay(relayConfig,{sourceRevision,sessionSecret,
     modelAuthorization:headers.authorization,verifyArtifacts:verifier.verifyArtifacts});
   const assetRoot=await realpath(assetDirectory),stateStore=await createAgentSwarmSqliteStore({directory});
-  let host,toolkitStore;
-  const close=async()=>{try{await host?.close();}finally{toolkitStore?.close();stateStore.close();}};
+  let host,toolkitStore,x402Journal;
+  const close=async()=>{try{await host?.close();}finally{x402Journal?.close();toolkitStore?.close();stateStore.close();}};
   try{
     toolkitStore=await createAgentToolkitSqliteStore({directory});
+    x402Journal=createSqliteX402Journal({directory});
     const {runtime,product}=createListingRuntime({stateStore,mission:{toolkitStore,plan},
       authorize:async call=>({allowed:await readRunContext(call.principalId,sessionSecret)!==null,
         approvalId:'signed-session-local-listing-v1'}),
       executeListing:createListingExecutor({endpoint:model.endpoint,getHeaders:verifier.getHeaders,
         verifyArtifacts:verifier.verifyArtifacts}),
     });
-    const boundProduct={async invoke(operation,input,context,signal){
+    const boundProduct={x402Journal,async invoke(operation,input,context,signal){
       return product.invoke(operation,input,await sealRunContext(context,sessionSecret),signal);
     }};
     const env={RELEASE_CANDIDATE_SHA:sourceRevision,STOREFRONT_SESSION_SECRET:sessionSecret,

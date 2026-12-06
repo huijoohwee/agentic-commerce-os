@@ -2,6 +2,8 @@ export type DeclaredAttributes = Readonly<{
   priceMinor: number
   qualityScore: number
   latencyMs: number
+  priceUnit?: string
+  priceAtomic?: string
 }>
 
 export type SelectionPolicy = Readonly<{
@@ -16,6 +18,14 @@ export type Selection = Readonly<{
   consideredAgentIds: readonly string[]
   decidingAttributes: Readonly<Record<string, DeclaredAttributes>>
 }>
+
+export type SelectAgentOptions = Readonly<{
+  expectedPriceUnit?: string
+}>
+
+const ATOMIC_UINT_PATTERN = /^(?:0|[1-9]\d{0,77})$/u
+const PRICE_UNIT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,191}$/u
+const RATIONAL_SCALE = 1_000_000_000_000n
 
 export const DEFAULT_SELECTION_POLICY: SelectionPolicy = Object.freeze({
   schema: 'agentic-graph-selection-policy/v1',
@@ -47,20 +57,29 @@ export function readSelectionPolicy(value: unknown): SelectionPolicy | null {
 export function selectAgent(
   eligible: readonly Readonly<{ agentId: string; attributes: DeclaredAttributes }>[],
   policy: SelectionPolicy,
+  options?: SelectAgentOptions,
 ): Selection | null {
   if (!readSelectionPolicy(policy) || !Array.isArray(eligible) || eligible.length === 0) return null
-  const candidates = eligible.filter(validCandidate).sort((left, right) => compareText(left.agentId, right.agentId))
-  if (candidates.length !== eligible.length || new Set(candidates.map(({ agentId }) => agentId)).size !== candidates.length) {
+  const validated = eligible.filter(validCandidate).sort((left, right) => compareText(left.agentId, right.agentId))
+  if (validated.length !== eligible.length || new Set(validated.map(({ agentId }) => agentId)).size !== validated.length) {
     return null
   }
+  const candidates = options?.expectedPriceUnit !== undefined
+    ? validated.filter(({ attributes }) => (attributes.priceUnit ?? 'legacy-minor') === options.expectedPriceUnit)
+    : validated
+  if (candidates.length === 0) return null
+  const units = new Set(candidates.map(({ attributes }) => attributes.priceUnit ?? 'legacy-minor'))
+  if (units.size > 1) return null
+
+  const priceValues = candidates.map(({ attributes }) => priceAsBigInt(attributes))
+  const priceRange = bigIntRange(priceValues)
   const ranges = Object.freeze({
-    price: range(candidates.map(({ attributes }) => attributes.priceMinor)),
     quality: range(candidates.map(({ attributes }) => attributes.qualityScore)),
     latency: range(candidates.map(({ attributes }) => attributes.latencyMs)),
   })
-  const scored = candidates.map((candidate) => Object.freeze({
+  const scored = candidates.map((candidate, index) => Object.freeze({
     candidate,
-    score: score(candidate.attributes, policy, ranges),
+    score: score(candidate.attributes, priceValues[index]!, priceRange, policy, ranges),
   })).sort((left, right) => right.score - left.score || compareText(left.candidate.agentId, right.candidate.agentId))
   const selected = scored[0]
   if (!selected) return null
@@ -77,10 +96,12 @@ export function selectAgent(
 
 function score(
   attributes: DeclaredAttributes,
+  priceValue: bigint,
+  priceRange: BigIntRange,
   policy: SelectionPolicy,
-  ranges: Readonly<{ price: Range; quality: Range; latency: Range }>,
+  ranges: Readonly<{ quality: Range; latency: Range }>,
 ): number {
-  const price = normalizeCost(attributes.priceMinor, ranges.price)
+  const price = normalizeBigIntCost(priceValue, priceRange)
   const quality = normalizeBenefit(attributes.qualityScore, ranges.quality)
   const latency = normalizeCost(attributes.latencyMs, ranges.latency)
   const totalWeight = policy.weights.price + policy.weights.quality + policy.weights.latency
@@ -92,9 +113,20 @@ function score(
 }
 
 type Range = Readonly<{ minimum: number; maximum: number }>
+type BigIntRange = Readonly<{ minimum: bigint; maximum: bigint }>
 
 function range(values: readonly number[]): Range {
   return Object.freeze({ minimum: Math.min(...values), maximum: Math.max(...values) })
+}
+
+function bigIntRange(values: readonly bigint[]): BigIntRange {
+  let minimum = values[0] ?? 0n
+  let maximum = values[0] ?? 0n
+  for (const value of values) {
+    if (value < minimum) minimum = value
+    if (value > maximum) maximum = value
+  }
+  return Object.freeze({ minimum, maximum })
 }
 
 function normalizeBenefit(value: number, values: Range): number {
@@ -105,11 +137,30 @@ function normalizeCost(value: number, values: Range): number {
   return values.minimum === values.maximum ? 1 : (values.maximum - value) / (values.maximum - values.minimum)
 }
 
+function normalizeBigIntCost(value: bigint, values: BigIntRange): number {
+  if (values.minimum === values.maximum) return 1
+  const span = values.maximum - values.minimum
+  const scaled = ((values.maximum - value) * RATIONAL_SCALE) / span
+  return Number(scaled) / Number(RATIONAL_SCALE)
+}
+
+function priceAsBigInt(attributes: DeclaredAttributes): bigint {
+  return attributes.priceAtomic !== undefined ? BigInt(attributes.priceAtomic) : BigInt(attributes.priceMinor)
+}
+
 function validCandidate(value: unknown): value is Readonly<{ agentId: string; attributes: DeclaredAttributes }> {
   if (!isRecord(value)
     || typeof value.agentId !== 'string'
     || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/u.test(value.agentId)
     || !isRecord(value.attributes)) return false
+  if (value.attributes.priceUnit !== undefined
+    && (typeof value.attributes.priceUnit !== 'string' || !PRICE_UNIT_PATTERN.test(value.attributes.priceUnit))) {
+    return false
+  }
+  if (value.attributes.priceAtomic !== undefined
+    && (typeof value.attributes.priceAtomic !== 'string' || !ATOMIC_UINT_PATTERN.test(value.attributes.priceAtomic))) {
+    return false
+  }
   return [value.attributes.priceMinor, value.attributes.qualityScore, value.attributes.latencyMs]
     .every((entry) => Number.isSafeInteger(entry) && Number(entry) >= 0)
 }

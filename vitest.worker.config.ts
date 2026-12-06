@@ -36,7 +36,7 @@ export default defineConfig({
         })],
         test: {
           name: 'commerce-core-workerd',
-          include: ['test/workers/core.test.ts', 'test/workers/*.property.test.ts'],
+          include: ['test/workers/core.test.ts', 'test/workers/*.property.test.ts', 'src/__tests__/x402-core.worker.test.ts'],
         },
       }),
       defineProject({
@@ -51,7 +51,7 @@ export default defineConfig({
         })],
         test: {
           name: 'commerce-edge-workerd',
-          include: ['test/workers/edge.test.ts'],
+          include: ['test/workers/edge.test.ts', 'src/__tests__/x402-edge.worker.test.ts'],
         },
       }),
       defineProject({

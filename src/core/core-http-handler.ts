@@ -12,7 +12,7 @@ import {
   routeIntent,
 } from './core-actions.js'
 import { admitOperatorMutation, reserveOperatorMutation } from './authoring-mutation.js'
-import { registryStub, revenueLedgerStub } from './core-clients.js'
+import { registryStub, revenueLedgerStub, x402SettlementJournalStub } from './core-clients.js'
 import { reject, respond, resultOk } from './core-http-utils.js'
 import {
   authorizeCapabilityAction,
@@ -175,6 +175,40 @@ export async function handleCoreRequest(request: Request, env: CoreEnv, requestI
       requestId,
       decodeURIComponent(settlementMatch[1] ?? ''),
     )
+  }
+  if (url.pathname.startsWith('/internal/v1/x402/')) {
+    return handleX402JournalRequest(request, url, env, requestId)
+  }
+  return respond(reject('not_found'), requestId, 404)
+}
+
+async function handleX402JournalRequest(
+  request: Request,
+  url: URL,
+  env: CoreEnv,
+  requestId: string,
+): Promise<Response> {
+  const journal = x402SettlementJournalStub(env)
+  if (request.method === 'GET' && url.pathname === '/internal/v1/x402/periods') {
+    const start = Number(url.searchParams.get('start'))
+    const end = Number(url.searchParams.get('end'))
+    const result = await journal.readAssetPeriod(start, end)
+    return respond(result, requestId, result.ok ? 200 : 400)
+  }
+  if (request.method !== 'POST') return respond(reject('method_not_allowed'), requestId, 405)
+  const body = await readJsonObject(request)
+  if (isHttpFailure(body)) return respond(body, requestId, 400)
+  if (url.pathname === '/internal/v1/x402/quotes/reserve') {
+    const quotes = Array.isArray(body.quotes) ? body.quotes : null
+    if (!quotes) return respond(reject('x402_quotes_malformed'), requestId, 400)
+    return respond(await journal.reserveQuotes(quotes as never), requestId)
+  }
+  if (url.pathname === '/internal/v1/x402/nonces/claim') {
+    return respond(await journal.claimSubmissionNonce(body as never), requestId)
+  }
+  if (url.pathname === '/internal/v1/x402/settlements/record') {
+    const result = await journal.recordSettlementOutcome(body as never)
+    return respond(result, requestId, result.ok ? 200 : 409)
   }
   return respond(reject('not_found'), requestId, 404)
 }
