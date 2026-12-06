@@ -39,7 +39,7 @@ export async function runA2aX402Rehearsal() {
     req.on('end', () => {
       const rpc = JSON.parse(raw)
       rpcMethodsCalled.push(rpc.method)
-      res.writeHead(200, { 'content-type': 'application/json' })
+      res.writeHead(200, { 'content-type': 'application/json', connection: 'close' })
       if (rpc.method === 'server_info') {
         res.end(JSON.stringify({ jsonrpc: '2.0', id: rpc.id, result: { info: { network_id: 1 } } }))
         return
@@ -60,7 +60,10 @@ export async function runA2aX402Rehearsal() {
     })
   })
 
-  await new Promise(resolve => rpcServer.listen(0, '127.0.0.1', resolve))
+  await new Promise((resolve, reject) => {
+    rpcServer.once('error', reject)
+    rpcServer.listen(0, '127.0.0.1', resolve)
+  })
   const address = rpcServer.address()
   const loopbackRpcUrl = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`
   const journal = createSqliteX402Journal({ directory: ':memory:' })
@@ -180,6 +183,7 @@ export async function runA2aX402Rehearsal() {
     })
   } finally {
     journal.close()
+    rpcServer.closeAllConnections?.()
     await new Promise(resolve => rpcServer.close(resolve))
   }
 }
