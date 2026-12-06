@@ -1,5 +1,8 @@
 export const TAKE_RATE_CONFIGURATION_KEY = 'AG_TAKE_RATE_BASIS_POINTS'
 export const MAXIMUM_RATE_BASIS_POINTS = 1_000
+const ATOMIC_UINT_PATTERN = /^(?:0|[1-9]\d{0,77})$/u
+
+export type SettlementFeeMode = 'routed-marketplace' | 'direct-first-party'
 
 export type TakeRateConfigurationFailure = Readonly<{
   ok: false
@@ -15,6 +18,14 @@ export function readRateBasisPoints(value: unknown): number | null {
   return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= MAXIMUM_RATE_BASIS_POINTS
     ? parsed
     : null
+}
+
+export function readFeeBasisPointsForMode(value: unknown, mode: SettlementFeeMode): number | null {
+  if (mode === 'direct-first-party') {
+    if (value === 0 || value === '0') return 0
+    return null
+  }
+  return readRateBasisPoints(value)
 }
 
 export function takeRateConfigurationFailure(value: unknown): TakeRateConfigurationFailure | null {
@@ -42,6 +53,22 @@ export function computeMarkupMinor(settledAmountMinor: number, rateBasisPoints: 
   const result = Number(bounded)
   if (!Number.isSafeInteger(result)) throw new RangeError('markup_minor_out_of_range')
   return result
+}
+
+export function computeAtomicMarkup(
+  settledAmountAtomic: string,
+  rateBasisPoints: number,
+  mode: SettlementFeeMode = 'routed-marketplace',
+): string {
+  if (typeof settledAmountAtomic !== 'string' || !ATOMIC_UINT_PATTERN.test(settledAmountAtomic)) {
+    throw new RangeError('settled_amount_atomic_invalid')
+  }
+  const rate = readFeeBasisPointsForMode(rateBasisPoints, mode)
+  if (rate === null) throw new RangeError('rate_basis_points_invalid')
+  if (rate === 0) return '0'
+  const amount = BigInt(settledAmountAtomic)
+  const rounded = (amount * BigInt(rate) + 5_000n) / 10_000n
+  return String(rounded > amount ? amount : rounded)
 }
 
 function failure(condition: TakeRateConfigurationFailure['condition']): TakeRateConfigurationFailure {

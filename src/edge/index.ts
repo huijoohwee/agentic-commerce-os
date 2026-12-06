@@ -1,26 +1,22 @@
-import { setContentSecurityPolicy } from 'agentic-os/content-security-policy'
 import { routeToCore } from './core-routes'
-import { merchantClientModule } from './client/merchant-module'
 import { bearerAuthorized, originAllowed, validateSecretConfiguration } from '../shared/auth'
 import { coreRequestTimeoutMs } from '../shared/registration-budget'
 import { isHttpFailure, isRecord, jsonResponse, readJsonObject, readJsonResponse } from '../shared/http'
 import { rejectLegacyIdentity, type LegacyIdentity } from '../shared/terminology-guard'
-import { validateThemeManifest } from '../shared/theme-manifest'
-import { storefrontClientModule } from './client/browser-module'
-import { consoleResponse, dashboardResponse, SHARED_UI_PROFILE_PATH, type ConsoleMetadata } from './dashboard'
-import sharedUiProfile from '../../public/agentic-design-system/vendor/shared-ui-profile.css'
 import {
   edgeExternalHumanPresenceRequired,
   edgeLoopbackAllowed,
   readEdgeDeployLane,
 } from './deploy-lane'
+import { createEdgeMcpX402Interceptor, handleEdgeX402PublicRoute, type X402EdgeEnv } from './a2a-x402'
+import { finalizeCorsResponse, preflightResponse } from './cors'
 import { handleMcpRequest, type CorePayload } from './mcp'
-import { attachRouteReadinessHeaders, observeProductionRouteReadiness } from './readiness'
 import { prefixedPath, projectEdgeRoute } from './production-prefix'
 import { readAuthoringClaimHeaders } from './authoring-headers'
 import { confirmHumanCheckout } from './checkout-confirmation-handler'
 import { issueHumanConfirmation } from './human-confirmation'
 import { readHumanPresenceTrustAnchor } from './human-presence'
+import { routePublicAssetOrConsole, type PublicRouteEnv } from './public-routes'
 import {
   authorizeStorefrontSession,
   issueStorefrontSession,
@@ -30,10 +26,7 @@ import {
 
 const EDGE_CORE_CONTRACT = 'commerce.edge-core/v1'
 const RUNTIME_LEGACY_IDENTITIES: readonly LegacyIdentity[] = Object.freeze([])
-type EdgeRuntimeEnv = EdgeEnv & Readonly<{
-  STOREFRONT_SESSION_SECRET?: string
-  HUMAN_CONFIRMATION_TRUST_ANCHOR_JSON?: string
-}>
+type EdgeRuntimeEnv = PublicRouteEnv & X402EdgeEnv
 
 export default {
   async fetch(request: Request, env: EdgeRuntimeEnv, context: ExecutionContext): Promise<Response> {
@@ -42,14 +35,24 @@ export default {
     const url = route.url
     try {
       const publicResponse = await routePublic(request, url, env, requestId, route.basePath)
-      if (publicResponse) return finalizeResponse(publicResponse, requestId, request, env)
+      if (publicResponse) return finalizeCorsResponse(publicResponse, requestId, request, env.ALLOWED_ORIGINS_JSON)
 
       if (!originAllowed(request, env.ALLOWED_ORIGINS_JSON)) {
-        return finalizeResponse(jsonResponse({ ok: false, code: 'origin_forbidden' }, 403), requestId, request, env)
+        return finalizeCorsResponse(jsonResponse({ ok: false, code: 'origin_forbidden' }, 403), requestId, request, env.ALLOWED_ORIGINS_JSON)
       }
-      if (request.method === 'OPTIONS') return preflight(request, env, requestId)
+      if (request.method === 'OPTIONS') return preflightResponse(request, env.ALLOWED_ORIGINS_JSON, requestId)
       const legacy = rejectLegacyIdentity(url.pathname, RUNTIME_LEGACY_IDENTITIES)
-      if (legacy) return finalizeResponse(jsonResponse(legacy, 409), requestId, request, env)
+      if (legacy) return finalizeCorsResponse(jsonResponse(legacy, 409), requestId, request, env.ALLOWED_ORIGINS_JSON)
+
+      const x402Response = await handleEdgeX402PublicRoute({
+        request,
+        url,
+        basePath: route.basePath,
+        env,
+        requestId,
+        coreCall: (path, init, id) => coreCall(env, path, init, id),
+      })
+      if (x402Response) return finalizeCorsResponse(x402Response, requestId, request, env.ALLOWED_ORIGINS_JSON)
 
       const configuration = operationalConfiguration(env)
       if (!configuration.ok) {
@@ -60,7 +63,7 @@ export default {
             id: null,
           }, { status: 503 })
           : jsonResponse({ ok: false, code: 'runtime_configuration_invalid' }, 503)
-        return finalizeResponse(response, requestId, request, env)
+        return finalizeCorsResponse(response, requestId, request, env.ALLOWED_ORIGINS_JSON)
       }
 
       if (request.method === 'POST' && url.pathname === '/v1/session') {
@@ -68,7 +71,7 @@ export default {
         if (isHttpFailure(payload)
           || payload.purpose !== 'storefront-checkout-preparation'
           || Object.keys(payload).length !== 1) {
-          return finalizeResponse(jsonResponse({ ok: false, code: 'storefront_session_request_invalid' }, 400), requestId, request, env)
+          return finalizeCorsResponse(jsonResponse({ ok: false, code: 'storefront_session_request_invalid' }, 400), requestId, request, env.ALLOWED_ORIGINS_JSON)
         }
         const issued = await issueStorefrontSession(
           request,
@@ -77,7 +80,7 @@ export default {
           edgeLoopbackAllowed(env.DEPLOY_LANE),
         )
         if (!issued) {
-          return finalizeResponse(jsonResponse({ ok: false, code: 'storefront_session_refused' }, 403), requestId, request, env)
+          return finalizeCorsResponse(jsonResponse({ ok: false, code: 'storefront_session_refused' }, 403), requestId, request, env.ALLOWED_ORIGINS_JSON)
         }
         const response = jsonResponse({
           ok: true,
@@ -86,7 +89,7 @@ export default {
           scopes: issued.session.scopes,
         }, 201)
         response.headers.set('set-cookie', issued.cookie)
-        return finalizeResponse(response, requestId, request, env)
+        return finalizeCorsResponse(response, requestId, request, env.ALLOWED_ORIGINS_JSON)
       }
 
       const humanConfirmation = url.pathname.match(/^\/v1\/human\/checkouts\/([^/]+)\/confirm$/u)
@@ -96,70 +99,72 @@ export default {
           env,
           requestId,
           decodeURIComponent(humanConfirmation[1]),
-          (capabilityAction, path, init, id) => authorizedCoreCall(
-            env, capabilityAction, path, init, id,
-          ),
+          (capabilityAction, path, init, id) => authorizedCoreCall(env, capabilityAction, path, init, id),
         )
-        return finalizeResponse(response, requestId, request, env)
+        return finalizeCorsResponse(response, requestId, request, env.ALLOWED_ORIGINS_JSON)
       }
 
       if (url.pathname === '/mcp' || url.pathname === '/mcp/operator') {
         const operator = url.pathname === '/mcp/operator'
         const secret = operator ? env.OPERATOR_BEARER_TOKEN : env.MCP_BEARER_TOKEN
         if (!await bearerAuthorized(request, secret)) {
-          return finalizeResponse(Response.json({
+          return finalizeCorsResponse(Response.json({
             jsonrpc: '2.0',
             error: { code: -32_001, message: 'Unauthorized' },
             id: null,
-          }, { status: 401 }), requestId, request, env)
+          }, { status: 401 }), requestId, request, env.ALLOWED_ORIGINS_JSON)
         }
         if (request.method !== 'POST') {
-          return finalizeResponse(jsonResponse({ ok: false, code: 'method_not_allowed' }, 405), requestId, request, env)
+          return finalizeCorsResponse(jsonResponse({ ok: false, code: 'method_not_allowed' }, 405), requestId, request, env.ALLOWED_ORIGINS_JSON)
         }
+        const interceptor = operator
+          ? undefined
+          : createEdgeMcpX402Interceptor(env, requestId, (path, init, id) => coreCall(env, path, init, id))
         const response = await handleMcpRequest(
           request,
           context,
           requestId,
           createCorePayload(env, requestId, request, operator),
           operator ? 'operator' : 'agent',
+          interceptor,
         )
-        return finalizeResponse(response, requestId, request, env)
+        return finalizeCorsResponse(response, requestId, request, env.ALLOWED_ORIGINS_JSON)
       }
 
       const target = routeToCore(request, url)
-      if (!target) return finalizeResponse(jsonResponse({ ok: false, code: 'not_found' }, 404), requestId, request, env)
+      if (!target) return finalizeCorsResponse(jsonResponse({ ok: false, code: 'not_found' }, 404), requestId, request, env.ALLOWED_ORIGINS_JSON)
       const authorized = await routeAuthorized(request, env, target.authority)
       if (!authorized.ok) {
-        return finalizeResponse(jsonResponse({ ok: false, code: authorized.code }, 401), requestId, request, env)
+        return finalizeCorsResponse(jsonResponse({ ok: false, code: authorized.code }, 401), requestId, request, env.ALLOWED_ORIGINS_JSON)
       }
       const authoringClaim = target.authoringClaimRequired ? readAuthoringClaimHeaders(request) : null
       if (authoringClaim && !authoringClaim.ok) {
-        return finalizeResponse(jsonResponse({ ok: false, code: authoringClaim.code }, 409), requestId, request, env)
+        return finalizeCorsResponse(jsonResponse({ ok: false, code: authoringClaim.code }, 409), requestId, request, env.ALLOWED_ORIGINS_JSON)
       }
       const body = request.method === 'GET' ? undefined : await readJsonObject(request)
       if (body && isHttpFailure(body)) {
-        return finalizeResponse(jsonResponse(body, 400), requestId, request, env)
+        return finalizeCorsResponse(jsonResponse(body, 400), requestId, request, env.ALLOWED_ORIGINS_JSON)
       }
       const capabilityAuthorization = await authorizeCoreAction(env, target.capabilityAction, requestId)
       if (!capabilityAuthorization.response.ok
         || !isRecord(capabilityAuthorization.payload)
         || capabilityAuthorization.payload.ok !== true) {
-        return finalizeResponse(
+        return finalizeCorsResponse(
           jsonResponse(capabilityAuthorization.payload, capabilityAuthorization.response.status),
           requestId,
           request,
-          env,
+          env.ALLOWED_ORIGINS_JSON,
         )
       }
       if (target.checkoutAction === 'confirm') {
-        return finalizeResponse(jsonResponse({ ok: false, code: 'human_confirmation_required' }, 409), requestId, request, env)
+        return finalizeCorsResponse(jsonResponse({ ok: false, code: 'human_confirmation_required' }, 409), requestId, request, env.ALLOWED_ORIGINS_JSON)
       }
       if (target.checkoutAction === 'prepare' && authorized.mode === 'agent') {
-        return finalizeResponse(jsonResponse({
+        return finalizeCorsResponse(jsonResponse({
           ok: false,
           code: 'visual_handoff_required',
           storefrontPath: prefixedPath(route.basePath, '/'),
-        }, 409), requestId, request, env)
+        }, 409), requestId, request, env.ALLOWED_ORIGINS_JSON)
       }
       const core = await coreCall(env, `${target.path}${target.copySearch ? url.search : ''}`, {
         method: request.method,
@@ -175,26 +180,23 @@ export default {
           env.STOREFRONT_SESSION_SECRET,
           body,
           core.payload,
-          {
-            sessionNonce: authorized.session.nonce,
-            trustAnchor,
-          },
+          { sessionNonce: authorized.session.nonce, trustAnchor },
           Date.now(),
           edgeLoopbackAllowed(env.DEPLOY_LANE),
         )
         if (!issued || !isRecord(core.payload)) {
-          return finalizeResponse(
+          return finalizeCorsResponse(
             jsonResponse({ ok: false, code: 'human_confirmation_proof_unavailable' }, 502),
             requestId,
             request,
-            env,
+            env.ALLOWED_ORIGINS_JSON,
           )
         }
         const response = jsonResponse(issued.publicResult, core.response.status)
         response.headers.set('set-cookie', issued.cookie)
-        return finalizeResponse(response, requestId, request, env)
+        return finalizeCorsResponse(response, requestId, request, env.ALLOWED_ORIGINS_JSON)
       }
-      return finalizeResponse(jsonResponse(core.payload, core.response.status), requestId, request, env)
+      return finalizeCorsResponse(jsonResponse(core.payload, core.response.status), requestId, request, env.ALLOWED_ORIGINS_JSON)
     } catch (error) {
       console.error(JSON.stringify({
         level: 'error',
@@ -204,7 +206,7 @@ export default {
         path: url.pathname,
         code: error instanceof Error ? error.name : 'unknown_error',
       }))
-      return finalizeResponse(jsonResponse({ ok: false, code: 'internal_error' }, 500), requestId, request, env)
+      return finalizeCorsResponse(jsonResponse({ ok: false, code: 'internal_error' }, 500), requestId, request, env.ALLOWED_ORIGINS_JSON)
     }
   },
 } satisfies ExportedHandler<EdgeRuntimeEnv>
@@ -216,145 +218,26 @@ async function routePublic(
   requestId: string,
   basePath: string,
 ): Promise<Response | null> {
-  if (request.method === 'GET' && url.pathname === '/livez') {
-    return jsonResponse({
-      ok: true,
-      contract: 'commerce.edge-live/v1',
-      lane: env.DEPLOY_LANE,
-      releaseCandidateSha: env.RELEASE_CANDIDATE_SHA,
-      releaseCandidateDigest: env.RELEASE_CANDIDATE_DIGEST,
-      version: env.CF_VERSION_METADATA,
-    })
-  }
-  if (request.method === 'GET' && url.pathname === '/') {
-    const dashboard = dashboardResponse(metadata(env), { basePath, graphWorkspaceUrl: env.GRAPH_WORKSPACE_URL })
-    if (!basePath) return dashboard
-    const routeReadiness = await observeProductionRouteReadiness(request, {
-      lane: env.DEPLOY_LANE,
-      releaseCandidateSha: env.RELEASE_CANDIDATE_SHA,
-      releaseCandidateDigest: env.RELEASE_CANDIDATE_DIGEST,
-      version: env.CF_VERSION_METADATA,
-      configurationOk: operationalConfiguration(env).ok,
-    }, async (path) => {
-      const core = await coreCall(env, path, { method: 'GET' }, requestId)
-      return Object.freeze({ status: core.response.status, payload: core.payload })
-    })
-    return attachRouteReadinessHeaders(dashboard, routeReadiness)
-  }
-  if (request.method === 'GET' && ['/vendor', '/admin'].includes(url.pathname)) {
-    return consoleResponse(metadata(env), undefined, { basePath, workspaceRole: url.pathname === '/admin' ? 'admin' : 'vendor' })
-  }
-  if (request.method === 'GET' && url.pathname === SHARED_UI_PROFILE_PATH) {
-    return new Response(sharedUiProfile, { headers: {
-      'cache-control': 'public, max-age=300',
-      'content-type': 'text/css; charset=utf-8',
-      'x-content-type-options': 'nosniff',
-    } })
-  }
-  if (request.method === 'GET' && ['/assets/storefront.js', '/assets/merchant.js'].includes(url.pathname)) {
-    const headers = new Headers({
-      'cache-control': 'public, max-age=300',
-      'content-type': 'text/javascript; charset=utf-8',
-      'x-content-type-options': 'nosniff',
-    })
-    setContentSecurityPolicy(headers, { mode: 'enforce', policy: "default-src 'none'" })
-    return new Response(url.pathname === '/assets/merchant.js' ? merchantClientModule() : storefrontClientModule(), {
-      headers,
-    })
-  }
-  if (request.method === 'GET' && url.pathname === '/readyz') return readinessResponse(env, requestId)
   if (request.method === 'GET' && url.pathname === '/v1/public/agents') {
-    return publicCoreResponse(env, 'catalog.public.read', `/internal/v1/public/agents${url.search}`, requestId)
+    const core = await authorizedCoreCall(env, 'catalog.public.read', `/internal/v1/public/agents${url.search}`, { method: 'GET' }, requestId)
+    return jsonResponse(core.payload, core.response.status)
   }
   const merchantCatalog = url.pathname.match(/^\/v1\/public\/merchants\/([^/]+)\/catalog$/u)
   if (request.method === 'GET' && merchantCatalog?.[1]) {
-    return publicCoreResponse(
-      env,
-      'catalog.merchant.read',
-      `/internal/v1/merchants/${encodeURIComponent(decodeURIComponent(merchantCatalog[1]))}/catalog${url.search}`,
-      requestId,
-    )
+    const merchantPath = `/internal/v1/merchants/${encodeURIComponent(decodeURIComponent(merchantCatalog[1]))}/catalog${url.search}`
+    const core = await authorizedCoreCall(env, 'catalog.merchant.read', merchantPath, { method: 'GET' }, requestId)
+    return jsonResponse(core.payload, core.response.status)
   }
-  const storefront = url.pathname.match(/^\/s\/([^/]+)$/u)
-  if (request.method === 'GET' && storefront?.[1]) {
-    return merchantStorefront(env, decodeURIComponent(storefront[1]), requestId, basePath)
-  }
-  return null
-}
-
-async function readinessResponse(env: EdgeRuntimeEnv, requestId: string): Promise<Response> {
-  const secrets = validateSecretConfiguration(env.DEPLOY_LANE, env.MCP_BEARER_TOKEN, env.OPERATOR_BEARER_TOKEN)
-  const sessionSecret = validateStorefrontSessionSecret(env.STOREFRONT_SESSION_SECRET)
-  const humanPresenceTrustAnchor = readHumanPresenceTrustAnchor(env.HUMAN_CONFIRMATION_TRUST_ANCHOR_JSON)
-  const humanPresenceReady = !edgeExternalHumanPresenceRequired(env.DEPLOY_LANE)
-    || humanPresenceTrustAnchor !== null
-  const [core, coreLive] = await Promise.all([
-    coreCall(env, '/internal/readyz', { method: 'GET' }, requestId),
-    coreCall(env, '/internal/livez', { method: 'GET' }, requestId),
-  ])
-  const releaseCandidate = releaseCandidateCheck(env, coreLive.payload)
-  const sourceReadiness = isRecord(core.payload) && isRecord(core.payload.sourceReadiness)
-    ? core.payload.sourceReadiness
-    : Object.freeze({ ok: core.response.ok && isRecord(core.payload) && core.payload.ok === true })
-  const liveReleaseReadiness = isRecord(core.payload) && isRecord(core.payload.liveReleaseReadiness)
-    ? core.payload.liveReleaseReadiness
-    : Object.freeze({ ok: releaseCandidate.ok, reason: releaseCandidate.ok ? null : 'release_candidate_mismatch' })
-  const ok = secrets.ok && sessionSecret && humanPresenceReady && releaseCandidate.ok && core.response.ok
-    && sourceReadiness.ok === true && liveReleaseReadiness.ok === true
-  return jsonResponse({
-    ok,
-    contract: 'commerce.edge-readiness/v2',
-    lane: env.DEPLOY_LANE,
-    releaseCandidateSha: env.RELEASE_CANDIDATE_SHA,
-    releaseCandidateDigest: env.RELEASE_CANDIDATE_DIGEST,
-    version: env.CF_VERSION_METADATA,
-    coreVersion: isRecord(coreLive.payload) ? coreLive.payload.version ?? null : null,
-    sourceReadiness,
-    liveReleaseReadiness,
-    checks: [
-      { name: 'secret_configuration', ok: secrets.ok },
-      { name: 'storefront_session_secret', ok: sessionSecret },
-      { name: 'human_presence_trust_anchor', ok: humanPresenceReady },
-      { name: 'release_candidate', ...releaseCandidate },
-      { name: 'commerce_core', ok: core.response.ok, detail: core.payload },
-    ],
-  }, ok ? 200 : 503)
-}
-
-async function merchantStorefront(
-  env: EdgeRuntimeEnv,
-  merchantId: string,
-  requestId: string,
-  basePath: string,
-): Promise<Response> {
-  if (!validIdentifier(merchantId)) return jsonResponse({ ok: false, code: 'merchant_not_found' }, 404)
-  const path = `/internal/v1/merchants/${encodeURIComponent(merchantId)}/catalog`
-  const [core, theme] = await Promise.all([
-    authorizedCoreCall(env, 'catalog.merchant.read', path, { method: 'GET' }, requestId),
-    coreCall(env, `/internal/v1/merchants/${encodeURIComponent(merchantId)}/theme`, { method: 'GET' }, requestId),
-  ])
-  if (!core.response.ok || !isRecord(core.payload)) return jsonResponse(core.payload, core.response.status)
-  if (!theme.response.ok || !isRecord(theme.payload)) return jsonResponse(theme.payload, theme.response.status)
-  const record = isRecord(theme.payload.record) ? theme.payload.record : null
-  const manifestValue = record?.manifest
-  const verdict = await validateThemeManifest(manifestValue)
-  if (!verdict.ok || verdict.manifest.merchantId !== merchantId) {
-    return jsonResponse({ ok: false, code: 'merchant_theme_unavailable' }, 502)
-  }
-  return consoleResponse(metadata(env), verdict.manifest, {
+  return routePublicAssetOrConsole({
+    request,
+    url,
+    env,
+    requestId,
     basePath,
-    catalogPath: `${basePath}/v1/public/merchants/${encodeURIComponent(merchantId)}/catalog`,
+    configurationOk: operationalConfiguration(env).ok,
+    coreCall: (path, init, id) => coreCall(env, path, init, id),
+    authorizedCoreCall: (action, path, init, id) => authorizedCoreCall(env, action, path, init, id),
   })
-}
-
-async function publicCoreResponse(
-  env: EdgeRuntimeEnv,
-  capabilityAction: string,
-  path: string,
-  requestId: string,
-): Promise<Response> {
-  const core = await authorizedCoreCall(env, capabilityAction, path, { method: 'GET' }, requestId)
-  return jsonResponse(core.payload, core.response.status)
 }
 
 async function routeAuthorized(
@@ -451,19 +334,6 @@ async function authorizedCoreCall(
   return coreCall(env, path, init, requestId)
 }
 
-function releaseCandidateCheck(
-  env: EdgeRuntimeEnv,
-  coreLive: unknown,
-): Readonly<{ ok: boolean; expected: string; observed: string | null }> {
-  const observed = isRecord(coreLive) && typeof coreLive.releaseCandidateSha === 'string'
-    ? coreLive.releaseCandidateSha
-    : null
-  const lane = readEdgeDeployLane(env.DEPLOY_LANE)
-  const ownPinValid = lane !== null
-    && (lane !== 'Production' || /^[0-9a-f]{40}$/u.test(env.RELEASE_CANDIDATE_SHA))
-  return Object.freeze({ ok: ownPinValid && observed === env.RELEASE_CANDIDATE_SHA, expected: env.RELEASE_CANDIDATE_SHA, observed })
-}
-
 function operationalConfiguration(env: EdgeRuntimeEnv): Readonly<{ ok: boolean }> {
   const lane = readEdgeDeployLane(env.DEPLOY_LANE)
   if (!lane) return Object.freeze({ ok: false })
@@ -476,45 +346,4 @@ function operationalConfiguration(env: EdgeRuntimeEnv): Readonly<{ ok: boolean }
       && (lane !== 'Production' || (/^[0-9a-f]{40}$/u.test(env.RELEASE_CANDIDATE_SHA)
         && /^[0-9a-f]{64}$/u.test(env.RELEASE_CANDIDATE_DIGEST))),
   })
-}
-
-function metadata(env: EdgeRuntimeEnv): ConsoleMetadata {
-  return Object.freeze({
-    lane: env.DEPLOY_LANE,
-    releaseCandidateSha: env.RELEASE_CANDIDATE_SHA,
-    version: env.CF_VERSION_METADATA,
-  })
-}
-
-function preflight(request: Request, env: EdgeRuntimeEnv, requestId: string): Response {
-  const origin = request.headers.get('origin') ?? ''
-  const response = new Response(null, { status: 204 })
-  if (origin && originAllowed(request, env.ALLOWED_ORIGINS_JSON)) {
-    response.headers.set('access-control-allow-origin', origin)
-    response.headers.set('access-control-allow-credentials', 'true')
-    response.headers.set('vary', 'origin')
-    response.headers.set('access-control-allow-methods', 'GET, POST, DELETE, OPTIONS')
-    response.headers.set(
-      'access-control-allow-headers',
-      'authorization, content-type, mcp-protocol-version, mcp-session-id, x-human-confirmation-csrf, x-authoring-semantic-scope, x-authoring-claim-id, x-authoring-lease-epoch, x-authoring-fence-revision',
-    )
-    response.headers.set('access-control-max-age', '600')
-  }
-  return finalizeResponse(response, requestId, request, env)
-}
-
-function finalizeResponse(response: Response, requestId: string, request: Request, env: EdgeRuntimeEnv): Response {
-  response.headers.set('x-request-id', requestId)
-  response.headers.set('x-content-type-options', 'nosniff')
-  const origin = request.headers.get('origin')
-  if (origin && originAllowed(request, env.ALLOWED_ORIGINS_JSON)) {
-    response.headers.set('access-control-allow-origin', origin)
-    response.headers.set('access-control-allow-credentials', 'true')
-    response.headers.append('vary', 'origin')
-  }
-  return response
-}
-
-function validIdentifier(value: string): boolean {
-  return /^[a-z0-9][a-z0-9._-]{0,127}$/u.test(value)
 }

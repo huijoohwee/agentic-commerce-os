@@ -1,8 +1,6 @@
-import { Server } from '@modelcontextprotocol/sdk/server/index.js'
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import tokenMap from '../../config/capability-token-map.json' with { type: 'json' }
 import { isHttpFailure, isRecord, readJsonObject } from '../shared/http.ts'
+import { dispatchStatelessMcpPost } from '../shared/mcp-http.ts'
 // Browser and edge intentionally execute the same validated, DOM-free capability owner.
 // @ts-expect-error The native browser module is JavaScript; its transport contract is verified by integration tests.
 import { WORKSPACE_TOOLS, WORKSPACE_LIMITS, invokeWorkspace, parseWorkspaceInvocation } from '../../public/local-first/workspace-capabilities.js'
@@ -36,7 +34,6 @@ export async function handleWorkspaceService(request: Request, sourceRevision: s
   if (request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } })
   const deadline = new AbortController(), signal = AbortSignal.any([request.signal, deadline.signal])
   const timer = setTimeout(() => deadline.abort(), WORKSPACE_LIMITS.deadlineMs)
-  let server: Server | undefined
   const invoke = (name: unknown, args: unknown) => invokeWorkspace(name, args, { signal, environment })
   try {
     const bounded = new Request(request, { body: request.body?.pipeThrough(new TransformStream(), { signal }) ?? null,
@@ -48,22 +45,24 @@ export async function handleWorkspaceService(request: Request, sourceRevision: s
       if (Object.keys(body).sort().join() !== ['arguments', field].sort().join() || !isRecord(body.arguments)) throw Error('workspace_arguments_invalid')
       return Response.json(await invoke(route === '/invoke' ? parseWorkspaceInvocation(body.invocation, routingTokens()) : body.name, body.arguments))
     }
-    server = new Server({ name: 'agentic-commerce-os-workspace', version: '0.1.0' }, { capabilities: { tools: {} } })
-    server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: WORKSPACE_TOOLS }))
-    server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
-      try { return { content: [{ type: 'text' as const, text: JSON.stringify(await invoke(params.name, params.arguments ?? {})) }] } }
-      catch (error) { return { isError: true, content: [{ type: 'text' as const, text: errorCode(error) }] } }
+    const response = await dispatchStatelessMcpPost({
+      request: new Request(request.url, { method: 'POST', signal, headers: {
+        'content-type': 'application/json', accept: request.headers.get('accept') ?? '',
+        ...(request.headers.has('mcp-protocol-version') ? { 'mcp-protocol-version': request.headers.get('mcp-protocol-version')! } : {}),
+      } }),
+      body,
+      serverInfo: { name: 'agentic-commerce-os-workspace', version: '0.1.0' },
+      listTools: () => WORKSPACE_TOOLS,
+      callTool: async (params) => {
+        try { return { content: [{ type: 'text' as const, text: JSON.stringify(await invoke(params.name, params.arguments ?? {})) }] } }
+        catch (error) { return { isError: true, content: [{ type: 'text' as const, text: errorCode(error) }] } }
+      },
     })
-    const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true })
-    await server.connect(transport)
-    const response = await transport.handleRequest(new Request(request.url, { method: 'POST', signal,
-      headers: { 'content-type': 'application/json', accept: request.headers.get('accept') ?? '',
-        ...(request.headers.has('mcp-protocol-version') ? { 'mcp-protocol-version': request.headers.get('mcp-protocol-version')! } : {}) } }), { parsedBody: body })
     const text = await response.text()
     if (new TextEncoder().encode(text).length >= 500000) return fail(503, 'workspace_result_limit')
     return new Response(response.status === 202 ? null : text, { status: response.status, headers: response.headers })
   } catch (error) { return fail(signal.aborted ? 504 : 422, signal.aborted ? 'workspace_cancelled' : errorCode(error)) }
-  finally { clearTimeout(timer); await server?.close() }
+  finally { clearTimeout(timer) }
 }
 function errorCode(error: unknown) {
   return error instanceof Error && /^workspace_[a-z_]+$/.test(error.message) ? error.message : 'workspace_request_refused'

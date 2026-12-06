@@ -55,6 +55,16 @@
       "id": "take-rate-live-billing",
       "state": "closed",
       "openingConditions": ["authorized live provider", "external-principal settlement evidence"]
+    },
+    {
+      "id": "a2a-x402-live-settlement",
+      "state": "closed",
+      "openingConditions": [
+        "pinned agentic-gateway x402 connector revision",
+        "verified zero-cost facilitator or RPC reservation evidence",
+        "external-principal on-chain settlement receipt",
+        "exact-candidate human authorization within 24 hours"
+      ]
     }
   ],
   "webMcp": {

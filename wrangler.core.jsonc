@@ -17,7 +17,8 @@
       { "name": "CHECKOUT_SESSION", "class_name": "CheckoutSession" },
       { "name": "REVENUE_LEDGER", "class_name": "RevenueLedger" },
       { "name": "THEME_DEPLOYMENT", "class_name": "ThemeDeployment" },
-      { "name": "AUTHORING_CLAIM", "class_name": "AuthoringClaim" }
+      { "name": "AUTHORING_CLAIM", "class_name": "AuthoringClaim" },
+      { "name": "X402_SETTLEMENT_JOURNAL", "class_name": "X402SettlementJournal" }
     ]
   },
   "migrations": [
@@ -28,7 +29,8 @@
     { "tag": "v2", "new_sqlite_classes": ["RevenueLedger"] },
     { "tag": "v3", "new_sqlite_classes": ["ThemeDeployment"] },
     { "tag": "v4" },
-    { "tag": "v5", "new_sqlite_classes": ["AuthoringClaim"] }
+    { "tag": "v5", "new_sqlite_classes": ["AuthoringClaim"] },
+    { "tag": "v6", "new_sqlite_classes": ["X402SettlementJournal"] }
   ],
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "secrets": {
@@ -71,7 +73,8 @@
           { "name": "CHECKOUT_SESSION", "class_name": "CheckoutSession" },
           { "name": "REVENUE_LEDGER", "class_name": "RevenueLedger" },
           { "name": "THEME_DEPLOYMENT", "class_name": "ThemeDeployment" },
-          { "name": "AUTHORING_CLAIM", "class_name": "AuthoringClaim" }
+          { "name": "AUTHORING_CLAIM", "class_name": "AuthoringClaim" },
+          { "name": "X402_SETTLEMENT_JOURNAL", "class_name": "X402SettlementJournal" }
         ]
       },
       "services": [
@@ -121,7 +124,8 @@
           { "name": "CHECKOUT_SESSION", "class_name": "CheckoutSession" },
           { "name": "REVENUE_LEDGER", "class_name": "RevenueLedger" },
           { "name": "THEME_DEPLOYMENT", "class_name": "ThemeDeployment" },
-          { "name": "AUTHORING_CLAIM", "class_name": "AuthoringClaim" }
+          { "name": "AUTHORING_CLAIM", "class_name": "AuthoringClaim" },
+          { "name": "X402_SETTLEMENT_JOURNAL", "class_name": "X402SettlementJournal" }
         ]
       },
       "services": [

@@ -8,10 +8,12 @@ import { handleWorkspacePack, WORKSPACE_PACK_PATH } from './workspace-pack.ts'
 import { handleFulfillment } from './fulfillment.ts'
 import type { FulfillmentRuntime } from './fulfillment-contract.ts'
 import { createFulfillmentRelay, type ListingRelayEnv } from './fulfillment-relay.ts'
+import { handleLocalFirstX402, type LocalFirstX402Env } from './x402-gate.ts'
+import type { X402JournalBackend } from '../domain/x402-journal-port.ts'
 import { LOCAL_FIRST_CSP, LOCAL_FIRST_DEV_CSP } from './content-security-policy.ts'
 import { setContentSecurityPolicy } from 'agentic-os/content-security-policy'
 
-export type LocalFirstEnv = Readonly<CheckoutEnv & ListingRelayEnv & {
+export type LocalFirstEnv = Readonly<CheckoutEnv & ListingRelayEnv & LocalFirstX402Env & {
   ADLC_DEV_REVISION?: string
   MSME_REFERENCE_DEMO?: string
   RELEASE_CANDIDATE_SHA: string
@@ -55,7 +57,7 @@ function secured(response: Response, source: string, head: boolean, localDevHost
 }
 
 export async function fetchLocalFirst(request: Request, env: LocalFirstEnv, transport?: PaymentFetch,
-  runtime?: FulfillmentRuntime): Promise<Response> {
+  runtime?: FulfillmentRuntime & Readonly<{ x402Journal?: X402JournalBackend }>): Promise<Response> {
     const url = new URL(request.url), prefix = PRODUCTION_STOREFRONT_PREFIX
     const revision = env.RELEASE_CANDIDATE_SHA
     const head = request.method === 'HEAD', read = head || request.method === 'GET'
@@ -104,6 +106,8 @@ export async function fetchLocalFirst(request: Request, env: LocalFirstEnv, tran
     if (pack) return finish(pack)
     const fulfillment = await handleFulfillment(request, env.STOREFRONT_SESSION_SECRET, runtime)
     if (fulfillment) return finish(fulfillment)
+    const x402 = await handleLocalFirstX402(request, env, runtime?.x402Journal)
+    if (x402) return finish(x402)
     const checkout = await handleCheckout(request, env, transport, runtime)
     if (checkout) return finish(checkout)
     if (!read) {

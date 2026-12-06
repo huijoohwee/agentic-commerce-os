@@ -30,6 +30,18 @@ const REQUIRED_PERSISTENCE_DEPENDENCIES = Object.freeze([
   'src/domain/authoring-claim-policy.ts',
 ].sort())
 
+const CLOSED_BOUNDARY_SQLITE_REGIONS = Object.freeze([
+  Object.freeze({
+    className: 'X402SettlementJournal',
+    sourceFile: 'src/core/x402-settlement-journal.ts',
+    sourceSha256: '',
+    startMarker: '    state.blockConcurrencyWhile(async () => {',
+    endMarker: '\n  async reserveQuotes(',
+    regionSha256: '',
+    ddl: Object.freeze([]),
+  }),
+])
+
 type JsonObject = Readonly<Record<string, unknown>>
 
 type DdlEntry = Readonly<{
@@ -74,6 +86,13 @@ export function validateStorageCompatibility(
   const manifest = readManifest(rootDirectory, manifestPath)
   const observed = materializeStorageManifest(rootDirectory, manifest)
   assert.deepEqual(manifest, observed, 'Durable Object storage manifest does not match executable schema')
+  for (const gated of CLOSED_BOUNDARY_SQLITE_REGIONS) {
+    const gatedPath = resolveInside(rootDirectory, gated.sourceFile)
+    if (fs.existsSync(gatedPath)) {
+      const region = observeRegion(rootDirectory, gated)
+      assert.ok(region.ddl.length > 0, `Closed-boundary SQLite class ${gated.className} must declare explicit DDL`)
+    }
+  }
   return manifest
 }
 

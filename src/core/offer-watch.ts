@@ -7,6 +7,7 @@ import {
 
 export const OBSERVATION_INTERVAL_MS = 60_000
 export const MAXIMUM_OBSERVATION_RETRIES = 3
+export const BLOCKING_EVENT_TYPES = Object.freeze(['offer_changed', 'offer_observation_suspended', 'offer_agent_inactive'])
 
 export type ObservedAttributes = Readonly<{
   priceMinor: number
@@ -28,6 +29,13 @@ export type HeldOffer = Readonly<{
   recorded: ObservedAttributes
   priorChanges: readonly Pick<ChangeEvent, 'attribute' | 'observedValue'>[]
   failedAttempts: number
+}>
+
+export type StoredObservationEvent = Readonly<{
+  sequence: number
+  eventType: string
+  evidence: unknown
+  createdAt: string
 }>
 
 export type ObservationOutcome =
@@ -103,6 +111,72 @@ export async function observeHeldOffer(env: CoreEnv, held: HeldOffer): Promise<O
       ? Object.freeze({ kind: 'suspended', attempts: 3 })
       : Object.freeze({ kind: 'failed', attempt })
   }
+}
+
+export function applyObservationOutcome(
+  outcome: ObservationOutcome,
+  hooks: Readonly<{
+    inTransaction: (work: () => void) => void
+    appendEvent: (eventType: string, evidence: unknown) => void
+    hasEvent: (eventType: string) => boolean
+    setFailures: (value: number) => void
+  }>,
+): boolean {
+  if (outcome.kind === 'changed') {
+    hooks.inTransaction(() => {
+      for (const event of outcome.events) hooks.appendEvent(event.eventType, event)
+      hooks.setFailures(0)
+    })
+    return false
+  }
+  if (outcome.kind === 'agent-inactive') {
+    if (!hooks.hasEvent('offer_agent_inactive')) {
+      hooks.appendEvent('offer_agent_inactive', { agentId: outcome.agentId, observedAt: new Date().toISOString() })
+    }
+    return false
+  }
+  if (outcome.kind === 'failed') {
+    hooks.inTransaction(() => {
+      hooks.setFailures(outcome.attempt)
+      hooks.appendEvent('offer_observation_failed', {
+        attempt: outcome.attempt,
+        observedAt: new Date().toISOString(),
+      })
+    })
+    return false
+  }
+  if (outcome.kind === 'suspended') {
+    if (!hooks.hasEvent('offer_observation_suspended')) {
+      hooks.appendEvent('offer_observation_suspended', {
+        attempts: MAXIMUM_OBSERVATION_RETRIES,
+        observedAt: new Date().toISOString(),
+      })
+    }
+    hooks.setFailures(MAXIMUM_OBSERVATION_RETRIES)
+    return true
+  }
+  hooks.setFailures(0)
+  return false
+}
+
+export function selectUnacknowledgedBlockers(events: readonly StoredObservationEvent[]): StoredObservationEvent[] {
+  const acknowledged = new Set(
+    events
+      .filter(({ eventType }) => eventType === 'offer_change_acknowledged')
+      .map(({ evidence }) => (
+        isRecord(evidence) && Number.isSafeInteger(evidence.eventSequence) ? Number(evidence.eventSequence) : -1
+      )),
+  )
+  return events
+    .filter(({ eventType }) => BLOCKING_EVENT_TYPES.includes(eventType))
+    .filter(({ sequence }) => !acknowledged.has(sequence))
+}
+
+export function isChangeEvent(value: unknown): value is ChangeEvent {
+  return isRecord(value)
+    && value.eventType === 'offer_changed'
+    && ['priceMinor', 'available', 'agentActive'].includes(String(value.attribute))
+    && 'observedValue' in value
 }
 
 function readProviderAttributes(value: unknown): Omit<ObservedAttributes, 'agentActive'> | null {

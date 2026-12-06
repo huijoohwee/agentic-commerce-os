@@ -1,7 +1,3 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
-import * as z from 'zod/v4'
-
 import { isHttpFailure, isRecord, readJsonObject } from '../shared/http'
 import {
   readAuthoringClaimHeaders,
@@ -12,6 +8,60 @@ import { CATALOG_MAX_BYTES, readPublicCatalogArtifact } from '../core/public-cat
 
 export const CATALOG_SERVICE_TOOL = 'commerce.catalog.public.list'
 export const CATALOG_REQUEST_BYTES = 16_384
+
+const LATEST_MCP_PROTOCOL_VERSION = '2025-11-25'
+const SUPPORTED_MCP_PROTOCOL_VERSIONS: readonly string[] = Object.freeze([
+  LATEST_MCP_PROTOCOL_VERSION,
+  '2025-06-18',
+  '2025-03-26',
+  '2024-11-05',
+  '2024-10-07',
+])
+
+class McpInvalidParamsError extends Error {
+  readonly code = -32_602
+}
+
+type JsonSchemaObject = Readonly<{
+  type: 'object'
+  properties?: Readonly<Record<string, unknown>>
+  required?: readonly string[]
+  additionalProperties?: boolean
+}>
+
+type ToolSpec = Readonly<{
+  name: string
+  title: string
+  description: string
+  inputSchema: JsonSchemaObject
+  annotations: Readonly<{
+    readOnlyHint: boolean
+    destructiveHint: boolean
+    idempotentHint: boolean
+    openWorldHint: boolean
+  }>
+  invoke: (args: Record<string, unknown>, meta: Record<string, unknown> | undefined) => Promise<McpToolCallEnvelope>
+}>
+
+export type McpToolCallEnvelope = Readonly<{
+  content: readonly Readonly<{ type: 'text'; text: string }>[]
+  structuredContent?: Record<string, unknown>
+  isError?: boolean
+  _meta?: Record<string, unknown>
+}>
+
+export type McpToolInterceptor = (input: Readonly<{
+  name: string
+  arguments: Record<string, unknown>
+  meta: Record<string, unknown> | undefined
+  execute: () => Promise<McpToolCallEnvelope>
+}>) => Promise<McpToolCallEnvelope>
+
+const EMPTY_OBJECT_SCHEMA: JsonSchemaObject = Object.freeze({
+  type: 'object',
+  properties: {},
+  additionalProperties: false,
+})
 
 /** A separate public profile: no Core transport, operator authority or provider dispatcher. */
 export async function handleCatalogMcpRequest(
@@ -39,37 +89,32 @@ export async function handleCatalogMcpRequest(
   if (body.method === 'tools/call') {
     const params = body.params
     if (!isRecord(params) || params.name !== CATALOG_SERVICE_TOOL) return error(400, 'unsupported_tool', -32602, id)
-    // MCP permits omitted arguments for a zero-input tool; normalize only that case.
     if (params.arguments === undefined) params.arguments = {}
     if (!isRecord(params.arguments) || Object.keys(params.arguments).length !== 0
       || Object.keys(params).some(key => !['name', 'arguments', '_meta'].includes(key))) {
       return error(400, 'empty_arguments_required', -32602, id)
     }
   }
-  // Fail closed even at discovery when no current operator-approved artifact is installed.
   let artifact
   try { artifact = await readPublicCatalogArtifact(await readArtifact()) } catch (cause) {
     const message = cause instanceof Error && /^catalog_(?:artifact|snapshot)_[a-z_]+$/u.test(cause.message)
       ? cause.message : 'catalog_unavailable'
     return error(503, message, -32001, id)
   }
-  const server = new McpServer({ name: 'agentic-commerce-os-catalog', version: '0.1.0' })
-  server.registerTool(CATALOG_SERVICE_TOOL, {
+  const catalogTool: ToolSpec = Object.freeze({
+    name: CATALOG_SERVICE_TOOL,
     title: 'List Public Commerce Agents',
     description: 'Read operator-published capability declarations. Declared trust is not verified quality or live pricing.',
-    inputSchema: z.object({}).strict(),
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-  }, async () => toolResult({ ...artifact, requestId }))
-  const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true })
-  try {
-    await server.connect(transport)
-    const response = await transport.handleRequest(request, { parsedBody: body })
-    const text = await response.text()
-    if (new TextEncoder().encode(text).length > CATALOG_MAX_BYTES) return error(503, 'catalog_response_too_large', -32001, id)
-    const headers = new Headers(response.headers)
-    headers.set('x-request-id', requestId); headers.set('cache-control', 'no-store')
-    return new Response(text || null, { status: response.status, headers })
-  } finally { await server.close() }
+    inputSchema: EMPTY_OBJECT_SCHEMA,
+    annotations: Object.freeze({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }),
+    invoke: async () => toolResult({ ...artifact, requestId }),
+  })
+  const response = await dispatchMcpHttpPost(request, body, 'agentic-commerce-os-catalog', [catalogTool])
+  const text = await response.text()
+  if (new TextEncoder().encode(text).length > CATALOG_MAX_BYTES) return error(503, 'catalog_response_too_large', -32001, id)
+  const headers = new Headers(response.headers)
+  headers.set('x-request-id', requestId); headers.set('cache-control', 'no-store')
+  return new Response(text || null, { status: response.status, headers })
 }
 
 export const PUBLIC_MCP_TOOL_NAMES = Object.freeze([
@@ -108,10 +153,11 @@ export type CorePayload = (
 
 export async function handleMcpRequest(
   request: Request,
-  context: Pick<ExecutionContext, 'waitUntil'>,
+  _context: Pick<ExecutionContext, 'waitUntil'>,
   requestId: string,
   corePayload: CorePayload,
   authority: 'agent' | 'operator',
+  interceptToolCall?: McpToolInterceptor,
 ): Promise<Response> {
   const body = await readJsonObject(request)
   if (isHttpFailure(body)) {
@@ -121,236 +167,323 @@ export async function handleMcpRequest(
       id: null,
     }, { status: 400 })
   }
-  const server = createMcpServer(
-    corePayload,
-    authority,
-    readAuthoringClaimHeaders(request),
-  )
-  const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true })
-  await server.connect(transport)
-  const response = await transport.handleRequest(request, { parsedBody: body })
-  context.waitUntil(server.close())
+  const core = capabilityBoundCore(corePayload)
+  const authoringClaim = readAuthoringClaimHeaders(request)
+  const tools = authority === 'operator'
+    ? buildOperatorTools(core, authoringClaim)
+    : buildAgentTools(core, corePayload)
+  const serverName = authority === 'operator' ? 'agentic-commerce-os-operator' : 'agentic-commerce-os'
+  const response = await dispatchMcpHttpPost(request, body, serverName, tools, interceptToolCall)
   response.headers.set('x-request-id', requestId)
   return response
 }
 
-function createMcpServer(
-  rawCore: CorePayload,
-  authority: 'agent' | 'operator',
-  authoringClaim: AuthoringClaimHeaderVerdict,
-): McpServer {
-  const core = capabilityBoundCore(rawCore)
-  const server = new McpServer({
-    name: authority === 'operator' ? 'agentic-commerce-os-operator' : 'agentic-commerce-os',
-    version: '0.1.0',
-  })
-  if (authority === 'operator') registerOperatorTools(server, core, authoringClaim)
-  else registerAgentTools(server, core, rawCore)
-  return server
-}
-
-function registerAgentTools(server: McpServer, core: CorePayload, rawCore: CorePayload): void {
-  const changeOrigin = z.object({
-    deviceId: z.string().min(1).max(256),
-    sequence: z.number().int().nonnegative().safe(),
-    recordedAtMs: z.number().int().nonnegative().safe(),
-  }).strict()
-  const fieldChange = z.object({
-    scope: z.string().min(1).max(256),
-    field: z.string().min(1).max(256),
-    value: z.unknown(),
-    origin: changeOrigin,
-  }).strict()
-  const mergedState = z.object({
-    fields: z.array(fieldChange).max(500),
-    eventLog: z.array(fieldChange).max(500),
-  }).strict()
-
-  server.registerTool('commerce.runtime.status', toolDefinition(
-    'Commerce Runtime Status', 'Read the dependency-readiness report.', {}, true,
-  ), async () => toolResult(await canonicalAction(core, () => core('/internal/readyz'))))
-
-  server.registerTool('commerce.invocation.resolve', toolDefinition(
-    'Resolve Canonical Invocation Tokens', 'Resolve exact /, #, and @ tokens through the pinned catalog.',
-    { tokens: z.array(z.string().min(2).max(128)).min(1).max(500) }, true,
-  ), async ({ tokens }) => toolResult(await core(
-    '/internal/v1/invocations/resolve', { tokens }, 'POST',
-  )))
-
-  server.registerTool('commerce.registry.list', toolDefinition(
-    'List Registered Commerce Agents', 'Read the authority-bearing agent registry snapshot.', {}, true,
-  ), async () => toolResult(await canonicalAction(core, () => core('/internal/v1/agents'))))
-
-  server.registerTool('commerce.catalog.public.list', toolDefinition(
-    'List Public Commerce Agents', 'Read the allowlisted public active-agent projection.', {}, true,
-  ), async () => toolResult(await canonicalAction(core, () => core('/internal/v1/public/agents'))))
-
-  server.registerTool('commerce.catalog.merchant.read', toolDefinition(
-    'Read Merchant Catalog', 'Read the scope-filtered listing projection for one merchant.',
-    { merchantId: z.string().min(1).max(128) }, true,
-  ), async ({ merchantId }) => toolResult(await canonicalAction(core, () => core(
-    `/internal/v1/merchants/${encodeURIComponent(merchantId)}/catalog`,
-  ))))
-
-  server.registerTool('commerce.intent.route', toolDefinition(
-    'Route a Commerce Intent', 'Select and invoke at most one registered discovery tool.',
-    {
-      intentId: z.string().min(1).max(256),
-      category: z.string().min(1).max(64),
-      constraints: z.record(z.string(), z.unknown()),
-      merchantId: z.string().min(1).max(128).optional(),
-      listingId: z.string().min(1).max(128).optional(),
-    }, false,
-  ), async (input) => toolResult(await canonicalAction(core, () => core(
-    '/internal/v1/intents/route', input, 'POST',
-  ))))
-
-  server.registerTool('commerce.sync.merge', toolDefinition(
-    'Merge Local Changes', 'Merge bounded local-first changes using the canonical convergence contract.',
-    {
-      base: mergedState,
-      left: z.array(fieldChange).max(500),
-      right: z.array(fieldChange).max(500),
-    }, false,
-  ), async (input) => toolResult(await canonicalAction(core, () => core(
-    '/internal/v1/sync/merge', input, 'POST',
-  ))))
-
-  server.registerTool('commerce.checkout.prepare', toolDefinition(
-    'Prepare a Guarded Checkout', 'Hand checkout preparation to the visual storefront without exposing a proof.',
-    {
-      checkoutId: z.string().min(1).max(128),
-      intentId: z.string().min(1).max(128),
-      agentId: z.string().min(1).max(128),
-      offerId: z.string().min(1).max(128),
-      offerReceiptDigest: z.string().regex(/^[0-9a-f]{64}$/u),
-      amountMinor: z.number().int().positive().safe(),
-      budgetMinor: z.number().int().positive().safe(),
-      currency: z.string().regex(/^[A-Z]{3}$/u),
-    }, false,
-  ), async () => toolResult(await visualOnlyCheckout(rawCore, 'checkout.prepare', 'visual_handoff_required')))
-
-  server.registerTool('commerce.checkout.confirm', toolDefinition(
-    'Confirm a Guarded Checkout',
-    'Require the shopper to confirm through the visual storefront; MCP cannot substitute a proof.',
-    {
-      checkoutId: z.string().min(1).max(128),
-    }, false,
-  ), async () => toolResult(await visualOnlyCheckout(rawCore, 'checkout.confirm', 'human_confirmation_required')))
-
-  server.registerTool('commerce.revenue.period.read', toolDefinition(
-    'Read Revenue Period', 'Read ordered markup lines and a recomputed period total.',
-    {
-      startInclusiveMs: z.number().int().nonnegative().safe(),
-      endExclusiveMs: z.number().int().nonnegative().safe(),
-    }, true,
-  ), async ({ startInclusiveMs, endExclusiveMs }) => toolResult(await canonicalAction(core, () => core(
-    `/internal/v1/revenue?start=${startInclusiveMs}&end=${endExclusiveMs}`,
-  ))))
-
-  server.registerTool('commerce.revenue.demand-evidence.read', toolDefinition(
-    'Read Revenue Demand Evidence',
-    'Read the capability-scoped count without claiming unproven paying demand.',
-    {}, true,
-  ), async () => toolResult(await canonicalAction(core, () => core(
-    '/internal/v1/revenue/demand-evidence',
-  ))))
-
-  server.registerTool('commerce.vendor.list', toolDefinition(
-    'List Marketplace Vendors', 'Read the private vendor-owner projection.', {}, true,
-  ), async () => toolResult(await canonicalAction(core, () => core('/internal/v1/vendors'))))
-
-  server.registerTool('commerce.settlement.get', toolDefinition(
-    'Read a Settlement', 'Reconstruct one vendor split and payout state from stored evidence.',
-    { splitId: z.string().min(1).max(128) }, true,
-  ), async ({ splitId }) => toolResult(await canonicalAction(core, () => core(
-    `/internal/v1/settlements/${encodeURIComponent(splitId)}`,
-  ))))
-}
-
-function registerOperatorTools(
-  server: McpServer,
-  core: CorePayload,
-  authoringClaim: AuthoringClaimHeaderVerdict,
-): void {
-  server.registerTool('commerce.agent.register', operatorDefinition(
-    'Register Commerce Agent', 'Submit one bounded agent registration.',
-    { registration: z.record(z.string(), z.unknown()) },
-  ), async ({ registration }) => toolResult(await claimedOperatorAction(core, authoringClaim, () => core(
-    '/internal/v1/agents', registration, 'POST',
-  ))))
-
-  server.registerTool('commerce.agent.deregister', operatorDefinition(
-    'Deregister Commerce Agent', 'Deregister one exact agent identifier.',
-    {
-      agentId: z.string().min(1).max(128),
-      expectedContentHash: z.string().regex(/^[0-9a-f]{64}$/u),
-    },
-  ), async ({ agentId, expectedContentHash }) => toolResult(await claimedOperatorAction(core, authoringClaim, () => core(
-    `/internal/v1/agents/${encodeURIComponent(agentId)}`, { expectedContentHash }, 'DELETE',
-  ))))
-
-  server.registerTool('commerce.registry.events', toolDefinition(
-    'Read Registry Events', 'Read ordered registration evidence.',
-    { afterSequence: z.number().int().min(0).optional(), limit: z.number().int().min(1).max(500).optional() }, true,
-  ), async ({ afterSequence, limit }) => {
-    const query = new URLSearchParams()
-    if (afterSequence !== undefined) query.set('after', String(afterSequence))
-    if (limit !== undefined) query.set('limit', String(limit))
-    return toolResult(await canonicalAction(core, () => core(
-      `/internal/v1/registry/events${query.size ? `?${query}` : ''}`,
-    )))
-  })
-
-  server.registerTool('commerce.vendor.transition', operatorDefinition(
-    'Transition Vendor State', 'Apply one authority-checked vendor state transition.',
-    {
-      vendorId: z.string().min(1).max(128),
-      transition: z.record(z.string(), z.unknown()),
-    },
-  ), async ({ vendorId, transition }) => toolResult(await claimedOperatorAction(core, authoringClaim, () => core(
-    `/internal/v1/vendors/${encodeURIComponent(vendorId)}/transition`, transition, 'POST',
-  ))))
-
-  server.registerTool('commerce.theme.deploy', operatorDefinition(
-    'Deploy Merchant Theme', 'Validate and activate one merchant-scoped theme manifest.',
-    {
-      merchantId: z.string().min(1).max(128),
-      manifest: z.record(z.string(), z.unknown()),
-    },
-  ), async ({ merchantId, manifest }) => toolResult(await claimedOperatorAction(core, authoringClaim, () => core(
-    `/internal/v1/operator/merchants/${encodeURIComponent(merchantId)}/theme`, manifest, 'POST',
-  ))))
-
-  server.registerTool('commerce.release.boundary.read', toolDefinition(
-    'Read Release Boundaries', 'Read the closed or open state without advancing a boundary.', {}, true,
-  ), async () => toolResult(await canonicalAction(core, () => core('/internal/v1/release-boundaries'))))
-
-  for (const action of ['acquire', 'release', 'admit'] as const) {
-    server.registerTool(`commerce.authoring.claim.${action}`, operatorDefinition(
-      `${capitalize(action)} Authoring Claim`, `${capitalize(action)} one authority-bearing authoring claim.`,
-      { claim: z.record(z.string(), z.unknown()) },
-    ), async ({ claim }) => toolResult(await (
-      action === 'release'
-        ? claimedOperatorAction(core, authoringClaim, () => core(
-          `/internal/v1/operator/claims/${action}`, claim, 'POST',
-        ))
-        : canonicalAction(core, () => core(`/internal/v1/operator/claims/${action}`, claim, 'POST'))
-    )))
+async function dispatchMcpHttpPost(
+  request: Request,
+  body: Record<string, unknown>,
+  serverName: string,
+  tools: readonly ToolSpec[],
+  interceptToolCall?: McpToolInterceptor,
+): Promise<Response> {
+  const accept = request.headers.get('accept') ?? ''
+  if (!accept.includes('application/json') || !accept.includes('text/event-stream')) {
+    return Response.json({
+      jsonrpc: '2.0',
+      error: { code: -32_000, message: 'Not Acceptable: Client must accept both application/json and text/event-stream' },
+      id: null,
+    }, { status: 406 })
   }
+  const contentType = (request.headers.get('content-type') ?? '').split(';', 1)[0]?.trim().toLowerCase()
+  if (contentType !== 'application/json') {
+    return Response.json({
+      jsonrpc: '2.0',
+      error: { code: -32_000, message: 'Unsupported Media Type: Content-Type must be application/json' },
+      id: null,
+    }, { status: 415 })
+  }
+  if (body.jsonrpc !== '2.0' || typeof body.method !== 'string') {
+    return Response.json({
+      jsonrpc: '2.0',
+      error: { code: -32_700, message: 'Parse error: Invalid JSON-RPC message' },
+      id: null,
+    }, { status: 400 })
+  }
+  const method = body.method
+  if (method !== 'initialize') {
+    const versionHeader = request.headers.get('mcp-protocol-version')
+    if (versionHeader !== null && !SUPPORTED_MCP_PROTOCOL_VERSIONS.includes(versionHeader)) {
+      return Response.json({
+        jsonrpc: '2.0',
+        error: { code: -32_000, message: `Bad Request: Unsupported protocol version: ${versionHeader}` },
+        id: null,
+      }, { status: 400 })
+    }
+  }
+  if (body.id === undefined) {
+    return new Response(null, { status: 202 })
+  }
+  if (typeof body.id !== 'string' && typeof body.id !== 'number') {
+    return Response.json({
+      jsonrpc: '2.0',
+      error: { code: -32_600, message: 'Invalid Request' },
+      id: null,
+    }, { status: 400 })
+  }
+  const id = body.id
+  if (method === 'initialize') {
+    const params = isRecord(body.params) ? body.params : {}
+    const requested = typeof params.protocolVersion === 'string' ? params.protocolVersion : ''
+    const protocolVersion = SUPPORTED_MCP_PROTOCOL_VERSIONS.includes(requested)
+      ? requested
+      : LATEST_MCP_PROTOCOL_VERSION
+    return Response.json({
+      jsonrpc: '2.0',
+      id,
+      result: {
+        protocolVersion,
+        capabilities: { tools: {} },
+        serverInfo: { name: serverName, version: '0.1.0' },
+      },
+    })
+  }
+  if (method === 'ping') {
+    return Response.json({ jsonrpc: '2.0', id, result: {} })
+  }
+  if (method === 'tools/list') {
+    return Response.json({
+      jsonrpc: '2.0',
+      id,
+      result: {
+        tools: tools.map(({ name, title, description, inputSchema, annotations }) => ({
+          name, title, description, inputSchema, annotations,
+        })),
+      },
+    })
+  }
+  if (method === 'tools/call') {
+    if (!isRecord(body.params) || typeof body.params.name !== 'string') {
+      return Response.json({ jsonrpc: '2.0', id, error: { code: -32_602, message: 'Invalid params' } })
+    }
+    const toolName = body.params.name
+    const tool = tools.find(entry => entry.name === toolName)
+    if (!tool) {
+      return Response.json({ jsonrpc: '2.0', id, error: { code: -32_602, message: `Unknown tool: ${toolName}` } })
+    }
+    const args = body.params.arguments === undefined ? {} : body.params.arguments
+    if (!isRecord(args)) {
+      return Response.json({ jsonrpc: '2.0', id, error: { code: -32_602, message: 'Invalid tool arguments' } })
+    }
+    const meta = isRecord(body.params._meta) ? body.params._meta : undefined
+    try {
+      const execute = () => tool.invoke(args, meta)
+      const result = interceptToolCall
+        ? await interceptToolCall({ name: tool.name, arguments: args, meta, execute })
+        : await execute()
+      return Response.json({ jsonrpc: '2.0', id, result })
+    } catch (error) {
+      if (error instanceof McpInvalidParamsError) {
+        return Response.json({ jsonrpc: '2.0', id, error: { code: error.code, message: error.message } })
+      }
+      throw error
+    }
+  }
+  return Response.json({ jsonrpc: '2.0', id, error: { code: -32_601, message: 'Method not found' } })
+}
+
+function buildAgentTools(core: CorePayload, rawCore: CorePayload): readonly ToolSpec[] {
+  return [
+    spec('commerce.runtime.status', 'Commerce Runtime Status', 'Read the dependency-readiness report.',
+      EMPTY_OBJECT_SCHEMA, true, async (args) => {
+        requireExactKeys(args, [])
+        return toolResult(await core('/internal/readyz'))
+      }),
+    spec('commerce.invocation.resolve', 'Resolve Canonical Invocation Tokens',
+      'Resolve exact /, #, and @ tokens through the pinned catalog.',
+      schema({ tokens: { type: 'array', minItems: 1, maxItems: 500, items: { type: 'string', minLength: 2, maxLength: 128 } } }, ['tokens']),
+      true, async (args) => {
+        requireExactKeys(args, ['tokens'])
+        if (!Array.isArray(args.tokens) || args.tokens.length < 1 || args.tokens.length > 500
+          || args.tokens.some(t => !boundedString(t, 2, 128))) invalidParams('tokens')
+        return toolResult(await core('/internal/v1/invocations/resolve', { tokens: args.tokens }, 'POST'))
+      }),
+    spec('commerce.registry.list', 'List Registered Commerce Agents', 'Read the authority-bearing agent registry snapshot.',
+      EMPTY_OBJECT_SCHEMA, true, async (args) => {
+        requireExactKeys(args, [])
+        return toolResult(await core('/internal/v1/agents'))
+      }),
+    spec('commerce.catalog.public.list', 'List Public Commerce Agents', 'Read the allowlisted public active-agent projection.',
+      EMPTY_OBJECT_SCHEMA, true, async (args) => {
+        requireExactKeys(args, [])
+        return toolResult(await core('/internal/v1/public/agents'))
+      }),
+    spec('commerce.catalog.merchant.read', 'Read Merchant Catalog', 'Read the scope-filtered listing projection for one merchant.',
+      schema({ merchantId: { type: 'string', minLength: 1, maxLength: 128 } }, ['merchantId']),
+      true, async (args) => {
+        requireExactKeys(args, ['merchantId'])
+        const merchantId = requireString(args.merchantId, 1, 128, 'merchantId')
+        return toolResult(await core(`/internal/v1/merchants/${encodeURIComponent(merchantId)}/catalog`))
+      }),
+    spec('commerce.intent.route', 'Route a Commerce Intent', 'Select and invoke at most one registered discovery tool.',
+      schema({
+        intentId: { type: 'string', minLength: 1, maxLength: 256 },
+        category: { type: 'string', minLength: 1, maxLength: 64 },
+        constraints: { type: 'object' },
+        merchantId: { type: 'string', minLength: 1, maxLength: 128 },
+        listingId: { type: 'string', minLength: 1, maxLength: 128 },
+      }, ['intentId', 'category', 'constraints']),
+      false, async (args) => {
+        requireAllowedKeys(args, ['intentId', 'category', 'constraints', 'merchantId', 'listingId'])
+        requireString(args.intentId, 1, 256, 'intentId')
+        requireString(args.category, 1, 64, 'category')
+        if (!isRecord(args.constraints)) invalidParams('constraints')
+        if (args.merchantId !== undefined) requireString(args.merchantId, 1, 128, 'merchantId')
+        if (args.listingId !== undefined) requireString(args.listingId, 1, 128, 'listingId')
+        return toolResult(await core('/internal/v1/intents/route', args, 'POST'))
+      }),
+    spec('commerce.sync.merge', 'Merge Local Changes', 'Merge bounded local-first changes using the canonical convergence contract.',
+      schema({ base: { type: 'object' }, left: { type: 'array', maxItems: 500 }, right: { type: 'array', maxItems: 500 } }, ['base', 'left', 'right']),
+      false, async (args) => {
+        requireExactKeys(args, ['base', 'left', 'right'])
+        if (!isRecord(args.base) || !hasExactKeys(args.base, ['fields', 'eventLog'])
+          || !validFieldArray(args.base.fields) || !validFieldArray(args.base.eventLog)
+          || !validFieldArray(args.left) || !validFieldArray(args.right)) invalidParams('sync.merge')
+        return toolResult(await core('/internal/v1/sync/merge', args, 'POST'))
+      }),
+    spec('commerce.checkout.prepare', 'Prepare a Guarded Checkout', 'Hand checkout preparation to the visual storefront without exposing a proof.',
+      schema({
+        checkoutId: { type: 'string', minLength: 1, maxLength: 128 },
+        intentId: { type: 'string', minLength: 1, maxLength: 128 },
+        agentId: { type: 'string', minLength: 1, maxLength: 128 },
+        offerId: { type: 'string', minLength: 1, maxLength: 128 },
+        offerReceiptDigest: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+        amountMinor: { type: 'integer', minimum: 1 },
+        budgetMinor: { type: 'integer', minimum: 1 },
+        currency: { type: 'string', pattern: '^[A-Z]{3}$' },
+      }, ['checkoutId', 'intentId', 'agentId', 'offerId', 'offerReceiptDigest', 'amountMinor', 'budgetMinor', 'currency']),
+      false, async (args) => {
+        requireExactKeys(args, ['checkoutId', 'intentId', 'agentId', 'offerId', 'offerReceiptDigest', 'amountMinor', 'budgetMinor', 'currency'])
+        for (const key of ['checkoutId', 'intentId', 'agentId', 'offerId']) requireString(args[key], 1, 128, key)
+        if (typeof args.offerReceiptDigest !== 'string' || !/^[0-9a-f]{64}$/u.test(args.offerReceiptDigest)) invalidParams('offerReceiptDigest')
+        if (!positiveInt(args.amountMinor) || !positiveInt(args.budgetMinor)) invalidParams('amountMinor')
+        if (typeof args.currency !== 'string' || !/^[A-Z]{3}$/u.test(args.currency)) invalidParams('currency')
+        return toolResult(await visualOnlyCheckout(rawCore, 'checkout.prepare', 'visual_handoff_required'))
+      }),
+    spec('commerce.checkout.confirm', 'Confirm a Guarded Checkout',
+      'Require the shopper to confirm through the visual storefront; MCP cannot substitute a proof.',
+      schema({ checkoutId: { type: 'string', minLength: 1, maxLength: 128 } }, ['checkoutId']),
+      false, async (args) => {
+        requireExactKeys(args, ['checkoutId'])
+        requireString(args.checkoutId, 1, 128, 'checkoutId')
+        return toolResult(await visualOnlyCheckout(rawCore, 'checkout.confirm', 'human_confirmation_required'))
+      }),
+    spec('commerce.revenue.period.read', 'Read Revenue Period', 'Read ordered markup lines and a recomputed period total.',
+      schema({ startInclusiveMs: { type: 'integer', minimum: 0 }, endExclusiveMs: { type: 'integer', minimum: 0 } }, ['startInclusiveMs', 'endExclusiveMs']),
+      true, async (args) => {
+        requireExactKeys(args, ['startInclusiveMs', 'endExclusiveMs'])
+        if (!nonNegativeInt(args.startInclusiveMs) || !nonNegativeInt(args.endExclusiveMs)) invalidParams('period')
+        return toolResult(await core(`/internal/v1/revenue?start=${args.startInclusiveMs}&end=${args.endExclusiveMs}`))
+      }),
+    spec('commerce.revenue.demand-evidence.read', 'Read Revenue Demand Evidence',
+      'Read the capability-scoped count without claiming unproven paying demand.',
+      EMPTY_OBJECT_SCHEMA, true, async (args) => {
+        requireExactKeys(args, [])
+        return toolResult(await core('/internal/v1/revenue/demand-evidence'))
+      }),
+    spec('commerce.vendor.list', 'List Marketplace Vendors', 'Read the private vendor-owner projection.',
+      EMPTY_OBJECT_SCHEMA, true, async (args) => {
+        requireExactKeys(args, [])
+        return toolResult(await core('/internal/v1/vendors'))
+      }),
+    spec('commerce.settlement.get', 'Read a Settlement', 'Reconstruct one vendor split and payout state from stored evidence.',
+      schema({ splitId: { type: 'string', minLength: 1, maxLength: 128 } }, ['splitId']),
+      true, async (args) => {
+        requireExactKeys(args, ['splitId'])
+        const splitId = requireString(args.splitId, 1, 128, 'splitId')
+        return toolResult(await core(`/internal/v1/settlements/${encodeURIComponent(splitId)}`))
+      }),
+  ]
+}
+
+function buildOperatorTools(core: CorePayload, authoringClaim: AuthoringClaimHeaderVerdict): readonly ToolSpec[] {
+  const claimActions = (['acquire', 'release', 'admit'] as const).map(action =>
+    spec(`commerce.authoring.claim.${action}`, `${capitalize(action)} Authoring Claim`,
+      `${capitalize(action)} one authority-bearing authoring claim.`,
+      schema({ claim: { type: 'object' } }, ['claim']), false, async (args) => {
+        requireExactKeys(args, ['claim'])
+        if (!isRecord(args.claim)) invalidParams('claim')
+        return toolResult(await (
+          action === 'release'
+            ? claimedOperatorAction(authoringClaim, () => core(`/internal/v1/operator/claims/${action}`, args.claim as Record<string, unknown>, 'POST'))
+            : core(`/internal/v1/operator/claims/${action}`, args.claim as Record<string, unknown>, 'POST')
+        ))
+      }),
+  )
+  return [
+    spec('commerce.agent.register', 'Register Commerce Agent', 'Submit one bounded agent registration.',
+      schema({ registration: { type: 'object' } }, ['registration']), false, async (args) => {
+        requireExactKeys(args, ['registration'])
+        if (!isRecord(args.registration)) invalidParams('registration')
+        return toolResult(await claimedOperatorAction(authoringClaim, () => core('/internal/v1/agents', args.registration as Record<string, unknown>, 'POST')))
+      }),
+    spec('commerce.agent.deregister', 'Deregister Commerce Agent', 'Deregister one exact agent identifier.',
+      schema({ agentId: { type: 'string', minLength: 1, maxLength: 128 }, expectedContentHash: { type: 'string', pattern: '^[0-9a-f]{64}$' } }, ['agentId', 'expectedContentHash']),
+      false, async (args) => {
+        requireExactKeys(args, ['agentId', 'expectedContentHash'])
+        const agentId = requireString(args.agentId, 1, 128, 'agentId')
+        if (typeof args.expectedContentHash !== 'string' || !/^[0-9a-f]{64}$/u.test(args.expectedContentHash)) invalidParams('expectedContentHash')
+        return toolResult(await claimedOperatorAction(authoringClaim, () => core(
+          `/internal/v1/agents/${encodeURIComponent(agentId)}`, { expectedContentHash: args.expectedContentHash }, 'DELETE',
+        )))
+      }),
+    spec('commerce.registry.events', 'Read Registry Events', 'Read ordered registration evidence.',
+      schema({ afterSequence: { type: 'integer', minimum: 0 }, limit: { type: 'integer', minimum: 1, maximum: 500 } }, []),
+      true, async (args) => {
+        requireAllowedKeys(args, ['afterSequence', 'limit'])
+        const query = new URLSearchParams()
+        if (args.afterSequence !== undefined) {
+          if (!nonNegativeInt(args.afterSequence)) invalidParams('afterSequence')
+          query.set('after', String(args.afterSequence))
+        }
+        if (args.limit !== undefined) {
+          if (!positiveInt(args.limit) || args.limit > 500) invalidParams('limit')
+          query.set('limit', String(args.limit))
+        }
+        return toolResult(await core(`/internal/v1/registry/events${query.size ? `?${query}` : ''}`))
+      }),
+    spec('commerce.vendor.transition', 'Transition Vendor State', 'Apply one authority-checked vendor state transition.',
+      schema({ vendorId: { type: 'string', minLength: 1, maxLength: 128 }, transition: { type: 'object' } }, ['vendorId', 'transition']),
+      false, async (args) => {
+        requireExactKeys(args, ['vendorId', 'transition'])
+        const vendorId = requireString(args.vendorId, 1, 128, 'vendorId')
+        if (!isRecord(args.transition)) invalidParams('transition')
+        return toolResult(await claimedOperatorAction(authoringClaim, () => core(
+          `/internal/v1/vendors/${encodeURIComponent(vendorId)}/transition`, args.transition as Record<string, unknown>, 'POST',
+        )))
+      }),
+    spec('commerce.theme.deploy', 'Deploy Merchant Theme', 'Validate and activate one merchant-scoped theme manifest.',
+      schema({ merchantId: { type: 'string', minLength: 1, maxLength: 128 }, manifest: { type: 'object' } }, ['merchantId', 'manifest']),
+      false, async (args) => {
+        requireExactKeys(args, ['merchantId', 'manifest'])
+        const merchantId = requireString(args.merchantId, 1, 128, 'merchantId')
+        if (!isRecord(args.manifest)) invalidParams('manifest')
+        return toolResult(await claimedOperatorAction(authoringClaim, () => core(
+          `/internal/v1/operator/merchants/${encodeURIComponent(merchantId)}/theme`, args.manifest as Record<string, unknown>, 'POST',
+        )))
+      }),
+    spec('commerce.release.boundary.read', 'Read Release Boundaries', 'Read the closed or open state without advancing a boundary.',
+      EMPTY_OBJECT_SCHEMA, true, async (args) => {
+        requireExactKeys(args, [])
+        return toolResult(await core('/internal/v1/release-boundaries'))
+      }),
+    ...claimActions,
+  ]
 }
 
 async function claimedOperatorAction(
-  _core: CorePayload,
   authoringClaim: AuthoringClaimHeaderVerdict,
   action: () => Promise<unknown>,
 ): Promise<unknown> {
   if (!authoringClaim.ok) return Object.freeze({ ok: false, code: authoringClaim.code })
-  return action()
-}
-
-async function canonicalAction(core: CorePayload, action: () => Promise<unknown>): Promise<unknown> {
-  void core
   return action()
 }
 
@@ -360,40 +493,83 @@ async function visualOnlyCheckout(core: CorePayload, capabilityAction: string, c
   return Object.freeze({ ok: false, status: 'rejected', code, storefrontPath: '/' })
 }
 
-function toolDefinition<T extends Readonly<Record<string, z.ZodType>>>(
+function spec(
+  name: string,
   title: string,
   description: string,
-  inputSchema: T,
+  inputSchema: JsonSchemaObject,
   readOnly: boolean,
-) {
-  return {
+  invoke: ToolSpec['invoke'],
+): ToolSpec {
+  return Object.freeze({
+    name,
     title,
     description,
     inputSchema,
-    outputSchema: { result: z.unknown() },
-    annotations: {
+    annotations: Object.freeze({
       readOnlyHint: readOnly,
       destructiveHint: false,
       idempotentHint: readOnly,
       openWorldHint: true,
-    },
-  }
+    }),
+    invoke,
+  })
 }
 
-function operatorDefinition<T extends Readonly<Record<string, z.ZodType>>>(
-  title: string,
-  description: string,
-  inputSchema: T,
-) {
-  return toolDefinition(title, description, inputSchema, false)
+function schema(properties: Readonly<Record<string, unknown>>, required: readonly string[]): JsonSchemaObject {
+  return Object.freeze({ type: 'object', properties, required, additionalProperties: false })
 }
 
-function toolResult(result: unknown) {
+export function toolResult(result: unknown): McpToolCallEnvelope {
   return {
     content: [{ type: 'text' as const, text: JSON.stringify(result) }],
     structuredContent: { result },
     ...(isRecord(result) && result.ok === false ? { isError: true } : {}),
   }
+}
+
+function invalidParams(detail: string): never {
+  throw new McpInvalidParamsError(`Invalid parameter: ${detail}`)
+}
+
+function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
+  const actual = Object.keys(value)
+  return actual.length === keys.length && keys.every(key => Object.hasOwn(value, key))
+}
+
+function requireExactKeys(value: Record<string, unknown>, keys: readonly string[]): void {
+  if (!hasExactKeys(value, keys)) invalidParams('arguments')
+}
+
+function requireAllowedKeys(value: Record<string, unknown>, allowed: readonly string[]): void {
+  if (Object.keys(value).some(key => !allowed.includes(key))) invalidParams('arguments')
+}
+
+function boundedString(value: unknown, min: number, max: number): value is string {
+  return typeof value === 'string' && value.length >= min && value.length <= max
+}
+
+function requireString(value: unknown, min: number, max: number, label: string): string {
+  if (!boundedString(value, min, max)) invalidParams(label)
+  return value
+}
+
+function nonNegativeInt(value: unknown): value is number {
+  return Number.isSafeInteger(value) && Number(value) >= 0
+}
+
+function positiveInt(value: unknown): value is number {
+  return Number.isSafeInteger(value) && Number(value) >= 1
+}
+
+function validFieldArray(value: unknown): boolean {
+  return Array.isArray(value) && value.length <= 500 && value.every(entry =>
+    isRecord(entry) && hasExactKeys(entry, ['scope', 'field', 'value', 'origin'])
+    && boundedString(entry.scope, 1, 256) && boundedString(entry.field, 1, 256)
+    && isRecord(entry.origin) && hasExactKeys(entry.origin, ['deviceId', 'sequence', 'recordedAtMs'])
+    && boundedString(entry.origin.deviceId, 1, 256)
+    && nonNegativeInt(entry.origin.sequence) && nonNegativeInt(entry.origin.recordedAtMs),
+  )
 }
 
 function capitalize(value: string): string {
