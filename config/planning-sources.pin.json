@@ -1,17 +1,17 @@
 {
-  "agentic-design-system": "d4cc93697f764752b80880a9ebebaa5b098e1384",
+  "agentic-design-system": "ac00a39a8016bc9be4abfa95d10f865d344be730",
   "agentic-sheets": "57d7baf9bd0b7fd08833c19dedbf9aeaca7f683b",
   "pins": [
     {
       "owner": "agentic-design-system",
-      "revision": "d4cc93697f764752b80880a9ebebaa5b098e1384",
+      "revision": "ac00a39a8016bc9be4abfa95d10f865d344be730",
       "path": "site/source-explorer.js",
       "asset": "source-explorer.js",
       "sha256": "3c6a414984f69e8eeb6b7394771cefba778580f1712397f0a9224f10237f8605"
     },
     {
       "owner": "agentic-design-system",
-      "revision": "d4cc93697f764752b80880a9ebebaa5b098e1384",
+      "revision": "ac00a39a8016bc9be4abfa95d10f865d344be730",
       "path": "site/source-explorer.css",
       "asset": "planning-explorer.css",
       "sha256": "37177a2620050f92f7c317985723d8d1b00c2fa7809d4622645a08d68867ffc6"
