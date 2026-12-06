@@ -27,8 +27,10 @@ const primaryFiles = [
   ...filesWithExtension('app offer-simulator offer-simulator-view drafts record-links listing-geo checkout launch workspace workspace-graph agentic-base-data-view graph-data-view sw workflow workspace-capabilities workspace-tools', 'js'),
   'agentic-geo-core.mjs', 'geo-svg-view.mjs', 'map-panel.css', 'agentic-base-data-view.css', 'graph-data-view.css', 'style.css',
   ...(import.meta.commerceLiveCheckout === false ? ['dropdown-menus.js', 'graph-ui-tokens.css'] : [
-    ...sharedPackFiles, 'formula.mjs', 'schema.mjs', 'planning-explorer.css', 'calendar.mjs', 'calendar.css', 'popover-surface.css',
-    ...filesWithExtension('planning-workspace planning-catalog planning-grid planning-scenarios planning-model planning-sources source-explorer', 'js'),
+    ...sharedPackFiles, 'formula.mjs', 'schema.mjs', 'formula-v1.mjs', 'formula-engine.mjs',
+    'formula-catalog.mjs', 'formula-parser.mjs', 'formula-stats.mjs', 'workbook-model.mjs', 'facade.mjs', 'exchange.mjs',
+    'planning-explorer.css', 'calendar.mjs', 'calendar.css', 'popover-surface.css',
+    ...filesWithExtension('planning-workspace planning-catalog planning-grid planning-scenarios planning-model planning-sources planning-workbook planning-history source-explorer', 'js'),
     ...filesWithExtension('workspace-tour workspace-navigation workspace-pack.route workspace-view-styles workspace-singleton shopper-demo-detail sme-business-pack sme-business-pack-core sme-decision-contract sme-workflow-editor key-type-value hover hover-text sme-pack-dictionary sme-pack-business-plan housing-comparison housing-engine housing-sample housing-destination housing-nearby housing-nearby-storage housing-places transfer-catalogue transfer-records transfer-facts transfer-source-view sme-review-workflow graph-gantt-timeline', 'js'),
     ...filesWithExtension('workspace-shell sme-business-pack hover housing-comparison graph-gantt-timeline', 'css'), 'favicon.svg',
   ]),

@@ -1,4 +1,4 @@
-/* Generated from agentic-design-system c2f5ebf31d828a0e5b41caec76ed6b11a813843e; profile sha256 b67e0ee110c32f113e1296b950602ed649fdf222e4557b000a72e9e487aefe4e. Do not edit. */
+/* Generated from agentic-design-system ac28e271c8d91851c156374754cca073b343b72f; profile sha256 08de867b117435b42e9ebc81a86bfb2953a70a59f1aa95f864d6df2d84f04dd5. Do not edit. */
 :root {
   color-scheme: light;
   --commerce-accent-soft: #eaf0ff;
@@ -38,6 +38,26 @@
   --commerce-surface-subtle: #eef3fb;
   --commerce-text-muted: #627391;
   --commerce-touch-target: 44px;
+  --commerce-x402-challenge: #7a4d0b;
+  --commerce-x402-challenge-rgb: 122 77 11;
+  --commerce-x402-challenge-border: #e6cf99;
+  --commerce-x402-challenge-outline: 1px solid var(--commerce-x402-challenge-border);
+  --commerce-x402-challenge-soft: #fff8eb;
+  --commerce-x402-mandate: #1f4fd1;
+  --commerce-x402-mandate-rgb: 31 79 209;
+  --commerce-x402-mandate-border: #c2d4ff;
+  --commerce-x402-mandate-outline: 1px solid var(--commerce-x402-mandate-border);
+  --commerce-x402-mandate-soft: #edf3ff;
+  --commerce-x402-pending: #5d438a;
+  --commerce-x402-pending-rgb: 93 67 138;
+  --commerce-x402-pending-border: #d8ccf0;
+  --commerce-x402-pending-outline: 1px dashed var(--commerce-x402-pending-border);
+  --commerce-x402-pending-soft: #f5f1fc;
+  --commerce-x402-receipt: #215a3f;
+  --commerce-x402-receipt-rgb: 33 90 63;
+  --commerce-x402-receipt-border: #bfe0cf;
+  --commerce-x402-receipt-outline: 1px solid var(--commerce-x402-receipt-border);
+  --commerce-x402-receipt-soft: #ecf7f1;
   font-family: var(--commerce-font-family);
   font-synthesis: none;
 }
