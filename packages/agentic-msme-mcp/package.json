@@ -1,13 +1,13 @@
 {
   "name": "agentic-msme-mcp",
   "version": "0.2.0",
-  "description": "Read provenance-bound small-business reference snapshots offline.",
+  "description": "Read provenance-bound small-business reference snapshots and deterministic repayment scenarios offline.",
   "private": true,
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22.22.0" },
   "bin": { "agentic-msme-mcp": "dist/cli.mjs" },
   "exports": {},
-  "files": ["dist/cli.mjs"],
+  "files": ["dist/cli.mjs", "server.json"],
   "scripts": { "prepack": "node build.mjs" }
 }

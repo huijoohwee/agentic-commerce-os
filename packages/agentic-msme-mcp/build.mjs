@@ -12,8 +12,9 @@ const require = createRequire(import.meta.url)
 const esbuild = createRequire(require.resolve('wrangler/package.json'))('esbuild')
 const { name, version, license } = require('./package.json')
 const readerFiles = ['src/domain/reference-source.ts', 'src/domain/reference-answer.ts', 'src/domain/reference-reader.ts', 'src/shared/digest.ts']
-const buildFiles = ['build.mjs', 'cli.mjs', 'demo.json', 'package.json'].map(name => 'packages/agentic-msme-mcp/' + name)
-const sourceFiles = [...buildFiles, ...readerFiles, 'scripts/reference-stdio.mjs', 'src/local-first/sme-reference-tools.ts',
+const buildFiles = ['build.mjs', 'cli.mjs', 'demo.json', 'finance.mjs', 'http.mjs', 'package.json', 'server.json', 'server.mjs']
+  .map(file => 'packages/agentic-msme-mcp/' + file)
+const sourceFiles = [...buildFiles, ...readerFiles, 'src/local-first/sme-reference-tools.ts',
   'public/local-first/sme-business-pack-core.js', 'public/local-first/sme-pack-business-plan.js',
   'public/local-first/sme-decision-contract.js', 'package-lock.json', 'LICENSE']
 const manifest = paths => generationManifest(root, { paths, maxEntries: 32, maxBytes: 2_000_000 }).digest

@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "agentic-msme-mcp": {
+      "command": "node",
+      "args": [
+        "packages/agentic-msme-mcp/cli.mjs",
+        "serve",
+        "--demo",
+        "--profile",
+        "all"
+      ],
+      "env": {
+        "MSME_MCP_PROFILE": "all"
+      }
+    }
+  }
+}
