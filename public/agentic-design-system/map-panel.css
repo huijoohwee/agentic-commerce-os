@@ -11,11 +11,25 @@
   --agentic-map-label: var(--kg-text-secondary);
   --agentic-map-halo: var(--kg-surface-bg);
 }
+.agentic-map-actions { display: inline-flex; align-items: center; gap: var(--agentic-panel-gap); margin-inline-start: auto; }
+.agentic-map-actions > [hidden] { display: none; }
 .agentic-map-viewport {
   position: relative; flex: none; overflow: hidden;
   block-size: clamp(20rem, 56svh, 44rem);
   background: var(--agentic-map-water);
 }
+.agentic-map-route-callout {
+  position: absolute; inset-block-start: var(--agentic-panel-gap); inset-inline-start: var(--agentic-panel-gap); z-index: 2;
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  max-inline-size: calc(100% - 4.5rem); margin: 0;
+  padding: var(--agentic-control-padding-block) var(--agentic-control-padding-inline);
+  border: var(--agentic-panel-border); border-radius: var(--agentic-control-radius);
+  background: var(--kg-surface-bg); color: var(--kg-text-primary);
+  box-shadow: var(--agentic-toolbar-shadow);
+  font: 600 var(--kg-text-xs)/1.35 var(--agentic-font-sans);
+  pointer-events: none;
+}
+.agentic-map-route-callout[hidden] { display: none; }
 .agentic-map-selection, .agentic-map-status, .agentic-map-attribution {
   margin: 0; padding: var(--agentic-control-padding-block) var(--agentic-control-padding-inline);
 }
@@ -36,9 +50,33 @@
   border: 2px solid var(--agentic-map-halo); background: var(--kg-text-primary);
   color: var(--kg-surface-bg); font: 650 var(--kg-text-xs)/1 var(--agentic-font-sans);
 }
-.agentic-map-marker:is(:focus-visible, [aria-pressed="true"]) { z-index: 2; }
+.agentic-map-marker:is(:focus-visible, [aria-pressed="true"], [data-agentic-preview="true"]),
+.agentic-map-group[data-agentic-preview="true"] { z-index: 2; }
 .agentic-map-marker[aria-pressed="true"] .agentic-map-marker-glyph {
   background: var(--kg-accent); color: var(--kg-accent-contrast);
+}
+:is(.agentic-map-marker[data-agentic-preview="true"], .agentic-map-group[data-agentic-preview="true"] > .agentic-map-marker) .agentic-map-marker-glyph {
+  border-color: var(--kg-accent);
+  box-shadow: 0 0 0 var(--agentic-control-focus-width) var(--kg-accent), var(--agentic-toolbar-shadow);
+  scale: 1.1;
+}
+.agentic-map-marker[data-agentic-badge] {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  padding: 0.125rem 0.45rem 0.125rem 0.125rem;
+  border: var(--agentic-panel-border); border-radius: 999px;
+  background: var(--agentic-map-halo); color: var(--kg-text-primary);
+  box-shadow: var(--agentic-toolbar-shadow);
+}
+.agentic-map-marker-badge {
+  max-inline-size: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 600 var(--kg-text-xs)/1.2 var(--agentic-font-sans); pointer-events: none;
+}
+.agentic-map-marker[data-agentic-badge][aria-pressed="true"] {
+  border-color: var(--kg-accent); background: var(--kg-accent); color: var(--kg-accent-contrast);
+}
+.agentic-map-marker[data-agentic-badge][data-agentic-preview="true"] {
+  border-color: var(--kg-accent);
+  box-shadow: 0 0 0 var(--agentic-control-focus-width) var(--kg-accent), var(--agentic-toolbar-shadow);
 }
 .agentic-map-marker[data-caption]::after {
   content: attr(data-caption); position: absolute; inset-block-start: 90%;
@@ -49,7 +87,34 @@
   .agentic-map-viewport { block-size: clamp(14rem, 38svh, 28rem); }
 }
 @media (pointer: coarse) {
-  .agentic-map-marker { min-inline-size: 44px; min-block-size: 44px; }
+  .agentic-map-marker { min-inline-size: var(--agentic-control-height-touch); min-block-size: var(--agentic-control-height-touch); }
+}
+/* The only map engine class name in this package: every createMapPanel host mounts the same MapLibre
+   controls, so the touch size lives here once. The extra .agentic-map-panel class outranks MapLibre's
+   own .maplibregl-ctrl-group button (29px), which loads after this file. */
+@media (pointer: coarse), (max-width: 768px) {
+  .agentic-map-panel .maplibregl-ctrl-group button {
+    width: var(--agentic-control-height-touch); height: var(--agentic-control-height-touch);
+  }
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) .agentic-map-marker {
+  min-inline-size: var(--agentic-control-height-touch);
+  min-block-size: var(--agentic-control-height-touch);
+}
+:is(:root[data-input-mode="touch"], :root[data-input-mode="pen"], :host([data-input-mode="touch"]), :host([data-input-mode="pen"])) .agentic-map-panel .maplibregl-ctrl-group button {
+  width: var(--agentic-control-height-touch);
+  height: var(--agentic-control-height-touch);
+}
+.agentic-map-group { position: relative; display: inline-block; }
+.agentic-map-marker--group { min-inline-size: 48px; min-block-size: 48px; }
+.agentic-map-group-list {
+  position: absolute; inset-block-start: 100%; inset-inline-start: 50%; translate: -50% 0; z-index: 3;
+  min-inline-size: max-content; margin: 0; padding: var(--agentic-control-padding-block) 0; list-style: none;
+  border: var(--agentic-panel-border); border-radius: var(--agentic-control-radius); background: var(--agentic-map-area);
+}
+.agentic-map-group-list button {
+  display: block; inline-size: 100%; min-block-size: 48px; padding: 0 var(--agentic-control-padding-inline);
+  border: 0; background: transparent; color: var(--kg-text-primary); font: inherit; text-align: start; cursor: pointer;
 }
 .agentic-geo-svg { display: block; background: var(--kg-surface-bg); }
 .agentic-geo-area { fill: var(--kg-app-bg); stroke: var(--kg-text-tertiary); stroke-width: 1; }
@@ -59,3 +124,4 @@
 .agentic-geo-svg [role="button"] { cursor: pointer; }
 .agentic-geo-svg [aria-pressed="true"] .agentic-geo-point,
 .agentic-geo-svg [role="button"]:focus-visible .agentic-geo-point { fill: var(--kg-accent); }
+.agentic-geo-svg [data-agentic-preview="true"] .agentic-geo-point { stroke: var(--kg-accent); stroke-width: 3; }

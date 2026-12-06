@@ -22,7 +22,9 @@ test('readiness is scoped to local-first and binds a real release identity', asy
   assert.equal((await worker.fetch(request('/agentic-commerce-os/readyz'), { ...env, RELEASE_CANDIDATE_SHA: 'local-unreleased' })).status, 503);
 });
 test('static serving strips credentials, restricts paths, and scopes the offline worker', async () => {
+  const seen = [];
   const env = { RELEASE_CANDIDATE_SHA: revision, ASSETS: { async fetch(req) {
+    seen.push(new URL(req.url).pathname);
     assert.deepEqual([...req.headers], []);
     return new Response('const release="__RELEASE__";', { headers: { 'content-type': 'application/javascript', etag: 'asset-etag' } });
   } } };
@@ -35,6 +37,15 @@ test('static serving strips credentials, restricts paths, and scopes the offline
   const head = await worker.fetch(request('/agentic-commerce-os/sw.js', 'HEAD'), env);
   assert.equal(await head.text(), '');
   assert.equal((await worker.fetch(request('/agentic-commerce-os/missing'), env)).status, 404);
+  const workbookAssets = [
+    'planning-workbook.js', 'planning-history.js', 'schema.mjs', 'formula.mjs', 'formula-v1.mjs',
+    'formula-engine.mjs', 'formula-catalog.mjs', 'formula-parser.mjs', 'formula-stats.mjs',
+    'workbook-model.mjs', 'facade.mjs', 'exchange.mjs',
+  ];
+  for (const asset of workbookAssets) {
+    assert.equal((await worker.fetch(request('/agentic-commerce-os/' + asset), env)).status, 200, asset);
+    assert.equal(seen.at(-1), '/' + asset);
+  }
   assert.equal((await worker.fetch(request('/agentic-commerce-os'), env)).headers.get('location'), 'https://airvio.co/agentic-commerce-os/');
 });
 test('import rejects malformed, duplicate, oversized and prototype-shaped records', () => {
