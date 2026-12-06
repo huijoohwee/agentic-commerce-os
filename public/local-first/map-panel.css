@@ -18,6 +18,18 @@
   block-size: clamp(20rem, 56svh, 44rem);
   background: var(--agentic-map-water);
 }
+.agentic-map-route-callout {
+  position: absolute; inset-block-start: var(--agentic-panel-gap); inset-inline-start: var(--agentic-panel-gap); z-index: 2;
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  max-inline-size: calc(100% - 4.5rem); margin: 0;
+  padding: var(--agentic-control-padding-block) var(--agentic-control-padding-inline);
+  border: var(--agentic-panel-border); border-radius: var(--agentic-control-radius);
+  background: var(--kg-surface-bg); color: var(--kg-text-primary);
+  box-shadow: var(--agentic-toolbar-shadow);
+  font: 600 var(--kg-text-xs)/1.35 var(--agentic-font-sans);
+  pointer-events: none;
+}
+.agentic-map-route-callout[hidden] { display: none; }
 .agentic-map-selection, .agentic-map-status, .agentic-map-attribution {
   margin: 0; padding: var(--agentic-control-padding-block) var(--agentic-control-padding-inline);
 }
@@ -47,6 +59,24 @@
   border-color: var(--kg-accent);
   box-shadow: 0 0 0 var(--agentic-control-focus-width) var(--kg-accent), var(--agentic-toolbar-shadow);
   scale: 1.1;
+}
+.agentic-map-marker[data-agentic-badge] {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  padding: 0.125rem 0.45rem 0.125rem 0.125rem;
+  border: var(--agentic-panel-border); border-radius: 999px;
+  background: var(--agentic-map-halo); color: var(--kg-text-primary);
+  box-shadow: var(--agentic-toolbar-shadow);
+}
+.agentic-map-marker-badge {
+  max-inline-size: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 600 var(--kg-text-xs)/1.2 var(--agentic-font-sans); pointer-events: none;
+}
+.agentic-map-marker[data-agentic-badge][aria-pressed="true"] {
+  border-color: var(--kg-accent); background: var(--kg-accent); color: var(--kg-accent-contrast);
+}
+.agentic-map-marker[data-agentic-badge][data-agentic-preview="true"] {
+  border-color: var(--kg-accent);
+  box-shadow: 0 0 0 var(--agentic-control-focus-width) var(--kg-accent), var(--agentic-toolbar-shadow);
 }
 .agentic-map-marker[data-caption]::after {
   content: attr(data-caption); position: absolute; inset-block-start: 90%;

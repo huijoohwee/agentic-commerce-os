@@ -89,8 +89,10 @@ export function createMapPanel(doc, {
   return { element, viewport, selection, status, fit, toggle, setExpanded, get expanded() { return currentExpanded } }
 }
 
+const markerDocs = new WeakMap()
+
 /** Native button for map engines which accept an HTML marker. */
-export function createMapMarker(doc, { label, glyph, onSelect }) {
+export function createMapMarker(doc, { label, glyph, badge, onSelect }) {
   const button = doc.createElement('button')
   button.type = 'button'
   button.className = 'agentic-map-marker'
@@ -101,8 +103,66 @@ export function createMapMarker(doc, { label, glyph, onSelect }) {
   mark.className = 'agentic-map-marker-glyph'
   mark.textContent = glyph
   button.append(mark)
+  markerDocs.set(button, doc)
+  if (badge !== undefined) setMapMarkerBadge(button, badge)
   button.addEventListener('click', onSelect)
   return button
+}
+
+/** Set or clear the optional compact pill badge text on a `.agentic-map-marker`. */
+export function setMapMarkerBadge(marker, badge) {
+  if (!marker) return
+  if (badge !== undefined && badge !== null && typeof badge !== 'string') {
+    throw new TypeError('Map marker badge must be a string')
+  }
+  const text = badge ? badge.trim() : ''
+  const existing = marker.querySelector
+    ? marker.querySelector('.agentic-map-marker-badge')
+    : marker.children?.find?.(child => child?.className === 'agentic-map-marker-badge') ?? null
+  if (!text) {
+    marker.removeAttribute?.('data-agentic-badge')
+    if (existing) {
+      if (existing.remove) existing.remove()
+      else if (Array.isArray(marker.children)) marker.children = marker.children.filter(child => child !== existing)
+    }
+    return
+  }
+  marker.setAttribute('data-agentic-badge', text)
+  if (existing) {
+    existing.textContent = text
+    return
+  }
+  const ownerDoc = markerDocs.get(marker) ?? marker.ownerDocument ?? globalThis.document
+  const span = ownerDoc.createElement('span')
+  span.className = 'agentic-map-marker-badge'
+  span.textContent = text
+  marker.append(span)
+}
+
+/** Pointer-safe floating route summary callout for `.agentic-map-viewport` (hidden when empty). */
+export function createMapRouteCallout(doc, { label = 'Active route' } = {}) {
+  if (!doc?.createElement || !label || typeof label !== 'string') {
+    throw new TypeError('Invalid map route callout binding')
+  }
+  const element = doc.createElement('p')
+  element.className = 'agentic-map-route-callout'
+  element.setAttribute('role', 'status')
+  element.setAttribute('aria-label', label)
+  element.hidden = true
+  function setText(text) {
+    if (text !== undefined && text !== null && typeof text !== 'string') {
+      throw new TypeError('Map route callout text must be a string')
+    }
+    const value = text ? text.trim() : ''
+    element.textContent = value
+    element.hidden = !value
+    return value
+  }
+  function clear() {
+    element.textContent = ''
+    element.hidden = true
+  }
+  return { element, setText, clear }
 }
 
 /** Toggle the non-destructive hover/focus preview attribute on a marker, group wrapper, or SVG place node. */

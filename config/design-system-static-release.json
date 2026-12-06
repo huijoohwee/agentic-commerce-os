@@ -2,7 +2,7 @@
   "schema": "agentic-commerce-design-system-static-release/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-design-system",
-    "revision": "d4cc93697f764752b80880a9ebebaa5b098e1384"
+    "revision": "ac00a39a8016bc9be4abfa95d10f865d344be730"
   },
   "route": "https://airvio.co/agentic-design-system/",
   "files": [
@@ -23,13 +23,13 @@
     },
     {
       "path": "collection-layout.css",
-      "bytes": 7653,
-      "sha256": "2de6e8bf20a38c625473ecd86d993016879b0461315a3d01baa84994cd89a6dd"
+      "bytes": 9857,
+      "sha256": "3109bf737a886742f92c23a2ad52434e87e1e87fc0c138848ac8d9ae9700daf5"
     },
     {
       "path": "collection-layout.js",
-      "bytes": 10329,
-      "sha256": "a45cfab4e1884cd84007db9f55659375d88c26c23409e67513384fcb3ea90d85"
+      "bytes": 12894,
+      "sha256": "17e2f46749aad641b710ef34ae5f4041ccec591347eea3ff17355fb6ab0ef93e"
     },
     {
       "path": "color.js",
@@ -98,13 +98,13 @@
     },
     {
       "path": "map-panel.css",
-      "bytes": 5604,
-      "sha256": "ffb5406c08a3e471c9247a33f340b91380ff9185ff1b338186c1a1470ba0296a"
+      "bytes": 7194,
+      "sha256": "e04fe12831a9df4b7532fd66a452ae064908d0072355a756e31ba3f581dccebd"
     },
     {
       "path": "map-panel.js",
-      "bytes": 7309,
-      "sha256": "fa9e59c7d47f36e86e75efab71cae0dbf697319e2f45db99c2655a72dd0dd318"
+      "bytes": 9519,
+      "sha256": "b643b144c3dbdb30db5f1b83bd5e0acc9c643941c3f2ca1f4d0469268f1958ce"
     },
     {
       "path": "markdown-parser.js",
@@ -259,11 +259,11 @@
     },
     {
       "path": "map-panel.css",
-      "sha256": "ffb5406c08a3e471c9247a33f340b91380ff9185ff1b338186c1a1470ba0296a"
+      "sha256": "e04fe12831a9df4b7532fd66a452ae064908d0072355a756e31ba3f581dccebd"
     }
   ],
-  "totalBytes": 378603,
-  "payloadDigest": "0bfa8031fbf39639d87a1605addae9e324033ba14d912addf9d8f04afdb723f5",
+  "totalBytes": 387172,
+  "payloadDigest": "2436a52cd0b9a93b592318e77f4c328ee953375883afb2e525b5db2ee83215e9",
   "excluded": [
     "registry/",
     "site/review-inventory.json",
