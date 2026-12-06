@@ -298,11 +298,24 @@ function summarizeSliceValues(values, aggregation) {
   return { total, average: sum / finite.length, changePct };
 }
 
+function editForecastCell(td, cell, payload, onEdit) {
+  const input = node('input'); input.type = 'text'; input.maxLength = 180; input.value = String(payload.value ?? '');
+  input.setAttribute('aria-label', `Forecast formula for ${METRICS[payload.key].label}, ${payload.group}`);
+  const cancel = () => { td.replaceChildren(cell); cell.focus(); };
+  input.oninput = () => input.setCustomValidity('');
+  input.onkeydown = event => {
+    if (event.key === 'Escape') { event.preventDefault(); cancel(); }
+    if (event.key === 'Enter') { event.preventDefault(); onEdit(payload, input.value, reason => { input.setCustomValidity(reason); input.reportValidity(); }); }
+  };
+  input.onblur = () => { if (!input.value.trim()) cancel(); };
+  td.replaceChildren(input); input.focus(); input.select();
+}
+
 export function renderGrid(host, {
   keys, groups, currency, expanded, selection, rangeEnd = null, rangeMode = false,
-  settings = DEFAULT_TABLE_SETTINGS, compareMap = null, onSelect, onExpand, onOpenLinkedPage, onInspectActuals,
+  settings = DEFAULT_TABLE_SETTINGS, compareMap = null, onSelect, onExpand, onOpenLinkedPage, onInspectActuals, onEditCell, isCurrent = () => true,
 }) {
-  const cfg = { ...DEFAULT_TABLE_SETTINGS, ...settings };
+  const cfg = { ...DEFAULT_TABLE_SETTINGS, ...settings }; let pendingForecastClick = null;
   const axis = cfg.dimensionAxis || 'offer';
   const axisTitle = (DIMENSION_AXES.find(([id]) => id === axis)?.[1] ?? DIMENSION_LABEL).toUpperCase();
   const query = cfg.filterQuery.trim().toLowerCase();
@@ -486,9 +499,15 @@ export function renderGrid(host, {
       const value = slice && axis !== 'offer' ? (slice.values?.[colIdx] ?? null) : periodValue(group, key, slice?.id);
       const td = tr.insertCell();
       const nextPayload = { key, group: group.label, id: slice?.id, label: slice?.label, axis: slice ? axis : undefined, value, rowIdx, colIdx };
-      const b = button(formatValue(value, spec.unit, currency), event => onSelect(nextPayload, Boolean(event?.shiftKey || rangeMode), gridCoords));
+      const editable = !slice && !group.isActual && onEditCell;
+      const b = button(formatValue(value, spec.unit, currency), event => {
+        if (pendingForecastClick) clearTimeout(pendingForecastClick);
+        if (!editable) { onSelect(nextPayload, Boolean(event?.shiftKey || rangeMode), gridCoords); return; }
+        pendingForecastClick = setTimeout(() => { pendingForecastClick = null; if (isCurrent()) onSelect(nextPayload, Boolean(event?.shiftKey || rangeMode), gridCoords); }, 280);
+      });
       b.onkeydown = event => {
         if (event.key === 'Escape') { event.preventDefault(); onSelect(null, false, gridCoords); return; }
+        if (event.key === 'Enter' && editable) { event.preventDefault(); editForecastCell(td, b, nextPayload, onEditCell); return; }
         const move = keyMoves[event.key];
         if (!move) return;
         event.preventDefault();
@@ -497,7 +516,8 @@ export function renderGrid(host, {
         const { button: _btn, ...targetPayload } = target;
         onSelect(targetPayload, Boolean(event.shiftKey || rangeMode), gridCoords);
       };
-      if (onInspectActuals) b.ondblclick = () => onInspectActuals(nextPayload);
+      if (editable) { b.title = 'Press Enter or double-click to edit this forecast formula.'; b.ondblclick = () => { clearTimeout(pendingForecastClick); pendingForecastClick = null; editForecastCell(td, b, nextPayload, onEditCell); }; }
+      else if (group.isActual && onInspectActuals) b.ondblclick = () => onInspectActuals(nextPayload);
       b.className = 'secondary agentic-grid-cell agentic-mono';
       if (cfg.colorBySign && spec.signed && typeof value === 'number' && value !== 0) {
         b.dataset.sign = value > 0 ? 'positive' : 'negative';

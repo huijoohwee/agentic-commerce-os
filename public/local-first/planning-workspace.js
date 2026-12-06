@@ -135,6 +135,7 @@ function createWorkspace(host, initial) {
     const el = node('input');
     el.type = 'number'; el.min = spec.unit === 'period' ? '1' : '0'; el.max = String(spec.max);
     el.step = ['count', 'period'].includes(spec.unit) ? '1' : 'any'; el.value = owner[key]; el.required = true;
+    el.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); el.blur(); } else if (event.key === 'Escape') el.value = owner[key]; };
     el.onchange = () => { if (!el.reportValidity()) { el.value = owner[key]; return; } owner[key] = el.valueAsNumber; mark(); };
     return labelled(spec.label + (spec.unit === 'money' ? ' (' + plan().currency + ')' : spec.unit === '%' ? ' (%)' : ''), el);
   }
@@ -309,6 +310,8 @@ function createWorkspace(host, initial) {
 
   function grid(months, keys, blockTitle, generation) {
     const p = plan(), groups = bucketPeriods(months, months[first].period, months[last].period, frequency);
+    if (page === 'volume' && wide.matches && matchMedia('(min-width: 80rem)').matches && settings.rowsOpenTo === 'default' && !expanded.size)
+      for (const key of keys.slice(0, 4)) if (Object.hasOwn(months[0].segments[0].data, key)) expanded.add(key);
     if (!selectionCleared && (!selection || !keys.includes(selection.key) || !groups.some(g => g.label === selection.group))) {
       selection = { key: keys[0], group: groups[0].label }; rangeEnd = null;
       const v0 = periodValue(groups[0], keys[0]); selectedValues = v0 == null ? [] : [v0];
@@ -345,7 +348,7 @@ function createWorkspace(host, initial) {
     }
 
     const openActuals = sel => { if (sel) selection = sel; actualsOpen = true; render(); };
-    const inspector = node('p');
+    const inspector = node('p', undefined, 'agentic-cell-inspector');
     inspector.setAttribute('aria-label', 'Cell formula'); inspector.setAttribute('aria-live', 'polite');
     inspector.textContent = describeCell(selection, groups, p.currency);
     content.append(inspector);
@@ -405,6 +408,12 @@ function createWorkspace(host, initial) {
       gridCoords = renderGrid(gridHost, {
         keys, groups, currency: p.currency, expanded, selection, rangeEnd, rangeMode, settings, compareMap,
         onInspectActuals: openActuals,
+        onEditCell: (cell, expr, report) => {
+          const check = previewFormulaOverride(cell.key, expr, p);
+          if (!check.ok) { report(check.reason); say(check.reason); return; }
+          p.overrides = { ...(p.overrides ?? {}), [cell.key]: check.expression }; selection = cell; focusTarget = cell; mark(); render();
+        },
+        isCurrent: () => scope === generation,
         onOpenLinkedPage: (metricKey, linked) => { const next = linked.find(item => item.id !== page) ?? linked[0]; if (next) go(next.id); },
         onSelect: (next, extend, coords) => {
           if (!next) {
