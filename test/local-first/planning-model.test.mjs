@@ -1,13 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPlan } from '../../public/local-first/planning-scenarios.js';
+import { createPlan, newSegment } from '../../public/local-first/planning-scenarios.js';
 import {
   projectPlan, periodValue, bucketPeriods, sensitivity, summarizePeriodSeries,
   selectionStats, previewFormulaOverride, effectiveCloseMonth, installedWorkbookFunctions,
-  readSettlementPeriod, actualAt, cohortCount,
+  readSettlementPeriod, actualAt, cohortCount, computeSeriesFinance,
+  groupDimensionSlices, parseLedgerImport, ledgerEntriesForCell,
+  compareScenarioGroups, buildDriverDag, executePlanningCommand,
 } from '../../public/local-first/planning-model.js';
 import { buildWorkbookXlsx } from '../../public/local-first/planning-sources.js';
-import { linkedPagesForMetric, PAGE_METRICS } from '../../public/local-first/planning-catalog.js';
+import {
+  linkedPagesForMetric, PAGE_METRICS, DIMENSION_AXES, CHANNELS, REGIONS,
+  DEFAULT_TABLE_SETTINGS, BLOCK_TYPES, createCanvasBlock, interpolateMetricTokens,
+  PLANNING_TOOLS, formatValue, METRICS,
+} from '../../public/local-first/planning-catalog.js';
 import { verifyPlanningPins } from '../../scripts/local-first-release/planning-pins.mjs';
 
 test('shared projections match their pins', verifyPlanningPins);
@@ -91,6 +97,7 @@ test('imported actuals, Last Close cutover, and cohort retention', () => {
   assert.equal(ms[1].isLastClose, true);
   assert.equal(ms[2].isActual, false);
   assert.equal(ms[0].data.settledActual, 50);
+  assert.equal(ms[0].ledgerCount, 1);
   assert.equal(cohortCount(ms, 0, 0), ms[0].data.added);
   assert.ok(cohortCount(ms, 0, 1) < ms[0].data.added);
 });
@@ -98,7 +105,9 @@ test('imported actuals, Last Close cutover, and cohort retention', () => {
 test('formula overrides, period summaries, selection stats, linked views, and OOXML xlsx export', () => {
   const p = fixture();
   const fns = installedWorkbookFunctions();
-  assert.ok(fns.some(fn => fn.name === 'SUM'));
+  for (const name of ['SUM', 'LAG', 'LEAD', 'YTD', 'ROLLING_SUM', 'ROLLING_AVG', 'NPV', 'IRR']) {
+    assert.ok(fns.some(fn => fn.name === name), 'missing ' + name);
+  }
 
   const badSelf = previewFormulaOverride('runRate', 'runRate + 1', p);
   assert.equal(badSelf.ok, false);
@@ -132,4 +141,195 @@ test('formula overrides, period summaries, selection stats, linked views, and OO
   assert.match(xmlFormulas, /<f>SUM\(/);
   assert.match(xmlFormulas, /<f>AVERAGE\(/);
   assert.doesNotMatch(xmlValues, /<f>/);
+});
+
+test('2D time-series and financial overrides (LAG, LEAD, YTD, ROLLING_SUM, ROLLING_AVG, NPV, IRR) and computeSeriesFinance', () => {
+  const base = fixture();
+  const baseMonths = projectPlan(base);
+
+  // LAG via <metric>_ROW and explicit A6:L6 range
+  const lagPlan = structuredClone(base);
+  assert.equal(previewFormulaOverride('runRate', 'LAG(recurring_ROW, PERIOD_INDEX, 1, 0) * 12', lagPlan).ok, true);
+  assert.equal(previewFormulaOverride('runRate', 'LAG(A6:L6, PERIOD_INDEX, 1, 0) * 12', lagPlan).ok, true);
+  lagPlan.overrides = { runRate: 'LAG(@recurring_SERIES, PERIOD_INDEX, 1, 0) * 12' };
+  const lagMonths = projectPlan(lagPlan);
+  assert.equal(lagMonths[0].data.runRate, 0);
+  assert.ok(Math.abs(lagMonths[1].data.runRate - baseMonths[0].data.recurring * 12) < 1e-6);
+  assert.ok(Math.abs(lagMonths[4].data.runRate - baseMonths[3].data.recurring * 12) < 1e-6);
+
+  // LEAD, YTD, ROLLING_SUM, ROLLING_AVG
+  const ytdPlan = structuredClone(base);
+  ytdPlan.overrides = { runRate: 'YTD(recurring_ROW, PERIOD_INDEX)' };
+  const ytdMonths = projectPlan(ytdPlan);
+  const expectedYtd3 = baseMonths.slice(0, 3).reduce((acc, m) => acc + m.data.recurring, 0);
+  assert.ok(Math.abs(ytdMonths[2].data.runRate - expectedYtd3) < 1e-6);
+
+  const rollPlan = structuredClone(base);
+  rollPlan.overrides = { runRate: 'ROLLING_AVG(recurring_ROW, PERIOD_INDEX, 3)' };
+  const rollMonths = projectPlan(rollPlan);
+  assert.ok(Math.abs(rollMonths[0].data.runRate - baseMonths[0].data.recurring) < 1e-6);
+  assert.ok(Math.abs(rollMonths[2].data.runRate - expectedYtd3 / 3) < 1e-6);
+
+  const rollSumPlan = structuredClone(base);
+  rollSumPlan.overrides = { runRate: 'ROLLING_SUM(recurring_ROW, PERIOD_INDEX, 2) + LEAD(recurring_ROW, PERIOD_INDEX, 1, 0)' };
+  const rollSumMonths = projectPlan(rollSumPlan);
+  const expectedCombo = baseMonths[0].data.recurring + baseMonths[1].data.recurring + baseMonths[2].data.recurring;
+  assert.ok(Math.abs(rollSumMonths[1].data.runRate - expectedCombo) < 1e-6);
+
+  // NPV and IRR overrides + computeSeriesFinance
+  const cfPlan = structuredClone(base);
+  cfPlan.overrides = { cashFlow: 'PERIOD_INDEX * 250 - 600' };
+  const cfMonths = projectPlan(cfPlan);
+  const cfGroups = bucketPeriods(cfMonths, '2026-12', '2027-11', 'month');
+  const fin = computeSeriesFinance(cfGroups, 'cashFlow', 0.01);
+  const manualNpv = cfGroups.reduce((acc, g, t) => acc + periodValue(g, 'cashFlow') / (1.01 ** (t + 1)), 0);
+  assert.ok(Math.abs(fin.npv - manualNpv) < 1e-6);
+  assert.ok(fin.irr !== null && Number.isFinite(fin.irr));
+  const irrResidual = cfGroups.reduce((acc, g, t) => acc + periodValue(g, 'cashFlow') / ((1 + fin.irr) ** (t + 1)), 0);
+  assert.ok(Math.abs(irrResidual) < 1e-4);
+
+  const npvPlan = structuredClone(base);
+  npvPlan.overrides = { runRate: 'NPV(0.01, recurring_ROW)' };
+  const npvMonths = projectPlan(npvPlan);
+  const fullRecNpv = baseMonths.reduce((acc, m, t) => acc + m.data.recurring / (1.01 ** (t + 1)), 0);
+  assert.ok(Math.abs(npvMonths[0].data.runRate - fullRecNpv) < 1e-5);
+  for (const m of npvMonths) assert.ok(Math.abs(m.data.check) < 1e-6);
+
+  const irrPlan = structuredClone(cfPlan);
+  irrPlan.overrides = { cashFlow: 'PERIOD_INDEX * 250 - 600', result: 'IRR(cashFlow_ROW) * 100' };
+  const irrMonths = projectPlan(irrPlan);
+  assert.ok(irrMonths[0].data.result !== null && Number.isFinite(irrMonths[0].data.result));
+});
+
+test('multi-axis groupDimensionSlices across offer, channel, region, and offer_channel', () => {
+  const p = fixture();
+  p.segments.push({ ...newSegment('Enterprise tier', 2), opening: 4, price: 120, channel: 'Direct', region: 'International' });
+  assert.deepEqual(CHANNELS, ['Direct', 'Partner']);
+  assert.deepEqual(REGIONS, ['Domestic', 'International']);
+  assert.equal(DIMENSION_AXES.length, 4);
+  assert.equal(DEFAULT_TABLE_SETTINGS.dimensionAxis, 'offer');
+  assert.equal(DEFAULT_TABLE_SETTINGS.viewMode, 'grid');
+  assert.equal(DEFAULT_TABLE_SETTINGS.compareScenarioId, '');
+
+  const months = projectPlan(p);
+  const groups = bucketPeriods(months, '2026-12', '2027-05', 'quarter');
+
+  const offerSlices = groupDimensionSlices(groups, 'recurring', 'offer');
+  assert.equal(offerSlices.length, 3);
+  assert.equal(offerSlices[0].axisLabel, 'OFFER');
+  assert.equal(offerSlices[0].label, p.segments[0].name);
+
+  const channelSlices = groupDimensionSlices(groups, 'recurring', 'channel');
+  assert.equal(channelSlices.length, 2);
+  assert.equal(channelSlices[0].axisLabel, 'CHANNEL');
+  assert.deepEqual(channelSlices.map(s => s.label), ['Direct', 'Partner']);
+  for (let c = 0; c < groups.length; c++) {
+    const sliceSum = channelSlices.reduce((sum, s) => sum + s.values[c], 0);
+    assert.ok(Math.abs(sliceSum - periodValue(groups[c], 'recurring')) < 1e-6);
+  }
+
+  const regionSlices = groupDimensionSlices(groups, 'recurring', 'region');
+  assert.equal(regionSlices.length, 2);
+  assert.equal(regionSlices[0].axisLabel, 'REGION');
+  assert.deepEqual(regionSlices.map(s => s.label), ['Domestic', 'International']);
+
+  const crossSlices = groupDimensionSlices(groups, 'arpu', 'offer_channel');
+  assert.equal(crossSlices.length, 3);
+  assert.equal(crossSlices[0].axisLabel, 'OFFER × CHANNEL');
+  assert.equal(crossSlices[0].label, 'Service membership · Direct');
+  assert.ok(crossSlices[0].values.every(v => typeof v === 'number' && v > 0));
+});
+
+test('parseLedgerImport (CSV + JSON) and ledgerEntriesForCell record relation reconciliation', () => {
+  const csv = [
+    'date,account,metric,description,amount',
+    '2026-12-05,4000 Subscriptions,recurring,"Enterprise annual invoice, tier A",1250',
+    '2026-12-18,6100 Hosting,,Cloud compute cluster,310.50',
+    '2027-01-10,4100 Settlements,,Customer settlement batch,480',
+  ].join('\n');
+  const parsedCsv = parseLedgerImport(csv, 'USD');
+  assert.equal(parsedCsv.length, 3);
+  assert.equal(parsedCsv[0].metric, 'recurring');
+  assert.equal(parsedCsv[0].description, 'Enterprise annual invoice, tier A');
+  assert.equal(parsedCsv[1].metric, 'opex');
+  assert.equal(parsedCsv[2].metric, 'receipts');
+
+  const parsedJson = parseLedgerImport(JSON.stringify([
+    { date: '2026-12-20', account: '5200 Payroll', metric: 'Payroll expense', description: 'Monthly payroll', amount: 550 },
+  ]));
+  assert.equal(parsedJson[0].metric, 'payroll');
+  assert.throws(() => parseLedgerImport('2026-02-31,4000 Sales,recurring,Bad date,100'));
+
+  const p = fixture();
+  const baseMonths = projectPlan(p);
+  const exactRecurring = baseMonths[0].data.recurring;
+  p.ledger = parseLedgerImport(`2026-12-12,4000 Subscriptions,recurring,Cycle billing,${exactRecurring}`);
+  const projected = projectPlan(p);
+  assert.equal(projected[0].ledgerCount, 1);
+
+  const decCell = ledgerEntriesForCell(p, 'recurring', '2026-12');
+  assert.equal(decCell.entries.length, 1);
+  assert.ok(Math.abs(decCell.total - exactRecurring) < 1e-6);
+  assert.equal(decCell.reconciled, true);
+
+  const q4Cell = ledgerEntriesForCell(p, 'recurring', '2026 Q4');
+  assert.equal(q4Cell.entries.length, 1);
+});
+
+test('canvas blocks, interpolateMetricTokens, compareScenarioGroups, buildDriverDag, and executePlanningCommand', () => {
+  assert.equal(BLOCK_TYPES.length, 4);
+  assert.equal(PLANNING_TOOLS.length, 4);
+  const block = createCanvasBlock('prose', 'recurring');
+  assert.equal(block.kind, 'prose');
+  assert.match(block.text, /@recurring/);
+
+  const base = fixture();
+  const upside = structuredClone(base);
+  upside.id = crypto.randomUUID();
+  upside.name = 'Upside plan';
+  upside.segments[0].price += 10;
+
+  const baseGroups = bucketPeriods(projectPlan(base), '2026-12', '2027-05', 'month');
+  const upGroups = bucketPeriods(projectPlan(upside), '2026-12', '2027-05', 'month');
+
+  const interp = interpolateMetricTokens(block.text + ' (@planning stays literal)', baseGroups, base.currency);
+  assert.equal(interp.tokens.length, 3);
+  assert.ok(interp.text.includes(formatValue(periodValue(baseGroups.at(-1), 'recurring'), METRICS.recurring.unit, base.currency)));
+  assert.ok(interp.text.includes('@planning'));
+
+  const cmp = compareScenarioGroups(upGroups, baseGroups, ['recurring', 'result']);
+  assert.ok(cmp instanceof Map);
+  const recDiff = cmp.get('recurring');
+  assert.equal(recDiff.length, 6);
+  assert.ok(recDiff.deltaTotal > 0);
+  assert.ok(recDiff.deltaPctTotal > 0);
+  assert.ok(recDiff[0].delta > 0);
+
+  const dag = buildDriverDag('recurring');
+  assert.equal(dag.metric, 'recurring');
+  assert.ok(dag.upstream.some(n => n.id === 'price' && n.kind === 'assumption' && n.page === 'inputs'));
+  assert.ok(dag.upstream.some(n => n.id === 'active' && n.kind === 'metric'));
+  assert.ok(dag.downstream.some(n => n.id === 'margin'));
+  assert.ok(dag.downstream.some(n => n.id === 'result'));
+
+  const snapshotBefore = JSON.stringify([base, upside]);
+  const plansMap = new Map([[base.id, base], [upside.id, upside]]);
+
+  const r1 = executePlanningCommand('/planning.query.series @planning #workbook {"metric":"recurring","axis":"channel"}', { plans: plansMap, currentId: upside.id });
+  assert.equal(r1.ok, true);
+  assert.equal(r1.provenance, 'browser-local');
+  assert.equal(r1.data.slices.length, 2);
+
+  const r2 = executePlanningCommand({ name: 'planning.compare.scenarios', arguments: { baselineId: base.id, metrics: ['recurring', 'cash'] } }, { plans: [base, upside], currentId: upside.id });
+  assert.equal(r2.ok, true);
+  assert.ok(r2.data.comparisons.recurring.deltaTotal > 0);
+
+  const r3 = executePlanningCommand('/planning.explain.actuals @planning #actuals {"metric":"receipts","period":"2026-12"}', { plans: plansMap, currentId: base.id });
+  assert.equal(r3.ok, true);
+  assert.ok(Array.isArray(r3.data.upstream));
+
+  const r4 = executePlanningCommand('/planning.simulate.whatif @planning #whatif {"driver":"price","deltaPct":15}', { plans: plansMap, currentId: base.id });
+  assert.equal(r4.ok, true);
+  assert.ok(r4.data.cashDelta > 0);
+  assert.equal(JSON.stringify([base, upside]), snapshotBefore);
 });

@@ -22,9 +22,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 import { moneyDigits } from './launch.js';
-import { actualAt, readSettlementPeriod, cohortCount, periodValue, summarizePeriodSeries, monthAt, effectiveCloseMonth } from './planning-model.js';
-import { node, button, labelled, select } from './planning-grid.js';
-import { METRICS, formatValue } from './planning-catalog.js';
+import {
+  actualAt, readSettlementPeriod, cohortCount, periodValue, summarizePeriodSeries,
+  monthAt, effectiveCloseMonth, groupDimensionSlices, parseLedgerImport, ledgerEntriesForCell,
+} from './planning-model.js';
+import { node, button, labelled } from './planning-grid.js';
+import { METRICS, DIMENSION_AXES, formatValue } from './planning-catalog.js';
 import { createKeyTypeValueRows, createFieldTypeIcon } from './key-type-value.js';
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -49,45 +52,19 @@ function storeZip(entries) {
   let offset = 0;
   for (const [name, content] of entries) {
     const nameBytes = enc.encode(name), data = typeof content === 'string' ? enc.encode(content) : content;
-    const sum = crc32(data), size = data.length;
-    const local = new Uint8Array(30 + nameBytes.length + size);
-    const lv = new DataView(local.buffer);
-    lv.setUint32(0, 0x04034b50, true);
-    lv.setUint16(4, 20, true);
-    lv.setUint16(8, 0, true);
-    lv.setUint16(10, 0, true);
-    lv.setUint16(12, 0x5421, true);
-    lv.setUint32(14, sum, true);
-    lv.setUint32(18, size, true);
-    lv.setUint32(22, size, true);
-    lv.setUint16(26, nameBytes.length, true);
-    local.set(nameBytes, 30);
-    local.set(data, 30 + nameBytes.length);
-    locals.push(local);
-
-    const central = new Uint8Array(46 + nameBytes.length);
-    const cv = new DataView(central.buffer);
-    cv.setUint32(0, 0x02014b50, true);
-    cv.setUint16(4, 20, true);
-    cv.setUint16(6, 20, true);
-    cv.setUint16(12, 0, true);
-    cv.setUint16(14, 0x5421, true);
-    cv.setUint32(16, sum, true);
-    cv.setUint32(20, size, true);
-    cv.setUint32(24, size, true);
-    cv.setUint16(28, nameBytes.length, true);
-    cv.setUint32(42, offset, true);
-    central.set(nameBytes, 46);
-    centrals.push(central);
+    const sum = crc32(data), size = data.length, local = new Uint8Array(30 + nameBytes.length + size), lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(12, 0x5421, true);
+    lv.setUint32(14, sum, true); lv.setUint32(18, size, true); lv.setUint32(22, size, true); lv.setUint16(26, nameBytes.length, true);
+    local.set(nameBytes, 30); local.set(data, 30 + nameBytes.length); locals.push(local);
+    const central = new Uint8Array(46 + nameBytes.length), cv = new DataView(central.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(14, 0x5421, true);
+    cv.setUint32(16, sum, true); cv.setUint32(20, size, true); cv.setUint32(24, size, true); cv.setUint16(28, nameBytes.length, true);
+    cv.setUint32(42, offset, true); central.set(nameBytes, 46); centrals.push(central);
     offset += local.length;
   }
-  const cdSize = centrals.reduce((n, b) => n + b.length, 0);
-  const eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
-  ev.setUint32(0, 0x06054b50, true);
-  ev.setUint16(8, entries.length, true);
-  ev.setUint16(10, entries.length, true);
-  ev.setUint32(12, cdSize, true);
-  ev.setUint32(16, offset, true);
+  const cdSize = centrals.reduce((n, b) => n + b.length, 0), eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true);
   const out = new Uint8Array(offset + cdSize + 22);
   let pos = 0;
   for (const part of [...locals, ...centrals, eocd]) { out.set(part, pos); pos += part.length; }
@@ -234,16 +211,21 @@ export function renderDownloadPanel(host, { plan, groups, keys, months, recentEx
   host.append(details);
 }
 
-export async function showRecords(host, columns, records, label, layout = 'table') {
+async function prepareBaseShadow(host) {
   const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
   shadow.replaceChildren();
   const css = node('link'), mount = node('div');
   css.rel = 'stylesheet';
   css.href = new URL('./agentic-base-data-view.css', import.meta.url);
   shadow.append(css, mount);
-  const { mountDataView } = await import('./agentic-base-data-view.js');
-  if (!host.isConnected) return;
-  return mountDataView(mount, {
+  const mod = await import('./agentic-base-data-view.js');
+  return host.isConnected ? { mount, ...mod } : null;
+}
+
+export async function showRecords(host, columns, records, label, layout = 'table') {
+  const ready = await prepareBaseShadow(host);
+  if (!ready) return;
+  return ready.mountDataView(ready.mount, {
     ariaLabel: label,
     layout,
     orientation: 'rows',
@@ -253,17 +235,45 @@ export async function showRecords(host, columns, records, label, layout = 'table
   });
 }
 
+export async function mountPlanningPivot(host, { groups, keys, currency, axis = 'offer' }) {
+  if (!groups?.length || !keys?.length) return null;
+  const ready = await prepareBaseShadow(host);
+  if (!ready) return null;
+  const axisName = DIMENSION_AXES.find(([id]) => id === axis)?.[1] ?? 'Offer';
+  const columns = [
+    { id: 'dimension', name: 'Dimension', kind: 'select' },
+    { id: 'metric', name: 'Metric', kind: 'text' },
+    ...groups.map((g, i) => ({ id: 'period-' + i, name: g.label, kind: 'number' })),
+  ];
+  const rows = [];
+  for (const k of keys) {
+    const spec = METRICS[k];
+    if (!spec) continue;
+    const slices = groupDimensionSlices(groups, k, axis);
+    if (slices.length) {
+      for (const s of slices) rows.push({ id: `${k}:${s.id}`, cells: [s.label, spec.label, ...groups.map((_, i) => formatValue(s.values[i] ?? null, spec.unit, currency))] });
+    } else {
+      rows.push({ id: `${k}:all`, cells: ['All (' + axisName + ')', spec.label, ...groups.map(g => formatValue(periodValue(g, k), spec.unit, currency))] });
+    }
+  }
+  let handle = null;
+  const buildState = orientation => ({
+    ariaLabel: 'Multi-dimensional planning pivot',
+    layout: 'multiDimensional',
+    orientation,
+    wrapText: true,
+    columns,
+    rows,
+    onOrientationChange: next => handle?.update(buildState(next)),
+  });
+  handle = ready.mountDataView(ready.mount, buildState('rows'));
+  return handle;
+}
+
 export async function mountPlanningChart(host, { type = 'area', tone = 'blue', series }) {
   if (!series?.length) return null;
-  const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
-  shadow.replaceChildren();
-  const css = node('link'), mount = node('div');
-  css.rel = 'stylesheet';
-  css.href = new URL('./agentic-base-data-view.css', import.meta.url);
-  shadow.append(css, mount);
-  const { mountDashboardChart } = await import('./agentic-base-data-view.js');
-  if (!host.isConnected) return null;
-  return mountDashboardChart(mount, { type, tone, gridEnabled: true, series });
+  const ready = await prepareBaseShadow(host);
+  return ready ? ready.mountDashboardChart(ready.mount, { type, tone, gridEnabled: true, series }) : null;
 }
 
 export function renderKpiSummary(host, items) {
@@ -381,6 +391,60 @@ function plainTable(headers, rows) {
   return wrap;
 }
 
+function createLedgerImportBar(currency, onImported, onError) {
+  const area = node('textarea'), feedback = node('span', '', 'agentic-formula-hint'), bar = node('div', undefined, 'agentic-model-controls');
+  area.rows = 3; area.maxLength = 20000;
+  area.placeholder = '2026-12-05,4000 Subscriptions,recurring,Annual invoice,1250';
+  area.setAttribute('aria-label', 'Ledger CSV or JSON');
+  bar.append(labelled('Ledger CSV or JSON', area), button('Import ledger entries', () => {
+    try {
+      const entries = parseLedgerImport(area.value, currency);
+      if (!entries.length) throw Error('Enter at least one CSV or JSON ledger entry.');
+      area.value = '';
+      const msg = `Imported ${entries.length} ledger ${entries.length === 1 ? 'entry' : 'entries'}.`;
+      feedback.textContent = msg;
+      onImported(entries, msg);
+    } catch (err) {
+      feedback.textContent = err.message;
+      onError?.(err.message);
+    }
+  }), feedback);
+  return bar;
+}
+
+export function renderActualsInspector(host, { plan, selection, groups, onImportLedger, onClose }) {
+  host.querySelector(':scope > .agentic-actuals-drawer')?.remove();
+  const drawer = node('section', undefined, 'agentic-actuals-drawer');
+  drawer.setAttribute('role', 'region');
+  drawer.setAttribute('aria-label', 'Actuals drill-through');
+  const key = selection?.key && METRICS[selection.key] ? selection.key : 'receipts', spec = METRICS[key];
+  const groupObj = groups?.find(g => g.label === selection?.group) ?? groups?.[0];
+  const periodLabel = selection?.group ?? groupObj?.label ?? plan.start;
+  const modeled = groupObj ? periodValue(groupObj, key) : null;
+  const drill = ledgerEntriesForCell(plan, key, periodLabel);
+  const fmtMoney = v => formatValue(v, 'money', plan.currency);
+  const fmtMetric = v => formatValue(v, spec.unit === 'money' ? 'money' : spec.unit, plan.currency);
+  const diff = modeled == null ? null : drill.total - modeled;
+  const head = node('div', undefined, 'agentic-model-controls');
+  head.append(node('h3', `Actuals drill-through · ${spec.label} · ${periodLabel}`));
+  if (onClose) head.append(button('Close actuals', onClose));
+  drawer.append(
+    head,
+    node('p', `Reconciled ledger: ${fmtMetric(drill.total)} · Modeled: ${formatValue(modeled, spec.unit, plan.currency)} · Variance: ${fmtMetric(diff)} (${drill.reconciled ? 'Reconciled' : 'Unreconciled'})`),
+    plainTable(['Date', 'Account', 'Description', 'Amount'],
+      drill.entries.length ? drill.entries.map(e => [e.date, e.account, e.description, fmtMoney(e.amount)]) : [['—', '—', 'No ledger lines recorded for this cell.', '—']]),
+    createLedgerImportBar(plan.currency, entries => {
+      if (selection && !entries.some(e => e.metric === selection.key)) selection.key = entries[0].metric;
+      if (selection && entries[0].period && groups?.some(g => g.label === entries[0].period) && !entries.some(e => e.period.startsWith(selection.group))) {
+        selection.group = entries[0].period;
+      }
+      onImportLedger?.(entries);
+    }),
+  );
+  host.append(drawer);
+  return drawer;
+}
+
 export function actualsPage(host, plan, months, mark, refresh, say) {
   const picker = node('input');
   picker.type = 'file';
@@ -392,22 +456,26 @@ export function actualsPage(host, plan, months, mark, refresh, say) {
       const result = readSettlementPeriod(JSON.parse(await file.text()), plan.currency, moneyDigits(plan.currency));
       if (!picker.isConnected) return;
       plan.settlements = { ...result, name: file.name.slice(0, 160) };
-      mark();
-      refresh();
+      mark(); refresh();
     } catch (e) { say(e.message); }
   };
-  const fmt = v => formatValue(v, 'money', plan.currency);
-  const close = effectiveCloseMonth(plan);
+  const fmt = v => formatValue(v, 'money', plan.currency), close = effectiveCloseMonth(plan);
   host.append(node('p', 'Import a Commerce revenue period export. Only complete months in the supplied period contribute settled amounts.'),
     labelled('Revenue period JSON', picker));
   if (plan.settlements) {
     const bar = node('div', undefined, 'agentic-model-controls');
     bar.append(node('p', plan.settlements.name + ' · ' + plan.settlements.lineCount + ' settlement lines · ' + plan.currency));
     if (close) bar.append(node('span', 'Covered close: ' + close));
-    if (close && plan.closeMonth !== close) {
-      bar.append(button('Pin Last Close (' + close + ')', () => { plan.closeMonth = close; mark(); refresh(); }));
-    }
+    if (close && plan.closeMonth !== close) bar.append(button('Pin Last Close (' + close + ')', () => { plan.closeMonth = close; mark(); refresh(); }));
     host.append(bar);
+  }
+  host.append(createLedgerImportBar(plan.currency, (entries, msg) => {
+    plan.ledger = [...(plan.ledger ?? []), ...entries].slice(0, 250);
+    mark(); say(msg); refresh();
+  }, say));
+  if (plan.ledger?.length) {
+    host.append(plainTable(['Date', 'Period', 'Account', 'Metric', 'Description', 'Amount'],
+      plan.ledger.map(e => [e.date, e.period, e.account, METRICS[e.metric]?.label ?? e.metric, e.description, fmt(e.amount)])));
   }
   host.append(plainTable(['Month', 'Phase', 'Planned collections', 'Reported settlements', 'Difference', 'Variance %'], months.map(m => {
     const actual = actualAt(plan.settlements, m.period);

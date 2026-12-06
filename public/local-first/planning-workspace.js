@@ -1,10 +1,10 @@
 import { mountSourceExplorer, createVarianceBar } from './source-explorer.js';
 import { listDrafts } from './drafts.js';
-import { PAGES, METRICS, PAGE_METRICS, COMPANY_INPUTS, OFFER_INPUTS, DEFAULT_TABLE_SETTINGS, formatValue } from './planning-catalog.js';
+import { PAGES, METRICS, PAGE_METRICS, COMPANY_INPUTS, OFFER_INPUTS, DEFAULT_TABLE_SETTINGS, DIMENSION_AXES, CHANNELS, REGIONS, BLOCK_TYPES, createCanvasBlock, interpolateMetricTokens, PLANNING_TOOLS, formatValue } from './planning-catalog.js';
 import { loadPlans, savePlan, newSegment } from './planning-scenarios.js';
-import { projectPlan, bucketPeriods, periodValue, sensitivity, previewFormulaOverride, effectiveCloseMonth } from './planning-model.js';
+import { projectPlan, bucketPeriods, periodValue, sensitivity, previewFormulaOverride, effectiveCloseMonth, compareScenarioGroups, executePlanningCommand } from './planning-model.js';
 import { node, button, select, labelled, renderGrid, describeCell, renderFormulaBar, renderTableSetup, renderSelectionSummary } from './planning-grid.js';
-import { download, brief, exportPeriods, recordRows, showRecords, sourceDetail, actualsPage, cohortTable, extraPage, renderDownloadPanel, mountPlanningChart } from './planning-sources.js';
+import { download, brief, exportPeriods, recordRows, showRecords, sourceDetail, actualsPage, cohortTable, extraPage, renderDownloadPanel, mountPlanningChart, mountPlanningPivot, renderActualsInspector, renderKpiSummary } from './planning-sources.js';
 import { prepareViewStylesheet } from './workspace-view-styles.js';
 
 const styles = prepareViewStylesheet(new URL('./planning-explorer.css', import.meta.url).href);
@@ -14,20 +14,40 @@ export async function openPlanning(host, hash) {
   const [, plans] = await pending;
   if (location.hash.slice(1) !== hash) return;
   workspace ??= createWorkspace(host, plans);
+  workspace.syncWebMcp(true);
   workspace.navigate(new URLSearchParams(hash.split('?')[1]).get('page'));
 }
 
 function createWorkspace(host, initial) {
-  const plans = new Map(initial.map(p => [p.id, p])), dirty = new Set(), expanded = new Set(), saving = new Set();
-  const recentExports = [];
+  const plans = new Map(initial.map(p => [p.id, p])), dirty = new Set(), expanded = new Set(), saving = new Set(), recentExports = [];
   let compareId, current = initial[0].id, page = 'volume', scope, first = 0, last = 11, frequency = 'month', band = 10;
   let selection = null, rangeEnd = null, rangeMode = false, selectedValues = [], segmentId = null;
   let allFormulasOpen = false, tablesCollapsed = false, chartOpen = false, chartStyle = 'area', chartMetric = null;
-  let settingsOpen = false, downloadOpen = false;
-  let settings = { ...DEFAULT_TABLE_SETTINGS };
-  const handles = [];
-  const registerHandle = h => { if (h) handles.push(h); };
+  let settingsOpen = false, downloadOpen = false, actualsOpen = false, blockKind = 'prose';
+  let commandOpen = false, commandTool = PLANNING_TOOLS[0].name, commandInput = PLANNING_TOOLS[0].defaultInvocation, commandResult = null;
+  let settings = { ...DEFAULT_TABLE_SETTINGS }, mcpCtrl = null, mcpActive = false, save;
+  const handles = [], registerHandle = h => { if (h) handles.push(h); };
   const disposeHandles = () => { while (handles.length) handles.pop()?.destroy?.(); };
+  const keepHandle = gen => h => { if (scope === gen) registerHandle(h); else h?.destroy?.(); };
+
+  function syncWebMcp(enable) {
+    const api = document.modelContext;
+    if (!enable || !api?.registerTool) {
+      if (mcpCtrl) { mcpCtrl.abort(); mcpCtrl = null; for (const t of PLANNING_TOOLS) api?.unregisterTool?.(t.name); }
+      mcpActive = false; return;
+    }
+    if (mcpCtrl) return;
+    const ctrl = mcpCtrl = new AbortController();
+    Promise.all(PLANNING_TOOLS.map(t => api.registerTool({
+      name: t.name, description: t.description, inputSchema: t.inputSchema,
+      annotations: { readOnlyHint: true, untrustedContentHint: true, consequentialHint: false },
+      execute: async args => executePlanningCommand({ name: t.name, arguments: args }, { plans, currentId: current }),
+    }, { signal: ctrl.signal }))).then(() => { if (mcpCtrl === ctrl) mcpActive = true; }).catch(() => {
+      if (mcpCtrl === ctrl) { ctrl.abort(); mcpCtrl = null; mcpActive = false; }
+    });
+  }
+  window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#vendor-planning')) syncWebMcp(false); });
+  window.addEventListener('pagehide', () => syncWebMcp(false));
 
   const plan = () => plans.get(current);
   const status = node('p'); status.setAttribute('role', 'status');
@@ -37,30 +57,20 @@ function createWorkspace(host, initial) {
   const explorer = node('details'), wide = matchMedia('(min-width: 48rem)');
   explorer.open = wide.matches;
   wide.addEventListener('change', () => { explorer.open = wide.matches; });
-  explorer.append(node('summary', 'Explorer'), tree);
-  sidebar.append(explorer);
-  shell.append(sidebar, content);
+  explorer.append(node('summary', 'Explorer'), tree); sidebar.append(explorer); shell.append(sidebar, content);
   host.replaceChildren(controls, status, shell);
 
   host.ownerDocument.addEventListener('keydown', event => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && host.isConnected && host.offsetParent !== null) {
-      event.preventDefault();
-      if (!explorer.open) explorer.open = true;
-      tree.querySelector('input[type="search"]')?.focus();
+      event.preventDefault(); explorer.open = true; tree.querySelector('input[type="search"]')?.focus();
     }
   });
 
-  function items() {
-    return [...PAGES, ...plan().segments.map(s => ({ id: 'source-' + s.id, name: 'Source files/Offer assumptions/' + s.name.replaceAll('/', ' ∕ ') }))];
-  }
-  const go = id => {
-    if (!wide.matches) explorer.open = false;
-    location.hash = 'vendor-planning?page=' + encodeURIComponent(id);
-  };
-  function showTree() { mountSourceExplorer(tree, { items: items(), label: 'Planning pages and source files', selectedId: page, onOpen: go }); }
-  function say(text) { status.textContent = text; }
-  function mark() { dirty.add(current); say('Unsaved scenario changes'); if (save) save.disabled = false; }
-  let save;
+  const items = () => [...PAGES, ...plan().segments.map(s => ({ id: 'source-' + s.id, name: 'Source files/Offer assumptions/' + s.name.replaceAll('/', ' ∕ ') }))];
+  const go = id => { if (!wide.matches) explorer.open = false; location.hash = 'vendor-planning?page=' + encodeURIComponent(id); };
+  const showTree = () => mountSourceExplorer(tree, { items: items(), label: 'Planning pages and source files', selectedId: page, onOpen: go });
+  const say = text => { status.textContent = text; };
+  const mark = () => { dirty.add(current); say('Unsaved scenario changes'); if (save) save.disabled = false; };
 
   function header() {
     controls.replaceChildren();
@@ -69,54 +79,41 @@ function createWorkspace(host, initial) {
       if (!items().some(i => i.id === page)) page = 'volume';
       showTree(); header(); render();
     });
-    const switcher = select(items().map(i => [i.id, i.name]), page, id => go(id));
     save = button('Save scenario', async () => {
       const id = current, draft = plan(), snapshot = structuredClone(draft);
       if (saving.has(id)) return;
       saving.add(id); save.disabled = true;
       try {
-        const saved = await savePlan(snapshot);
-        const unchanged = JSON.stringify(draft) === JSON.stringify(snapshot);
-        draft.revision = saved.revision;
-        if (unchanged) dirty.delete(id);
+        const saved = await savePlan(snapshot), unchanged = JSON.stringify(draft) === JSON.stringify(snapshot);
+        draft.revision = saved.revision; if (unchanged) dirty.delete(id);
         if (id === current) { header(); say(unchanged ? 'Saved scenario revision ' + saved.revision : 'Newer edits are unsaved'); }
       } catch (err) { if (id === current) say(err.message); }
       finally { saving.delete(id); if (id === current) save.disabled = !dirty.has(id); }
     });
     save.disabled = !dirty.has(current) || saving.has(current);
-    const collapseAllBtn = button(tablesCollapsed ? 'Expand all tables' : 'Collapse all tables', () => {
-      tablesCollapsed = !tablesCollapsed;
-      header(); render();
-    });
     controls.append(
       labelled('Scenario', picker),
-      labelled('Switch page', switcher),
+      labelled('Switch page', select(items().map(i => [i.id, i.name]), page, id => go(id))),
       button('Duplicate scenario', () => {
         if (plans.size >= 16) { say('This workspace supports 16 scenarios.'); return; }
         const clone = structuredClone(plan());
-        clone.id = crypto.randomUUID();
-        clone.name = clone.name.slice(0, 100) + ' copy';
-        clone.revision = 0;
-        plans.set(clone.id, clone); current = clone.id; dirty.add(current);
-        header(); showTree(); render();
+        clone.id = crypto.randomUUID(); clone.name = clone.name.slice(0, 100) + ' copy'; clone.revision = 0;
+        plans.set(clone.id, clone); current = clone.id; dirty.add(current); header(); showTree(); render();
       }),
       save,
       button('Reload saved scenarios', async () => {
         if (dirty.size && !window.confirm('Discard unsaved scenario changes on this device?')) return;
         try {
           const loaded = await loadPlans([]);
-          plans.clear(); dirty.clear();
-          for (const p of loaded) plans.set(p.id, p);
+          plans.clear(); dirty.clear(); for (const p of loaded) plans.set(p.id, p);
           if (!plans.has(current)) current = loaded[0].id;
-          selection = null; rangeEnd = null; segmentId = null;
-          header(); navigate(page);
+          selection = null; rangeEnd = null; segmentId = null; header(); navigate(page);
         } catch (err) { say(err.message); }
       }),
-      collapseAllBtn,
+      button(tablesCollapsed ? 'Expand all tables' : 'Collapse all tables', () => { tablesCollapsed = !tablesCollapsed; header(); render(); }),
     );
     const close = effectiveCloseMonth(plan());
-    say((dirty.has(current) ? 'Unsaved scenario' : 'Saved revision ' + plan().revision)
-      + ' · ' + plan().currency + (close ? ' · Last close ' + close : '') + ' · Estimates, demand unvalidated');
+    say((dirty.has(current) ? 'Unsaved scenario' : 'Saved revision ' + plan().revision) + ' · ' + plan().currency + (close ? ' · Last close ' + close : '') + ' · Estimates, demand unvalidated');
   }
 
   function numberInput(owner, key, spec) {
@@ -127,8 +124,8 @@ function createWorkspace(host, initial) {
     return labelled(spec.label + (spec.unit === 'money' ? ' (' + plan().currency + ')' : spec.unit === '%' ? ' (%)' : ''), el);
   }
   function addForm(title, owner, fields) {
-    const fieldset = node('fieldset'), legend = node('legend', title), group = node('div', undefined, 'agentic-model-controls');
-    fieldset.append(legend, group); content.append(fieldset);
+    const fieldset = node('fieldset'), group = node('div', undefined, 'agentic-model-controls');
+    fieldset.append(node('legend', title), group); content.append(fieldset);
     for (const [key, spec] of Object.entries(fields)) group.append(numberInput(owner, key, spec));
   }
   function editText(owner, key, label, onChange) {
@@ -143,29 +140,26 @@ function createWorkspace(host, initial) {
       if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(start.value) || +start.value.slice(0, 4) < 1000 || +start.value.slice(0, 4) > 9997) { start.value = p.start; return; }
       p.start = start.value; selection = null; rangeEnd = null; mark();
     };
-    intro.append(
-      editText(p, 'name', 'Scenario name', header),
-      labelled('First model month', start),
-      button('Add offer', () => {
-        if (p.segments.length >= 8) { say('A scenario supports eight offers.'); return; }
-        const s = newSegment('Offer ' + (p.segments.length + 1));
-        p.segments.push(s); segmentId = s.id; mark(); showTree(); render();
-      }),
+    intro.append(editText(p, 'name', 'Scenario name', header), labelled('First model month', start), button('Add offer', () => {
+      if (p.segments.length >= 8) { say('A scenario supports eight offers.'); return; }
+      const s = newSegment('Offer ' + (p.segments.length + 1), p.segments.length);
+      p.segments.push(s); segmentId = s.id; mark(); showTree(); render();
+    }));
+    const s = p.segments.find(seg => seg.id === segmentId) ?? p.segments[0], choose = node('div', undefined, 'agentic-model-controls');
+    choose.append(
+      labelled('Offer segment', select(p.segments.map(seg => [seg.id, seg.name]), s.id, id => { segmentId = id; render(); })),
+      editText(s, 'name', 'Offer name', () => { showTree(); render(); }),
+      labelled('Channel', select(CHANNELS.map(c => [c, c]), s.channel ?? 'Direct', v => { s.channel = v; mark(); render(); })),
+      labelled('Region', select(REGIONS.map(r => [r, r]), s.region ?? 'Domestic', v => { s.region = v; mark(); render(); })),
     );
-    content.append(intro);
-    const s = p.segments.find(seg => seg.id === segmentId) ?? p.segments[0];
-    const selector = select(p.segments.map(seg => [seg.id, seg.name]), s.id, id => { segmentId = id; render(); });
-    const choose = node('div', undefined, 'agentic-model-controls');
-    choose.append(labelled('Offer segment', selector), editText(s, 'name', 'Offer name', () => { showTree(); render(); }));
-    content.append(choose);
+    content.append(intro, choose);
     addForm('Offer drivers', s, OFFER_INPUTS);
     addForm('Operating assumptions', p.company, COMPANY_INPUTS);
   }
 
   function periodControls(months, keysForDownload) {
     const p = plan(), bar = node('div', undefined, 'agentic-model-controls');
-    const options = months.map((m, i) => [String(i), m.period]);
-    const closeOptions = [['', 'None (Forecast only)'], ...months.map(m => [m.period, m.period])];
+    const options = months.map((m, i) => [String(i), m.period]), closeOptions = [['', 'None (Forecast only)'], ...months.map(m => [m.period, m.period])];
     const changed = () => { selection = null; rangeEnd = null; render(); };
     bar.append(
       labelled('From month', select(options, String(first), v => { first = +v; last = Math.max(last, first); changed(); })),
@@ -174,14 +168,9 @@ function createWorkspace(host, initial) {
       labelled('Last close', select(closeOptions, p.closeMonth ?? '', v => { p.closeMonth = v || null; mark(); header(); render(); })),
     );
     if (keysForDownload) {
-      const groups = bucketPeriods(months, months[first].period, months[last].period, frequency);
       renderDownloadPanel(bar, {
-        plan: p,
-        groups,
-        keys: keysForDownload,
-        months: months.slice(first, last + 1),
-        recentExports,
-        open: downloadOpen,
+        plan: p, groups: bucketPeriods(months, months[first].period, months[last].period, frequency),
+        keys: keysForDownload, months: months.slice(first, last + 1), recentExports, open: downloadOpen,
         onToggle: val => { downloadOpen = val; },
         onExported: rec => { recentExports.unshift(rec); downloadOpen = true; say(`Downloaded ${rec.file}`); render(); },
       });
@@ -189,65 +178,125 @@ function createWorkspace(host, initial) {
     content.append(bar);
   }
 
+  const updateAxis = (val, keepMenu = false) => {
+    if (keepMenu) settingsOpen = true;
+    if (selection?.id) selection = { key: selection.key, group: selection.group };
+    settings = { ...settings, dimensionAxis: val }; render();
+  };
+
   function renderSettingsMenu(keys, months) {
-    const menu = node('details', undefined, 'agentic-table-settings');
-    menu.open = settingsOpen;
-    menu.ontoggle = () => { settingsOpen = menu.open; };
-    menu.append(node('summary', 'Table settings'));
-    const panel = node('div', undefined, 'agentic-settings-grid');
+    const menu = node('details', undefined, 'agentic-table-settings'), panel = node('div', undefined, 'agentic-settings-grid');
+    menu.open = settingsOpen; menu.ontoggle = () => { settingsOpen = menu.open; };
     const toggleBox = (label, prop) => {
       const box = node('input'); box.type = 'checkbox'; box.checked = Boolean(settings[prop]);
       box.onchange = () => { settingsOpen = true; settings = { ...settings, [prop]: box.checked }; render(); };
       return labelled(label, box);
     };
     const openTo = select([['default', 'Default'], ['collapsed', 'Collapsed'], ['expanded', 'Expanded']], settings.rowsOpenTo, val => {
-      settingsOpen = true;
-      settings = { ...settings, rowsOpenTo: val };
-      expanded.clear();
-      if (val === 'expanded') {
-        for (const k of keys) if (Object.hasOwn(months[0].segments[0].data, k)) expanded.add(k);
-      }
+      settingsOpen = true; settings = { ...settings, rowsOpenTo: val }; expanded.clear();
+      if (val === 'expanded') for (const k of keys) if (Object.hasOwn(months[0].segments[0].data, k)) expanded.add(k);
       render();
     });
+    const otherPlans = [...plans.values()].filter(o => o.id !== current && o.currency === plan().currency).map(o => [o.id, o.name]);
+    const validCompare = otherPlans.some(([id]) => id === settings.compareScenarioId) ? settings.compareScenarioId : '';
     const filterInput = node('input');
-    filterInput.type = 'search';
-    filterInput.placeholder = 'Filter metrics or offers';
-    filterInput.value = settings.filterQuery;
+    filterInput.type = 'search'; filterInput.placeholder = 'Filter metrics or offers'; filterInput.value = settings.filterQuery;
     filterInput.oninput = () => {
       const pos = filterInput.selectionStart ?? filterInput.value.length;
-      settingsOpen = true;
-      settings = { ...settings, filterQuery: filterInput.value };
-      render();
+      settingsOpen = true; settings = { ...settings, filterQuery: filterInput.value }; render();
       const next = content.querySelector('.agentic-settings-grid input[type="search"]');
       if (next) { next.focus(); next.setSelectionRange(pos, pos); }
     };
-
     panel.append(
-      toggleBox('Show formula bar', 'showFormulaBar'),
-      toggleBox('Show dimension headers', 'showDimensionHeaders'),
-      toggleBox('Subtotals below details', 'subtotalsBelow'),
-      labelled('Rows open to', openTo),
-      toggleBox('Show total columns', 'showTotals'),
-      toggleBox('Total columns after details', 'totalsAfter'),
-      toggleBox('Pin total columns', 'pinTotals'),
-      toggleBox('Wrap column headings', 'wrapHeaders'),
-      toggleBox('Color by sign', 'colorBySign'),
-      labelled('Filter items', filterInput),
+      labelled('Dimension breakdown', select(DIMENSION_AXES, settings.dimensionAxis, v => updateAxis(v, true))),
+      labelled('View mode', select([['grid', 'Spreadsheet grid'], ['pivot', 'Multi-dimensional pivot']], settings.viewMode, v => { settingsOpen = true; settings = { ...settings, viewMode: v }; render(); })),
+      labelled('Compare scenario', select([['', 'None'], ...otherPlans], validCompare, v => { settingsOpen = true; settings = { ...settings, compareScenarioId: v }; render(); })),
+      toggleBox('Show formula bar', 'showFormulaBar'), toggleBox('Show dimension headers', 'showDimensionHeaders'),
+      toggleBox('Subtotals below details', 'subtotalsBelow'), labelled('Rows open to', openTo),
+      toggleBox('Show total columns', 'showTotals'), toggleBox('Total columns after details', 'totalsAfter'),
+      toggleBox('Pin total columns', 'pinTotals'), toggleBox('Wrap column headings', 'wrapHeaders'),
+      toggleBox('Color by sign', 'colorBySign'), labelled('Filter items', filterInput),
     );
-    menu.append(panel);
+    menu.append(node('summary', 'Table settings'), panel);
     return menu;
   }
 
-  function grid(months, keys, blockTitle) {
-    const p = plan();
-    const groups = bucketPeriods(months, months[first].period, months[last].period, frequency);
-    if (!selection || !keys.includes(selection.key) || !groups.some(g => g.label === selection.group)) {
-      selection = { key: keys[0], group: groups[0].label };
-      rangeEnd = null;
-      const v0 = periodValue(groups[0], keys[0]);
-      selectedValues = v0 == null ? [] : [v0];
-    }
+  function renderCanvasBlocks(months, keys, generation) {
+    const p = plan(), groups = bucketPeriods(months, months[first].period, months[last].period, frequency);
+    const wrap = node('section', undefined, 'agentic-canvas-blocks'), bar = node('div', undefined, 'agentic-model-controls');
+    wrap.setAttribute('aria-label', 'Workbook canvas blocks');
+    bar.append(labelled('Add block', select(BLOCK_TYPES, blockKind, v => { blockKind = v; })), button('Insert block', () => {
+      const list = (p.blocks ??= {})[page] ??= [];
+      if (list.length >= 12) { say('A page supports up to 12 canvas blocks.'); return; }
+      list.push(createCanvasBlock(blockKind, keys.includes('recurring') ? 'recurring' : keys[0])); mark(); render();
+    }));
+    wrap.append(bar);
+    const list = p.blocks?.[page] ?? [];
+    list.forEach((blk, idx) => {
+      const card = node('article', undefined, 'agentic-canvas-card'), head = node('div', undefined, 'agentic-model-controls');
+      const up = button('Move up', () => { if (idx > 0) { [list[idx - 1], list[idx]] = [list[idx], list[idx - 1]]; mark(); render(); } });
+      const down = button('Move down', () => { if (idx < list.length - 1) { [list[idx + 1], list[idx]] = [list[idx], list[idx + 1]]; mark(); render(); } });
+      up.disabled = idx === 0; down.disabled = idx === list.length - 1;
+      head.append(node('strong', blk.title || BLOCK_TYPES.find(([k]) => k === blk.kind)?.[1] || 'Canvas block'));
+      if (blk.kind === 'chart') head.append(labelled('Block metric', select(keys.map(k => [k, METRICS[k].label]), keys.includes(blk.metricKey) ? blk.metricKey : keys[0], v => { blk.metricKey = v; mark(); render(); })));
+      head.append(up, down, button('Remove block', () => { list.splice(idx, 1); mark(); render(); }));
+      card.append(head);
+      if (blk.kind === 'prose') {
+        const area = node('textarea'), preview = node('p', '', 'agentic-narrative-preview'), chips = node('div', undefined, 'agentic-model-controls');
+        area.rows = 2; area.maxLength = 4000; area.value = blk.text; area.setAttribute('aria-label', 'Narrative template');
+        const syncProse = () => {
+          const out = interpolateMetricTokens(area.value, groups, p.currency);
+          preview.textContent = out.text;
+          chips.replaceChildren(...out.tokens.map(t => node('span', `${t.token} · ${t.label}: ${t.formatted}`, 'agentic-period-badge agentic-mono')));
+        };
+        area.oninput = () => { blk.text = area.value; mark(); syncProse(); };
+        syncProse(); card.append(labelled('Narrative template', area), preview, chips);
+      } else if (blk.kind === 'kpi') {
+        const kpiHost = node('div');
+        renderKpiSummary(kpiHost, keys.slice(0, 4).map(k => ({ id: `${blk.id}-${k}`, label: METRICS[k].label, value: formatValue(periodValue(groups.at(-1), k), METRICS[k].unit, p.currency) })));
+        card.append(kpiHost);
+      } else if (blk.kind === 'chart') {
+        const mKey = keys.includes(blk.metricKey) ? blk.metricKey : keys[0], chartBox = node('div', undefined, 'agentic-planning-chart');
+        card.append(chartBox);
+        void mountPlanningChart(chartBox, {
+          type: 'area', tone: 'blue',
+          series: groups.map(g => { const v = periodValue(g, mKey) ?? 0; return { label: g.label, tickLabel: g.label.slice(-5), value: v, detail: formatValue(v, METRICS[mKey].unit, p.currency) }; }),
+        }).then(keepHandle(generation)).catch(() => {});
+      } else if (blk.kind === 'pivot') {
+        const pivotBox = node('div', undefined, 'agentic-pivot-host');
+        card.append(pivotBox);
+        void mountPlanningPivot(pivotBox, { groups, keys, currency: p.currency, axis: settings.dimensionAxis }).then(keepHandle(generation)).catch(() => {});
+      }
+      wrap.append(card);
+    });
+    content.append(wrap);
+  }
 
+  function renderCommandPanel() {
+    const details = node('details', undefined, 'agentic-command-panel'), row = node('div', undefined, 'agentic-model-controls');
+    details.open = commandOpen; details.ontoggle = () => { commandOpen = details.open; };
+    const picker = select(PLANNING_TOOLS.map(t => [t.name, t.title]), commandTool, val => {
+      commandTool = val; commandInput = PLANNING_TOOLS.find(t => t.name === val)?.defaultInvocation ?? commandInput; commandOpen = true; render();
+    });
+    const inv = node('input');
+    inv.type = 'text'; inv.maxLength = 320; inv.value = commandInput; inv.setAttribute('aria-label', 'Planning invocation');
+    inv.oninput = () => { commandInput = inv.value; };
+    row.append(
+      labelled('Planning capability', picker), labelled('Planning invocation', inv),
+      button('Run command', () => { commandOpen = true; commandResult = executePlanningCommand(commandInput, { plans, currentId: current }); render(); }),
+      node('span', mcpActive ? `WebMCP · ${PLANNING_TOOLS.length} tools active` : 'WebMCP · browser-local runner', 'agentic-period-badge'),
+    );
+    details.append(node('summary', 'Commands & WebMCP'), row);
+    if (commandResult) details.append(node('p', `${commandResult.summary} (${commandResult.provenance})`), node('pre', JSON.stringify(commandResult, null, 2)));
+    content.append(details);
+  }
+
+  function grid(months, keys, blockTitle, generation) {
+    const p = plan(), groups = bucketPeriods(months, months[first].period, months[last].period, frequency);
+    if (!selection || !keys.includes(selection.key) || !groups.some(g => g.label === selection.group)) {
+      selection = { key: keys[0], group: groups[0].label }; rangeEnd = null;
+      const v0 = periodValue(groups[0], keys[0]); selectedValues = v0 == null ? [] : [v0];
+    }
     const blockBar = node('div', undefined, 'agentic-table-toolbar agentic-block-header');
     const setupBtn = button('Show table setup', () => { settings = { ...settings, showSetup: !settings.showSetup }; render(); });
     setupBtn.setAttribute('aria-expanded', String(settings.showSetup));
@@ -257,26 +306,13 @@ function createWorkspace(host, initial) {
     rangeBtn.setAttribute('aria-pressed', String(rangeMode));
     const chartBtn = button(chartOpen ? 'Hide chart' : 'Show chart', () => { chartOpen = !chartOpen; render(); });
     chartBtn.setAttribute('aria-expanded', String(chartOpen));
-    const rangeBadge = node('span', `${months[first].period} → ${months[last].period}`, 'agentic-period-badge agentic-mono');
-    blockBar.append(
-      node('strong', blockTitle),
-      rangeBadge,
-      setupBtn,
-      formulasBtn,
-      rangeBtn,
-      chartBtn,
-      renderSettingsMenu(keys, months),
-    );
+    blockBar.append(node('strong', blockTitle), node('span', `${months[first].period} → ${months[last].period}`, 'agentic-period-badge agentic-mono'),
+      setupBtn, formulasBtn, rangeBtn, chartBtn, renderSettingsMenu(keys, months));
     content.append(blockBar);
-
-    if (tablesCollapsed) {
-      content.append(node('p', 'Table collapsed. Select Expand all tables to view rows and formulas.'));
-      return;
-    }
+    if (tablesCollapsed) { content.append(node('p', 'Table collapsed. Select Expand all tables to view rows and formulas.')); return; }
 
     if (chartOpen) {
-      const activeKey = keys.includes(chartMetric) ? chartMetric : keys[0];
-      const chartControls = node('div', undefined, 'agentic-model-controls');
+      const activeKey = keys.includes(chartMetric) ? chartMetric : keys[0], chartControls = node('div', undefined, 'agentic-model-controls');
       chartControls.append(
         labelled('Chart metric', select(keys.map(k => [k, METRICS[k].label]), activeKey, k => { chartMetric = k; render(); })),
         labelled('Chart style', select([['area', 'Area'], ['line', 'Line'], ['column', 'Column']], chartStyle, s => { chartStyle = s; render(); })),
@@ -284,146 +320,119 @@ function createWorkspace(host, initial) {
       const chartHost = node('div', undefined, 'agentic-planning-chart');
       content.append(chartControls, chartHost);
       void mountPlanningChart(chartHost, {
-        type: chartStyle,
-        tone: 'blue',
-        series: groups.map(g => {
-          const val = periodValue(g, activeKey) ?? 0;
-          return { label: g.label, tickLabel: g.label.slice(-5), value: val, detail: formatValue(val, METRICS[activeKey].unit, p.currency) };
-        }),
-      }).then(registerHandle).catch(() => {});
+        type: chartStyle, tone: 'blue',
+        series: groups.map(g => { const val = periodValue(g, activeKey) ?? 0; return { label: g.label, tickLabel: g.label.slice(-5), value: val, detail: formatValue(val, METRICS[activeKey].unit, p.currency) }; }),
+      }).then(keepHandle(generation)).catch(() => {});
     }
 
+    const openActuals = sel => { if (sel) selection = sel; actualsOpen = true; render(); };
     const inspector = node('p');
-    inspector.setAttribute('aria-label', 'Cell formula');
-    inspector.setAttribute('aria-live', 'polite');
+    inspector.setAttribute('aria-label', 'Cell formula'); inspector.setAttribute('aria-live', 'polite');
     inspector.textContent = describeCell(selection, groups, p.currency);
     content.append(inspector);
 
-    const formulaHost = node('div');
-    if (settings.showFormulaBar) content.append(formulaHost);
-    const summaryBar = node('div', undefined, 'agentic-selection-summary');
-    summaryBar.setAttribute('role', 'region');
-    summaryBar.setAttribute('aria-label', 'Selection summary');
+    if (settings.showFormulaBar) {
+      const formulaHost = node('div'); content.append(formulaHost);
+      renderFormulaBar(formulaHost, {
+        selection, groups, plan: p, allFormulasOpen,
+        onOpenAllFormulas: () => { allFormulasOpen = !allFormulasOpen; render(); },
+        onNavigatePage: go, onInspectActuals: openActuals,
+        onApplyOverride: (metricKey, expr, report) => {
+          const check = previewFormulaOverride(metricKey, expr, p);
+          if (!check.ok) { report(check.reason); say(check.reason); return; }
+          p.overrides = { ...(p.overrides ?? {}), [metricKey]: check.expression }; mark(); render();
+        },
+        onResetOverride: metricKey => { if (p.overrides) delete p.overrides[metricKey]; mark(); render(); },
+      });
+    }
+    if (actualsOpen) {
+      renderActualsInspector(content, {
+        plan: p, selection, groups,
+        onImportLedger: entries => {
+          p.ledger = [...(p.ledger ?? []), ...entries].slice(0, 250);
+          mark(); say(`Imported ${entries.length} ledger ${entries.length === 1 ? 'entry' : 'entries'}.`); render();
+        },
+        onClose: () => { actualsOpen = false; render(); },
+      });
+    }
 
-    const refreshInspector = () => {
-      inspector.textContent = describeCell(selection, groups, p.currency);
-      if (settings.showFormulaBar) {
-        renderFormulaBar(formulaHost, {
-          selection,
-          groups,
-          plan: p,
-          allFormulasOpen,
-          onOpenAllFormulas: () => { allFormulasOpen = !allFormulasOpen; render(); },
-          onNavigatePage: targetId => go(targetId),
-          onApplyOverride: (metricKey, expr, report) => {
-            const check = previewFormulaOverride(metricKey, expr, p);
-            if (!check.ok) { report(check.reason); say(check.reason); return; }
-            p.overrides = { ...(p.overrides ?? {}), [metricKey]: check.expression };
-            mark(); render();
-          },
-          onResetOverride: metricKey => {
-            if (p.overrides) delete p.overrides[metricKey];
-            mark(); render();
-          },
-        });
-      }
-      renderSelectionSummary(summaryBar, selectedValues);
-    };
-    refreshInspector();
+    const summaryBar = node('div', undefined, 'agentic-selection-summary');
+    summaryBar.setAttribute('role', 'region'); summaryBar.setAttribute('aria-label', 'Selection summary');
+    renderSelectionSummary(summaryBar, selectedValues);
 
     const bodyLayout = node('div', undefined, settings.showSetup ? 'agentic-table-split' : 'agentic-table-single');
     if (settings.showSetup) {
       renderTableSetup(bodyLayout, {
-        keys,
-        plan: p,
-        frequency,
-        settings,
+        keys, plan: p, groups, selection, currency: p.currency, frequency, settings,
         onUpdateSettings: patch => { settings = { ...settings, ...patch }; render(); },
+        onChangeAxis: val => updateAxis(val), onNavigatePage: go,
         onSelectMetric: metricKey => {
-          selection = { key: metricKey, group: groups[0].label };
-          rangeEnd = null;
-          const v = periodValue(groups[0], metricKey);
-          selectedValues = v == null ? [] : [v];
+          selection = { key: metricKey, group: groups[0].label }; rangeEnd = null;
+          const v = periodValue(groups[0], metricKey); selectedValues = v == null ? [] : [v]; render();
+        },
+      });
+    }
+    const comparePlan = settings.compareScenarioId && settings.compareScenarioId !== p.id ? plans.get(settings.compareScenarioId) : null;
+    const compareMap = comparePlan?.currency === p.currency
+      ? compareScenarioGroups(groups, bucketPeriods(projectPlan(comparePlan), months[first].period, months[last].period, frequency), keys)
+      : null;
+
+    const gridHost = node('div', undefined, 'agentic-grid-pane');
+    if (settings.viewMode === 'pivot') {
+      gridHost.classList.add('agentic-pivot-host');
+      void mountPlanningPivot(gridHost, { groups, keys, currency: p.currency, axis: settings.dimensionAxis }).then(keepHandle(generation)).catch(() => {});
+    } else {
+      renderGrid(gridHost, {
+        keys, groups, currency: p.currency, expanded, selection, rangeEnd, rangeMode, settings, compareMap,
+        onInspectActuals: openActuals,
+        onOpenLinkedPage: (metricKey, linked) => { const next = linked.find(item => item.id !== page) ?? linked[0]; if (next) go(next.id); },
+        onSelect: (next, extend, coords) => {
+          if (extend && selection) {
+            rangeEnd = next;
+            const find = t => {
+              for (let r = 0; r < coords.length; r++) for (let c = 0; c < coords[r].length; c++) {
+                const x = coords[r][c]; if (x.key === t.key && x.id === t.id && x.group === t.group) return [r, c];
+              }
+              return null;
+            };
+            const a = find(selection), b = find(next);
+            if (a && b) {
+              const vals = [];
+              for (let r = Math.min(a[0], b[0]); r <= Math.max(a[0], b[0]); r++) {
+                for (let c = Math.min(a[1], b[1]); c <= Math.max(a[1], b[1]); c++) if (coords[r][c].value != null) vals.push(coords[r][c].value);
+              }
+              selectedValues = vals;
+            }
+          } else {
+            selection = next; rangeEnd = null;
+            const v = next.value !== undefined ? next.value : periodValue(groups.find(g => g.label === next.group) ?? groups[0], next.key, next.id);
+            selectedValues = v == null ? [] : [v];
+          }
+          render();
+        },
+        onExpand: key => {
+          if (!expanded.delete(key)) expanded.add(key);
+          if (selection?.id && !expanded.has(selection.key)) selection = null;
           render();
         },
       });
     }
-    const gridHost = node('div', undefined, 'agentic-grid-pane');
-    renderGrid(gridHost, {
-      keys,
-      groups,
-      currency: p.currency,
-      expanded,
-      selection,
-      rangeEnd,
-      rangeMode,
-      settings,
-      onOpenLinkedPage: (metricKey, linked) => {
-        const next = linked.find(item => item.id !== page) ?? linked[0];
-        if (next) go(next.id);
-      },
-      onSelect: (next, extend, coords) => {
-        if (extend && selection) {
-          rangeEnd = next;
-          const find = t => {
-            for (let r = 0; r < coords.length; r++) {
-              for (let c = 0; c < coords[r].length; c++) {
-                const x = coords[r][c];
-                if (x.key === t.key && x.id === t.id && x.group === t.group) return [r, c];
-              }
-            }
-            return null;
-          };
-          const a = find(selection), b = find(next);
-          if (a && b) {
-            const vals = [];
-            for (let r = Math.min(a[0], b[0]); r <= Math.max(a[0], b[0]); r++) {
-              for (let c = Math.min(a[1], b[1]); c <= Math.max(a[1], b[1]); c++) {
-                if (coords[r][c].value != null) vals.push(coords[r][c].value);
-              }
-            }
-            selectedValues = vals;
-          }
-        } else {
-          selection = next;
-          rangeEnd = null;
-          const v = periodValue(groups.find(g => g.label === next.group) ?? groups[0], next.key, next.id);
-          selectedValues = v == null ? [] : [v];
-        }
-        render();
-      },
-      onExpand: key => {
-        if (!expanded.delete(key)) expanded.add(key);
-        if (selection?.id && !expanded.has(selection.key)) selection = null;
-        render();
-      },
-    });
     bodyLayout.append(gridHost);
     content.append(bodyLayout, summaryBar);
-
-    const details = node('details');
-    details.append(node('summary', 'Formula directory'));
-    const list = node('ul');
+    const details = node('details'), list = node('ul');
+    details.append(node('summary', 'Formula directory'), list);
     for (const key of keys) list.append(node('li', METRICS[key].label + ' · ' + (months[0].formulas[key]?.expression ?? 'Scenario input')));
-    details.append(list);
     content.append(details, button('Export monthly values', () => exportPeriods(p, months.slice(first, last + 1), keys, METRICS)));
   }
 
   function unitTools(months) {
-    const p = plan(), segment = p.segments.find(s => s.id === segmentId) ?? p.segments[0];
-    const bar = node('div', undefined, 'agentic-model-controls');
+    const p = plan(), segment = p.segments.find(s => s.id === segmentId) ?? p.segments[0], bar = node('div', undefined, 'agentic-model-controls');
     bar.append(labelled('Adjust offer', select(p.segments.map(s => [s.id, s.name]), segment.id, v => { segmentId = v; render(); })));
     for (const key of ['price', 'cost', 'churn', 'cac']) {
       const spec = OFFER_INPUTS[key], range = node('input'), out = node('output');
-      range.type = 'range'; range.min = '0';
-      range.max = String(Math.min(spec.max, Math.max(segment[key] * 2, key === 'churn' ? 20 : 100)));
-      range.step = '0.01'; range.value = segment[key];
-      out.textContent = formatValue(segment[key], spec.unit, p.currency);
-      range.oninput = () => {
-        segment[key] = range.valueAsNumber;
-        out.textContent = formatValue(segment[key], spec.unit, p.currency);
-        mark(); refreshResults(projectPlan(p));
-      };
+      range.type = 'range'; range.min = '0'; range.max = String(Math.min(spec.max, Math.max(segment[key] * 2, key === 'churn' ? 20 : 100)));
+      range.step = '0.01'; range.value = segment[key]; out.textContent = formatValue(segment[key], spec.unit, p.currency);
+      range.oninput = () => { segment[key] = range.valueAsNumber; out.textContent = formatValue(segment[key], spec.unit, p.currency); mark(); refreshResults(projectPlan(p)); };
       const wrap = labelled(spec.label, range); wrap.append(out); bar.append(wrap);
     }
     const result = node('section'), detail = node('p'), meter = node('meter');
@@ -433,25 +442,16 @@ function createWorkspace(host, initial) {
       meter.min = 0; meter.max = Math.max(1, p.company.target * 2, val ?? 0); meter.value = val ?? 0; meter.hidden = val === null;
       meter.setAttribute('aria-label', 'Value compared to scenario target');
       result.replaceChildren();
-      gridInto(result, series);
-    };
-    function gridInto(targetHost, series) {
       const groups = bucketPeriods(series, series[first].period, series[last].period, frequency);
-      const info = node('p'); info.setAttribute('aria-label', 'Cell formula'); targetHost.append(info);
-      const keys = PAGE_METRICS.unit;
-      const s = selection && keys.includes(selection.key) && groups.some(g => g.label === selection.group) ? selection : { key: 'arpu', group: groups[0].label };
+      const info = node('p'); info.setAttribute('aria-label', 'Cell formula'); result.append(info);
+      const keys = PAGE_METRICS.unit, s = selection && keys.includes(selection.key) && groups.some(g => g.label === selection.group) ? selection : { key: 'arpu', group: groups[0].label };
       info.textContent = describeCell(s, groups, p.currency);
-      renderGrid(targetHost, {
-        keys,
-        groups,
-        currency: p.currency,
-        expanded,
-        selection: s,
-        settings,
+      renderGrid(result, {
+        keys, groups, currency: p.currency, expanded, selection: s, settings,
         onSelect: v => { selection = v; info.textContent = describeCell(v, groups, p.currency); },
         onExpand: k => { if (!expanded.delete(k)) expanded.add(k); render(); },
       });
-    }
+    };
     content.append(bar, detail, meter, result);
     refreshResults(months);
   }
@@ -461,13 +461,10 @@ function createWorkspace(host, initial) {
     control.type = 'range'; control.min = '1'; control.max = '50'; control.value = band;
     const display = () => {
       out.textContent = '±' + band + '%';
-      const list = node('ol');
-      const ranks = sensitivity(plan(), last, band), scale = Math.max(1, ...ranks.flatMap(r => [Math.abs(r.lower), Math.abs(r.upper)]));
+      const list = node('ol'), ranks = sensitivity(plan(), last, band), scale = Math.max(1, ...ranks.flatMap(r => [Math.abs(r.lower), Math.abs(r.upper)]));
       for (const item of ranks) {
         const label = OFFER_INPUTS[item.key].label + ' · Lower ' + formatValue(item.lower, 'money', plan().currency) + ' · Higher ' + formatValue(item.upper, 'money', plan().currency);
-        const row = node('li', label);
-        row.append(createVarianceBar(document, item.lower, item.upper, scale, label));
-        list.append(row);
+        const row = node('li', label); row.append(createVarianceBar(document, item.lower, item.upper, scale, label)); list.append(row);
       }
       rows.replaceChildren(list);
     };
@@ -478,17 +475,14 @@ function createWorkspace(host, initial) {
 
   function render() {
     disposeHandles();
-    const generation = scope = Symbol(), p = plan(), months = projectPlan(p);
-    const item = items().find(i => i.id === page) ?? PAGES[0];
+    const generation = scope = Symbol(), p = plan(), months = projectPlan(p), item = items().find(i => i.id === page) ?? PAGES[0];
     content.replaceChildren(node('h2', item.title ?? 'Offer source'));
     if (page.startsWith('source-')) return sourceDetail(content, p, page);
     if (page === 'inputs') return assumptions();
     if (page === 'segments' || page === 'sources') {
       const target = node('div'); content.append(target);
       const [cols, rows] = recordRows(p, page);
-      void showRecords(target, cols, rows, item.title).then(handle => {
-        if (scope === generation) registerHandle(handle); else handle?.destroy();
-      }).catch(err => { if (scope === generation) say(err.message); });
+      void showRecords(target, cols, rows, item.title).then(keepHandle(generation)).catch(err => { if (scope === generation) say(err.message); });
       return;
     }
     const gridKeys = PAGE_METRICS[page];
@@ -502,14 +496,12 @@ function createWorkspace(host, initial) {
       const target = node('div'); content.append(target);
       const fmt = n => formatValue(n, 'money', p.currency);
       const rows = slice.map(m => {
-        const prior = comparison.get(m.period);
-        const diff = prior ? m.data.result - prior.data.result : null;
+        const prior = comparison.get(m.period), diff = prior ? m.data.result - prior.data.result : null;
         const pct = prior && Math.abs(prior.data.result) > 1e-9 ? formatValue((diff / Math.abs(prior.data.result)) * 100, '%', p.currency) : '—';
         return [m.period, fmt(m.data.result), fmt(prior?.data.result), fmt(diff), pct];
       });
-      void showRecords(target, ['Period', p.name + ' result', other.name + ' result', 'Difference', 'Variance %'], rows, 'Scenario comparison').then(handle => {
-        if (scope === generation) registerHandle(handle); else handle?.destroy();
-      }).catch(err => { if (scope === generation) say(err.message); });
+      void showRecords(target, ['Period', p.name + ' result', other.name + ' result', 'Difference', 'Variance %'], rows, 'Scenario comparison')
+        .then(keepHandle(generation)).catch(err => { if (scope === generation) say(err.message); });
       return;
     }
     if (page === 'profit') {
@@ -517,18 +509,19 @@ function createWorkspace(host, initial) {
       content.append(node('p', 'First profitable month · ' + (positive?.period ?? 'None in range') + ' · First cash shortfall · ' + (crossing?.period ?? 'None in range')));
     }
     if (page === 'actuals') return actualsPage(content, p, slice, mark, render, say);
-    if (['timeline', 'dashboard', 'expenses', 'board', 'identity', 'mail'].includes(page)) {
-      return extraPage(content, page, p, slice, mark, render, say, h => { if (scope === generation) registerHandle(h); else h?.destroy?.(); });
-    }
+    if (['timeline', 'dashboard', 'expenses', 'board', 'identity', 'mail'].includes(page)) return extraPage(content, page, p, slice, mark, render, say, keepHandle(generation));
     if (page === 'unit') return unitTools(months);
     if (page === 'sensitivity') return risks(months);
     if (page === 'report') {
-      const text = brief(p, months.slice(first, last + 1));
+      const text = brief(p, slice);
       content.append(node('pre', text), button('Download brief', () => download('operating-brief.txt', text, 'text/plain')));
       return;
     }
-    grid(months, gridKeys ?? PAGE_METRICS.volume, item.title);
+    const keys = gridKeys ?? PAGE_METRICS.volume;
+    renderCanvasBlocks(months, keys, generation);
+    grid(months, keys, item.title, generation);
     if (page === 'retention') cohortTable(content, p, months, first, last);
+    renderCommandPanel();
   }
 
   function navigate(requested) {
@@ -536,5 +529,5 @@ function createWorkspace(host, initial) {
     selection = null; rangeEnd = null;
     showTree(); header(); render();
   }
-  return { navigate };
+  return { navigate, syncWebMcp };
 }

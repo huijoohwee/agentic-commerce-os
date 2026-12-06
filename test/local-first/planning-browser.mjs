@@ -38,7 +38,7 @@ export async function checkPlanning({ browser, url, screenshot }) {
     await expect(root.getByRole('region', { name: 'Selection summary' })).toContainText('Count: 2');
     await root.getByRole('button', { name: 'Range select: On', exact: true }).click();
 
-    // Verify inline Show formulas (Actuals formula & Forecast formula columns), Table setup drawer, All formulas, and Table settings
+    // Verify inline Show formulas, Table setup drawer, custom LAG/YTD formula override, and Table settings
     await root.getByRole('button', { name: 'Show formulas', exact: true }).click();
     await expect(root.getByRole('columnheader', { name: 'Actuals formula', exact: true })).toBeVisible();
     await expect(root.getByRole('columnheader', { name: 'Forecast formula', exact: true })).toBeVisible();
@@ -48,14 +48,30 @@ export async function checkPlanning({ browser, url, screenshot }) {
     await expect(root.getByRole('complementary', { name: 'Table setup' })).toBeVisible();
     await root.getByRole('button', { name: 'Show table setup', exact: true }).click();
 
+    const arpuBaseline = await cell('Revenue per subscriber').textContent();
+    await cell('Revenue per subscriber').click();
     await root.getByRole('button', { name: 'All formulas', exact: true }).click();
-    await expect(root.getByText('Installed workbook functions:', { exact: false })).toBeVisible();
+    await expect(root.getByText('Installed workbook functions:', { exact: false })).toContainText('LAG(');
+    await root.getByLabel('Forecast formula override').fill('LAG(arpu_ROW, PERIOD_INDEX, 1, 10) + YTD(arpu_ROW, PERIOD_INDEX)');
+    await root.getByRole('button', { name: 'Apply formula', exact: true }).click();
+    await expect(root.locator('.agentic-formula-bar code')).toContainText('LAG(arpu_ROW, PERIOD_INDEX, 1, 10)');
+    await expect(cell('Revenue per subscriber')).not.toHaveText(arpuBaseline);
+    await root.getByRole('button', { name: 'Reset formula', exact: true }).click();
+    await expect(cell('Revenue per subscriber')).toHaveText(arpuBaseline);
     await root.getByRole('button', { name: 'All formulas', exact: true }).click();
 
     await root.locator('summary').filter({ hasText: /^Table settings$/ }).click();
     await root.getByLabel('Show total columns').check();
     await expect(root.getByRole('columnheader', { name: 'Total', exact: true })).toBeVisible();
     await root.getByLabel('Show total columns').uncheck();
+    await choose('Dimension breakdown', 'Channel');
+    await expect(root.getByRole('rowheader', { name: 'CHANNEL', exact: true })).toBeVisible();
+    await expect(root.getByRole('rowheader', { name: /Direct/ })).toBeVisible();
+    await choose('Dimension breakdown', 'Offer');
+    await expect(root.getByRole('rowheader', { name: 'OFFER', exact: true })).toBeVisible();
+    await choose('View mode', 'Multi-dimensional pivot');
+    await expect.poll(() => root.locator('.agentic-pivot-host').evaluate(el => el.shadowRoot?.textContent ?? '')).toContain('Subscription billings');
+    await choose('View mode', 'Spreadsheet grid');
     await root.locator('summary').filter({ hasText: /^Table settings$/ }).click();
 
     // Verify Excel (.xlsx) download with formulas and values-only
@@ -64,8 +80,26 @@ export async function checkPlanning({ browser, url, screenshot }) {
     await root.getByRole('button', { name: 'Download Excel (.xlsx) · With formulas' }).click();
     expect((await xlsxDownloadPromise).suggestedFilename()).toBe('planning-formulas.xlsx');
 
-    // Scenario duplication, persistence, and period grouping
+    // Scenario duplication, composable narrative (@metric), actuals drill-through CSV import, inline scenario variance, and commands
     await root.getByRole('button', { name: 'Duplicate scenario' }).click();
+    await choose('Add block', 'Narrative (@metric)');
+    await root.getByRole('button', { name: 'Insert block', exact: true }).click();
+    await expect(root.getByLabel('Narrative template')).toHaveValue(/Closing recurring billings @recurring/);
+    await expect(root.locator('.agentic-narrative-preview')).toContainText('Closing recurring billings $');
+
+    await root.getByRole('button', { name: 'Inspect actuals', exact: true }).click();
+    const actualsRegion = root.getByRole('region', { name: 'Actuals drill-through' });
+    await expect(actualsRegion).toBeVisible();
+    await actualsRegion.getByLabel('Ledger CSV or JSON').fill('2026-12-05,4000 Subscriptions,recurring,Enterprise annual invoice,1250');
+    await actualsRegion.getByRole('button', { name: 'Import ledger entries', exact: true }).click();
+    await expect(actualsRegion).toContainText('Enterprise annual invoice');
+    await actualsRegion.getByRole('button', { name: 'Close actuals', exact: true }).click();
+
+    await root.locator('summary').filter({ hasText: /^Commands & WebMCP$/ }).click();
+    await root.getByRole('button', { name: 'Run command', exact: true }).click();
+    await expect(root.locator('.agentic-command-panel')).toContainText('browser-local');
+    await root.locator('summary').filter({ hasText: /^Commands & WebMCP$/ }).click();
+
     await pageLink('Commercial plan', 'Assumptions');
     await root.getByLabel('Recurring price').fill('54');
     await root.getByLabel('Recurring price').press('Tab');
@@ -73,6 +107,12 @@ export async function checkPlanning({ browser, url, screenshot }) {
     await expect(root.getByRole('status')).toContainText('Saved scenario revision 1');
     await pageLink('Commercial plan', 'Volume and revenue');
     await expect(cell('Subscription billings')).not.toHaveText(baseline);
+    await root.locator('summary').filter({ hasText: /^Table settings$/ }).click();
+    await choose('Compare scenario', 'Example plan');
+    await expect(root.getByRole('columnheader', { name: 'Baseline', exact: true })).toBeVisible();
+    await expect(root.getByRole('columnheader', { name: 'Variance', exact: true })).toBeVisible();
+    await choose('Compare scenario', 'None');
+    await root.locator('summary').filter({ hasText: /^Table settings$/ }).click();
     await choose('Scenario', 'Example plan');
     await expect(cell('Subscription billings')).toHaveText(baseline);
     await choose('Period grouping', 'Quarterly');

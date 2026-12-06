@@ -1,5 +1,9 @@
-import { METRICS, DEFAULT_TABLE_SETTINGS, DIMENSION_LABEL, formatValue, formatStatNumber, linkedPagesForMetric } from './planning-catalog.js';
-import { periodValue, summarizePeriodSeries, selectionStats, installedWorkbookFunctions } from './planning-model.js';
+import { METRICS, DEFAULT_TABLE_SETTINGS, DIMENSION_LABEL, DIMENSION_AXES, formatValue, formatStatNumber, linkedPagesForMetric } from './planning-catalog.js';
+import {
+  periodValue, summarizePeriodSeries, selectionStats, installedWorkbookFunctions,
+  groupDimensionSlices, buildDriverDag, computeSeriesFinance, projectPlan, bucketPeriods,
+} from './planning-model.js';
+import { createVarianceBar } from './source-explorer.js';
 
 export function node(tag, text, cls) {
   const el = document.createElement(tag);
@@ -44,9 +48,24 @@ export function describeCell(selection, groups, currency) {
   const { key, id } = selection;
   const g = groups.find(group => group.label === selection.group);
   if (!g || !METRICS[key]) return '';
-  const m = g.months[0], book = id ? m.segments.find(s => s.id === id) : m;
-  const formula = book?.formulas?.[key], spec = METRICS[key];
+  const m = g.months[0], segBook = id ? m.segments.find(s => s.id === id) : null;
+  const spec = METRICS[key];
   const phase = g.isLastClose ? 'Last close (' + g.label + ')' : g.isActual ? 'Actuals' : 'Forecast';
+  if (id && !segBook) {
+    const axis = selection.axis || 'channel';
+    const slice = groupDimensionSlices(groups, key, axis).find(s => s.id === id);
+    const val = slice ? slice.values[groups.indexOf(g)] : selection.value ?? null;
+    return [
+      spec.label,
+      slice?.label || selection.label || id,
+      g.label,
+      phase,
+      formatValue(val, spec.unit, currency),
+      `Dimension slice (${slice?.axisLabel || axis.toUpperCase()}) · Aggregated across matching offers`,
+      g.months.length > 1 ? 'Period calculation: ' + spec.aggregation : null,
+    ].filter(Boolean).join(' · ');
+  }
+  const book = id ? segBook : m, formula = book?.formulas?.[key];
   return [
     spec.label,
     book?.label || 'All offers',
@@ -79,21 +98,37 @@ export function renderSelectionSummary(host, values) {
   }
 }
 
-export function renderFormulaBar(host, { selection, groups, plan, onOpenAllFormulas, allFormulasOpen, onApplyOverride, onResetOverride, onNavigatePage }) {
+export function renderFormulaBar(host, {
+  selection, groups, plan, onOpenAllFormulas, allFormulasOpen,
+  onApplyOverride, onResetOverride, onNavigatePage, onInspectActuals,
+}) {
   host.replaceChildren();
   const bar = node('div', undefined, 'agentic-formula-bar');
   const eq = node('span', '=', 'agentic-formula-equals');
   const g = groups.find(x => x.label === selection?.group) ?? groups[0];
   const m = g?.months[0];
-  const book = selection?.id ? m?.segments.find(s => s.id === selection.id) : m;
-  const formula = selection ? book?.formulas?.[selection.key] : null;
+  const segBook = selection?.id ? m?.segments.find(s => s.id === selection.id) : null;
+  const book = selection?.id ? segBook : m;
+  const sliceLabel = segBook?.label || selection?.label || selection?.id;
+  const formula = selection
+    ? (book?.formulas?.[selection.key] ?? (selection.id && !segBook ? {
+        expression: `Dimension slice (${sliceLabel})`,
+        actualsFormula: 'Closed slice rollup',
+        forecastFormula: 'Forecast slice rollup',
+      } : null))
+    : null;
   const expr = node('code', formula ? `${formula.expression}${formula.source ? '  [' + formula.source + ']' : ''}` : 'No formula for this cell.', 'agentic-mono');
   const addr = node('span', selection && METRICS[selection.key]
-    ? [METRICS[selection.key].label, book?.label, selection.group].filter(Boolean).join(' · ')
+    ? [METRICS[selection.key].label, sliceLabel, selection.group].filter(Boolean).join(' · ')
     : 'Select a cell', 'agentic-formula-address');
   const allBtn = button('All formulas', onOpenAllFormulas);
   allBtn.setAttribute('aria-expanded', String(Boolean(allFormulasOpen)));
   bar.append(eq, expr, addr, allBtn);
+  if (onInspectActuals) {
+    const inspectBtn = button('Inspect actuals', () => onInspectActuals(selection));
+    inspectBtn.disabled = !selection;
+    bar.append(inspectBtn);
+  }
 
   const refs = (formula?.references ?? []).filter(r => METRICS[r.key]).slice(0, 3);
   if (refs.length) {
@@ -151,7 +186,10 @@ export function renderFormulaBar(host, { selection, groups, plan, onOpenAllFormu
   }
 }
 
-export function renderTableSetup(host, { keys, plan, frequency, settings, onUpdateSettings, onSelectMetric }) {
+export function renderTableSetup(host, {
+  keys, plan, groups = [], selection = null, currency = plan?.currency ?? 'USD',
+  frequency, settings, onUpdateSettings, onChangeAxis, onSelectMetric, onNavigatePage,
+}) {
   const aside = node('aside', undefined, 'agentic-table-setup');
   aside.setAttribute('aria-label', 'Table setup');
   const tabs = node('div', undefined, 'agentic-model-controls');
@@ -166,43 +204,126 @@ export function renderTableSetup(host, { keys, plan, frequency, settings, onUpda
   tabs.append(pinFormulas);
   aside.append(tabs);
 
+  const axis = settings?.dimensionAxis || 'offer';
+  const axisTitle = (DIMENSION_AXES.find(([id]) => id === axis)?.[1] ?? DIMENSION_LABEL).toUpperCase();
+
   if (settings.setupTab === 'formula') {
+    const activeKey = selection?.key && METRICS[selection.key] ? selection.key : keys[0];
+    if (activeKey && METRICS[activeKey]) {
+      const dag = buildDriverDag(activeKey);
+      let effGroups = groups;
+      if (!effGroups?.length && plan) {
+        const ms = projectPlan(plan);
+        effGroups = bucketPeriods(ms, ms[0].period, ms[Math.min(11, ms.length - 1)].period, frequency || 'month');
+      }
+      const fin = effGroups?.length ? computeSeriesFinance(effGroups, activeKey) : { npv: null, irr: null };
+      const npvText = fin?.npv == null ? '—'
+        : METRICS[activeKey].unit === 'money' ? formatValue(fin.npv, 'money', currency) : formatStatNumber(fin.npv);
+      const irrVal = fin?.irr == null ? null : (Math.abs(fin.irr) <= 10 ? fin.irr * 100 : fin.irr);
+      const irrText = irrVal == null ? '—' : formatValue(irrVal, '%', currency);
+      const lineage = node('section', undefined, 'agentic-driver-lineage');
+      lineage.setAttribute('aria-label', 'Driver lineage');
+      const badges = node('div', undefined, 'agentic-model-controls');
+      badges.append(
+        node('span', 'NPV (1%/mo): ' + npvText, 'agentic-period-badge agentic-mono'),
+        node('span', 'IRR: ' + irrText, 'agentic-period-badge agentic-mono'),
+      );
+      const renderLinks = (heading, items, emptyText) => {
+        const block = node('div', undefined, 'agentic-lineage-section');
+        block.append(node('p', heading));
+        const row = node('div', undefined, 'agentic-model-controls');
+        if (items?.length) {
+          for (const item of items) {
+            row.append(button(item.label, () => {
+              if (METRICS[item.id] && (keys.includes(item.id) || !item.page)) onSelectMetric?.(item.id);
+              else if (item.page && onNavigatePage) onNavigatePage(item.page);
+              else if (METRICS[item.id] && onSelectMetric) onSelectMetric(item.id);
+              else if (item.page) location.hash = 'vendor-planning?page=' + encodeURIComponent(item.page);
+            }));
+          }
+        } else {
+          row.append(node('span', emptyText, 'muted'));
+        }
+        block.append(row);
+        return block;
+      };
+      lineage.append(
+        node('h3', 'Driver lineage · ' + (dag?.label ?? METRICS[activeKey].label)),
+        badges,
+        renderLinks('Upstream inputs', dag?.upstream, 'Direct scenario input'),
+        renderLinks('Downstream metrics', dag?.downstream, 'Terminal output metric'),
+      );
+      aside.append(lineage);
+    }
     const list = node('ul', undefined, 'agentic-setup-list');
     for (const key of keys) {
       const li = node('li');
-      const b = button(METRICS[key].label + ' (' + METRICS[key].aggregation + ')', () => onSelectMetric(key));
-      li.append(b);
+      li.append(button(METRICS[key].label + ' (' + METRICS[key].aggregation + ')', () => onSelectMetric(key)));
       list.append(li);
     }
     aside.append(node('p', 'Select a row metric to inspect Actuals and Forecast formulas.'), list);
   } else {
     const grain = frequency === 'year' ? 'Year' : frequency === 'quarter' ? 'Quarter' : 'Month';
-    aside.append(node('p', 'Columns · Date (' + grain + ')'));
-    const rowsHeading = node('p', 'Rows · ' + keys.length + ' metrics · ' + plan.segments.length + ' offers');
+    const axisSelect = select(DIMENSION_AXES, axis, val => onChangeAxis ? onChangeAxis(val) : onUpdateSettings?.({ dimensionAxis: val }));
+    aside.append(labelled('Dimension breakdown', axisSelect), node('p', 'Columns · Date (' + grain + ')'),
+      node('p', 'Rows · ' + keys.length + ' metrics · ' + plan.segments.length + ' offers'));
     const list = node('ul', undefined, 'agentic-setup-list');
     for (const key of keys) {
       const hasDim = ['opening', 'leads', 'added', 'lost', 'active', 'recurring', 'runRate', 'service', 'acquisition', 'margin', 'original'].includes(key);
       const li = node('li');
-      const rowBtn = button(METRICS[key].label + (hasDim ? ` · 1 (${DIMENSION_LABEL})` : ''), () => onSelectMetric(key));
-      li.append(rowBtn);
+      li.append(button(METRICS[key].label + (hasDim ? ` · 1 (${axisTitle})` : ''), () => onSelectMetric(key)));
       list.append(li);
     }
-    aside.append(rowsHeading, list);
+    aside.append(list);
   }
   host.append(aside);
 }
 
+function summarizeSliceValues(values, aggregation) {
+  const finite = values.filter(v => typeof v === 'number' && Number.isFinite(v));
+  if (!finite.length) return { total: null, average: null, changePct: null };
+  const sum = finite.reduce((a, b) => a + b, 0);
+  const total = aggregation === 'last' ? (values.at(-1) ?? null)
+    : aggregation === 'first' ? (values[0] ?? null)
+    : aggregation === 'sum' ? sum
+    : sum / finite.length;
+  const first = values.find(v => typeof v === 'number' && Number.isFinite(v));
+  const last = [...values].reverse().find(v => typeof v === 'number' && Number.isFinite(v));
+  const changePct = first != null && last != null && Math.abs(first) > 1e-9 ? ((last - first) / Math.abs(first)) * 100 : null;
+  return { total, average: sum / finite.length, changePct };
+}
+
 export function renderGrid(host, {
   keys, groups, currency, expanded, selection, rangeEnd = null, rangeMode = false,
-  settings = DEFAULT_TABLE_SETTINGS, onSelect, onExpand, onOpenLinkedPage,
+  settings = DEFAULT_TABLE_SETTINGS, compareMap = null, onSelect, onExpand, onOpenLinkedPage, onInspectActuals,
 }) {
   const cfg = { ...DEFAULT_TABLE_SETTINGS, ...settings };
+  const axis = cfg.dimensionAxis || 'offer';
+  const axisTitle = (DIMENSION_AXES.find(([id]) => id === axis)?.[1] ?? DIMENSION_LABEL).toUpperCase();
   const query = cfg.filterQuery.trim().toLowerCase();
   const first = groups[0].months[0];
+  const slicesForKey = k => axis === 'offer' ? first.segments : groupDimensionSlices(groups, k, axis);
   const visibleKeys = query
     ? keys.filter(k => METRICS[k].label.toLowerCase().includes(query) || k.toLowerCase().includes(query)
-      || (Object.hasOwn(first.segments[0].data, k) && first.segments.some(s => s.label.toLowerCase().includes(query))))
+      || (Object.hasOwn(first.segments[0].data, k) && slicesForKey(k).some(s => s.label.toLowerCase().includes(query))))
     : keys;
+
+  const readCompare = key => {
+    const raw = compareMap instanceof Map ? compareMap.get(key) : compareMap?.[key];
+    if (!raw) return null;
+    const periods = Array.isArray(raw) ? raw : (raw.periods ?? raw.series ?? []);
+    const activeTotal = raw.activeTotal ?? raw.summary?.activeTotal ?? null;
+    const baselineTotal = raw.baselineTotal ?? raw.summary?.baselineTotal ?? null;
+    const deltaTotal = raw.deltaTotal ?? raw.summary?.deltaTotal ?? (activeTotal != null && baselineTotal != null ? activeTotal - baselineTotal : null);
+    const deltaPctTotal = raw.deltaPctTotal ?? raw.summary?.deltaPctTotal ?? null;
+    return { periods, activeTotal, baselineTotal, deltaTotal, deltaPctTotal };
+  };
+  const compareScale = compareMap
+    ? Math.max(1, ...visibleKeys.map(k => {
+        const d = readCompare(k)?.deltaTotal;
+        return typeof d === 'number' && Number.isFinite(d) ? Math.abs(d) : 0;
+      }))
+    : 1;
 
   const table = node('table');
   table.dataset.agenticTableFit = 'container';
@@ -243,14 +364,24 @@ export function renderGrid(host, {
     head.append(th);
   }
   if (cfg.showTotals && cfg.totalsAfter) addSummaryHeaders();
+  if (compareMap) {
+    for (const label of ['Baseline', 'Variance', 'Variance %', 'Delta bar']) {
+      const cth = node('th', label, 'agentic-table-column-header');
+      cth.scope = 'col';
+      if (cfg.pinTotals) cth.dataset.pinnedTotal = 'true';
+      head.append(cth);
+    }
+  }
 
   const body = table.createTBody();
   const refs = precedentKeys(selection, groups);
   const gridCoords = [];
 
-  const appendSummaryCells = (tr, key, segment) => {
-    const summary = summarizePeriodSeries(groups, key, segment?.id);
+  const appendSummaryCells = (tr, key, slice) => {
     const spec = METRICS[key];
+    const summary = slice && axis !== 'offer'
+      ? summarizeSliceValues(slice.values ?? [], spec.aggregation)
+      : summarizePeriodSeries(groups, key, slice?.id);
     for (const [val, unit] of [[summary.total, spec.unit], [summary.average, spec.unit], [summary.changePct, '%']]) {
       const td = tr.insertCell();
       td.className = 'agentic-summary-cell agentic-mono';
@@ -260,25 +391,53 @@ export function renderGrid(host, {
     }
   };
 
-  const renderDimensionHeader = () => {
+  const appendCompareCells = (tr, key, slice) => {
+    if (!compareMap) return;
+    const spec = METRICS[key];
+    const entry = slice ? null : readCompare(key);
+    for (const [val, unit, signed] of [
+      [entry?.baselineTotal ?? null, spec.unit, false],
+      [entry?.deltaTotal ?? null, spec.unit, true],
+      [entry?.deltaPctTotal ?? null, '%', true],
+    ]) {
+      const td = tr.insertCell();
+      td.className = 'agentic-summary-cell agentic-mono';
+      if (cfg.pinTotals) td.dataset.pinnedTotal = 'true';
+      if (signed && typeof val === 'number' && Number.isFinite(val) && val !== 0) {
+        td.dataset.sign = val > 0 ? 'positive' : 'negative';
+      }
+      td.textContent = formatValue(val, unit, currency);
+    }
+      const barTd = tr.insertCell();
+      barTd.className = 'agentic-summary-cell';
+      if (cfg.pinTotals) barTd.dataset.pinnedTotal = 'true';
+      const delta = entry?.deltaTotal;
+      if (typeof delta === 'number' && Number.isFinite(delta)) {
+        const scale = Math.max(compareScale, Math.abs(delta), 1);
+        const label = `${spec.label} variance ${formatValue(delta, spec.unit, currency)}`;
+        barTd.append(createVarianceBar(host.ownerDocument, Math.min(0, delta), Math.max(0, delta), scale, label));
+      } else barTd.textContent = '—';
+    };
+
+  const renderDimensionHeader = (headerText = axisTitle) => {
     const tr = body.insertRow();
     tr.className = 'agentic-dimension-row';
-    const th = node('th', DIMENSION_LABEL);
+    const th = node('th', headerText);
     th.scope = 'row';
     th.dataset.agenticTableFrozen = 'start';
     tr.append(th);
-    const extraCols = (cfg.showFormulas ? 2 : 0) + (cfg.showTotals ? 3 : 0) + groups.length;
+    const extraCols = (cfg.showFormulas ? 2 : 0) + (cfg.showTotals ? 3 : 0) + groups.length + (compareMap ? 4 : 0);
     for (let i = 0; i < extraCols; i++) tr.insertCell();
   };
 
-  const renderMetricOrSegmentRow = (key, segment) => {
+  const renderMetricOrSegmentRow = (key, slice) => {
     const tr = body.insertRow();
-    if (segment) tr.className = 'agentic-segment-row';
+    if (slice) tr.className = 'agentic-segment-row';
     const th = node('th');
     th.scope = 'row';
     th.dataset.agenticTableFrozen = 'start';
     const spec = METRICS[key];
-    const detailed = !segment && Object.hasOwn(first.segments[0].data, key);
+    const detailed = !slice && Object.hasOwn(first.segments[0].data, key);
     const linked = linkedPagesForMetric(key);
     if (detailed) {
       const b = button((expanded.has(key) ? '▾ ' : '▸ ') + spec.label, () => onExpand(key));
@@ -290,9 +449,8 @@ export function renderGrid(host, {
         sync.title = `Shown on: ${linked.map(l => l.title).join(', ')}`;
         th.append(sync);
       }
-    } else if (segment) {
-      const chip = node('span', '↳ ' + segment.label, 'agentic-dimension-pill');
-      th.append(chip);
+    } else if (slice) {
+      th.append(node('span', '↳ ' + slice.label, 'agentic-dimension-pill'));
     } else {
       th.textContent = spec.label;
       if (linked.length > 1) th.title = `${linked.length} synced model views: ${linked.map(l => l.title).join(', ')}`;
@@ -300,59 +458,71 @@ export function renderGrid(host, {
     tr.append(th);
 
     if (cfg.showFormulas) {
-      const book = segment ? first.segments.find(s => s.id === segment.id) : first;
-      const f = book?.formulas?.[key];
       const cActual = tr.insertCell(), cForecast = tr.insertCell();
       cActual.className = 'agentic-formula-cell agentic-mono';
       cForecast.className = 'agentic-formula-cell agentic-mono';
-      cActual.textContent = f?.actualsFormula ?? 'Scenario input';
-      cForecast.textContent = f?.forecastFormula ?? 'Scenario input';
+      if (slice && axis !== 'offer') {
+        cActual.textContent = `Closed ${axisTitle.toLowerCase()} slice`;
+        cForecast.textContent = `Sum across ${axisTitle.toLowerCase()} offers`;
+      } else {
+        const book = slice ? first.segments.find(s => s.id === slice.id) : first;
+        const f = book?.formulas?.[key];
+        cActual.textContent = f?.actualsFormula ?? 'Scenario input';
+        cForecast.textContent = f?.forecastFormula ?? 'Scenario input';
+      }
     }
 
-    if (cfg.showTotals && !cfg.totalsAfter) appendSummaryCells(tr, key, segment);
+    if (cfg.showTotals && !cfg.totalsAfter) appendSummaryCells(tr, key, slice);
 
     const rowIdx = gridCoords.length;
     const rowEntries = [];
+    const cmpEntry = !slice && compareMap ? readCompare(key) : null;
     groups.forEach((group, colIdx) => {
-      const value = periodValue(group, key, segment?.id);
+      const value = slice && axis !== 'offer' ? (slice.values?.[colIdx] ?? null) : periodValue(group, key, slice?.id);
       const td = tr.insertCell();
-      const b = button(formatValue(value, spec.unit, currency), event => {
-        const next = { key, group: group.label, id: segment?.id, rowIdx, colIdx };
-        onSelect(next, Boolean(event?.shiftKey || rangeMode), gridCoords);
-      });
+      const nextPayload = { key, group: group.label, id: slice?.id, label: slice?.label, axis: slice ? axis : undefined, value, rowIdx, colIdx };
+      const b = button(formatValue(value, spec.unit, currency), event => onSelect(nextPayload, Boolean(event?.shiftKey || rangeMode), gridCoords));
+      if (onInspectActuals) b.ondblclick = () => onInspectActuals(nextPayload);
       b.className = 'secondary agentic-grid-cell agentic-mono';
       if (cfg.colorBySign && spec.signed && typeof value === 'number' && value !== 0) {
         b.dataset.sign = value > 0 ? 'positive' : 'negative';
       }
-      if (selection && group.label === selection.group && (selection.id ?? undefined) === (segment?.id ?? undefined)) {
+      if (cmpEntry?.periods?.[colIdx]) {
+        const cp = cmpEntry.periods[colIdx];
+        b.title = `Baseline: ${formatValue(cp.baseline, spec.unit, currency)} · Variance: ${formatValue(cp.delta, spec.unit, currency)}`;
+      }
+      if (selection && group.label === selection.group && (selection.id ?? undefined) === (slice?.id ?? undefined)) {
         const refIdx = refs.indexOf(key);
         if (refIdx !== -1) b.dataset.agenticReference = String(refIdx + 1);
       }
-      const isPrimary = selection?.key === key && selection?.id === segment?.id && selection?.group === group.label;
-      b.setAttribute('aria-label', [spec.label, segment?.label, group.label, b.textContent].filter(Boolean).join(' · '));
+      const isPrimary = selection?.key === key && selection?.id === slice?.id && selection?.group === group.label;
+      b.setAttribute('aria-label', [spec.label, slice?.label, group.label, b.textContent].filter(Boolean).join(' · '));
       b.setAttribute('aria-pressed', String(isPrimary));
       td.append(b);
-      rowEntries.push({ key, id: segment?.id, group: group.label, value, button: b });
+      rowEntries.push({ key, id: slice?.id, group: group.label, value, button: b });
     });
     gridCoords.push(rowEntries);
 
-    if (cfg.showTotals && cfg.totalsAfter) appendSummaryCells(tr, key, segment);
+    if (cfg.showTotals && cfg.totalsAfter) appendSummaryCells(tr, key, slice);
+    appendCompareCells(tr, key, slice);
   };
 
   for (const key of visibleKeys) {
     const hasSegments = expanded.has(key) && Object.hasOwn(first.segments[0].data, key);
-    const matchingSegments = hasSegments
-      ? first.segments.filter(s => !query || s.label.toLowerCase().includes(query) || METRICS[key].label.toLowerCase().includes(query) || key.toLowerCase().includes(query))
+    const allSlices = hasSegments ? slicesForKey(key) : [];
+    const matchingSlices = hasSegments
+      ? allSlices.filter(s => !query || s.label.toLowerCase().includes(query) || METRICS[key].label.toLowerCase().includes(query) || key.toLowerCase().includes(query))
       : [];
+    const dimHeader = axis === 'offer' ? DIMENSION_LABEL : (allSlices[0]?.axisLabel || axisTitle);
     if (hasSegments && cfg.subtotalsBelow) {
-      if (cfg.showDimensionHeaders && matchingSegments.length) renderDimensionHeader();
-      for (const s of matchingSegments) renderMetricOrSegmentRow(key, s);
+      if (cfg.showDimensionHeaders && matchingSlices.length) renderDimensionHeader(dimHeader);
+      for (const s of matchingSlices) renderMetricOrSegmentRow(key, s);
       renderMetricOrSegmentRow(key);
     } else {
       renderMetricOrSegmentRow(key);
       if (hasSegments) {
-        if (cfg.showDimensionHeaders && matchingSegments.length) renderDimensionHeader();
-        for (const s of matchingSegments) renderMetricOrSegmentRow(key, s);
+        if (cfg.showDimensionHeaders && matchingSlices.length) renderDimensionHeader(dimHeader);
+        for (const s of matchingSlices) renderMetricOrSegmentRow(key, s);
       }
     }
   }
