@@ -194,13 +194,13 @@
         "name": "Commerce theme profile",
         "owner": "github.com/huijoohwee/agentic-design-system",
         "repository": "github.com/huijoohwee/agentic-design-system",
-        "revision": "c2f5ebf31d828a0e5b41caec76ed6b11a813843e",
+        "revision": "ac28e271c8d91851c156374754cca073b343b72f",
         "source": "./tokens/commerce-profile.json",
         "projection": {
           "path": "./vendor/commerce-theme.css",
-          "digest": "sha256:90077db641256cc4c43d618707f64ae0a3d16cf0afc61e573e6cbe9a0dcb54cb"
+          "digest": "sha256:d637df8fd071bfc796fa83d6dafb8ff813b89ca803be14c6a878d1ab6abbac5d"
         },
-        "digest": "sha256:b67e0ee110c32f113e1296b950602ed649fdf222e4557b000a72e9e487aefe4e",
+        "digest": "sha256:08de867b117435b42e9ebc81a86bfb2953a70a59f1aa95f864d6df2d84f04dd5",
         "scope": [
           "commerce",
           "shop",
@@ -330,7 +330,7 @@
   "iconLibrary": {
     "schema": "agentic-design-system/icon-library/v1",
     "path": "icons.json",
-    "version": "1.4.0",
-    "digest": "sha256:0ff7210da4c9594adca2807b7e439abbcfe32771115d3d9327d5c22cfdd40ef6"
+    "version": "1.5.0",
+    "digest": "sha256:4012220bdd2ee9bb3b3e67899e05758ad3cc8516bf22f4217684721f7d66d6b2"
   }
 }
