@@ -49,33 +49,33 @@ const pitchDeckRoles = Object.freeze([
 const gatewaySources = {
   "guideline/prd-tad-adr-mvp-gtm": {
     "reference_id": "guideline/prd-tad-adr-mvp-gtm",
-    "version": "3.5.1",
-    "revision": "1325c9635b841be8f63d628ad9fffc1d731cf6cb",
-    "digest": "2bfe506681780ffe609eec676e61fe7ee5e5080edd3f26802c50217ee248bb88"
+    "version": "3.5.2",
+    "revision": "f2f031b300bf7e45b04d19974113b645d183c345",
+    "digest": "3d4940affeaa6b63e412faa601c2ff9e2661ef2c172331c32730b99bc29ae9a5"
   },
   "guideline/pitch-deck": {
     "reference_id": "guideline/pitch-deck",
-    "version": "1.3.0",
-    "revision": "1325c9635b841be8f63d628ad9fffc1d731cf6cb",
-    "digest": "eb183c27c0109029c523c45c99b8f6bf0525342532bd72d814cea34032199211"
+    "version": "1.3.1",
+    "revision": "f2f031b300bf7e45b04d19974113b645d183c345",
+    "digest": "f555c58a2d7708874e1ae1e74cfb97180626ce3fbddc154e62ba5407ed203d19"
   },
   "guideline/business-plan": {
     "reference_id": "guideline/business-plan",
-    "version": "1.2.1",
-    "revision": "1325c9635b841be8f63d628ad9fffc1d731cf6cb",
-    "digest": "2f0d9a975a6f9f05b0f5a04a876dbd93d824e07449ea8490de04fece43e4bae1"
+    "version": "1.2.2",
+    "revision": "f2f031b300bf7e45b04d19974113b645d183c345",
+    "digest": "ad7575e2dd0b7b23f26f681dfbdac6b4a0f0ce2e9113d51595b45cf7040c5b9b"
   },
   "guideline/financial-model": {
     "reference_id": "guideline/financial-model",
-    "version": "1.2.0",
-    "revision": "1325c9635b841be8f63d628ad9fffc1d731cf6cb",
-    "digest": "795293db57eedda976c7ee91cfc8ce4d474910497e9f9513bac5e24930954818"
+    "version": "1.2.1",
+    "revision": "f2f031b300bf7e45b04d19974113b645d183c345",
+    "digest": "bf1c45babef585618b0eb8ee53022834eb1f2952b0b8e2fc53a7355ab31eb382"
   },
   "guideline/pd-bp-fm": {
     "reference_id": "guideline/pd-bp-fm",
-    "version": "2.2.1",
-    "revision": "1325c9635b841be8f63d628ad9fffc1d731cf6cb",
-    "digest": "3089f3126485098e4be3cc6218af74862ec73259d40ce1d9f29956147826c46b"
+    "version": "2.2.2",
+    "revision": "f2f031b300bf7e45b04d19974113b645d183c345",
+    "digest": "0c58c320442d6013aee5d266b4a8d88cdc17c4326cab80450052658007eb6e91"
   }
 };
 // End Gateway guideline projection
