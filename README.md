@@ -29,6 +29,9 @@ keep Dev evidence separate from a collected dollar or production release.
 The [native workspaces](docs/native-commerce-workspaces.md) share shopper/merchant WebMCP actions
 with the human UI. Merchant agents can stage proposals; operator review and an atomic live-version
 check precede publication. Credentials stay in tab memory, and no new dependencies were added.
+[The protocol interoperability boundary](docs/protocol-interoperability.md) describes how pinned Gateway
+UCP/ACP descriptors can map to these existing actions while preserving the browser confirmation and
+settlement fences.
 [Mercur experience coverage](docs/mercur-experience-parity.md) maps the native catalog, vendor preview
 and admin tables to verified workflows and identifies the remaining backend gaps.
 The public `/agentic-commerce-os/` route uses the local-first artifact: shopper preview,
