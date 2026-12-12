@@ -35,12 +35,12 @@ jobs:
           cache: npm
 
       - name: Enforce shared owner reuse
-        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@24729b991b83c121d91c3bfbd64fae0c4ae2f675
+        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@f847f8173c046a93a2eb07c63a4dd25da8016afc
         with:
           baseline: 3898af8a485c13c6c323173ee8ca74474b8c5d37
 
       - name: Qualify registered fleet reuse
-        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@24729b991b83c121d91c3bfbd64fae0c4ae2f675
+        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@f847f8173c046a93a2eb07c63a4dd25da8016afc
 
       - name: Verify public Agentic Base source
         run: git ls-remote https://github.com/huijoohwee/agentic-base.git HEAD
@@ -52,9 +52,6 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm rebuild --no-audit --no-fund
 
-      - name: Verify Gateway guideline sources in the assembled SME pack
-        run: node scripts/project-guideline-sources.mjs
-
       - name: Set up Commerce verification runtime
         uses: ./.github/actions/setup-commerce-runtime
 
@@ -62,6 +59,3 @@ jobs:
       # deployment authority. Those remain fail-closed under `npm run check`.
       - name: Run protected source Integration Gate
         run: npm run check:integration
-
-      - name: Exercise the registered Geo projection in listings
-        run: npm run check:geo

@@ -79,7 +79,19 @@ test('protected integration runs shared ADLC evaluations before product checks',
     'npm run check:adlc && npm run check:evidence-contract && npm run check:implementation');
   const policy = JSON.parse(await readFile(new URL('.agentic-os-validation.json', root), 'utf8'));
   assert.deepEqual(policy.always, ['adlc', 'evidence-contract']);
-  assert.deepEqual(policy.fallback, ['implementation']);
+  const namedInputs = policy.checks.find(check => check.id === 'named').inputs;
+  for (const path of policy.checks.flatMap(check => check.inputs))
+    assert.ok(namedInputs.some(prefix => path === prefix || prefix.endsWith('/') && path.startsWith(prefix)), path);
+  const ids = [...policy.always, ...policy.fallback];
+  const commands = ids.map(id => policy.checks.find(check => check.id === id).command.join(' '));
+  const source = pkg.scripts['check:integration:source']
+    .replace('npm run check:implementation', pkg.scripts['check:implementation'])
+    .replace('npm run test &&', pkg.scripts.test + ' &&');
+  assert.deepEqual(commands.sort(), source.split(' && ').sort());
+  assert.equal(new Set(commands).size, commands.length);
+  assert.match(pkg.scripts['check:named'], /npm run check:local-first\b/);
+  assert.match(pkg.scripts['check:local-first'], /project-guideline-sources\.mjs.*test\/local-first\/\*\.test\.mjs/);
+  assert.doesNotMatch(workflow, /project-guideline-sources|npm run check:geo/);
   assert.ok(!policy.checks.some(check => check.command.includes('check:evidence')));
   assert.match(workflow, /^\s+run: npm run check:integration$/m);
   assert.equal(pkg.scripts.check, 'npm run check:integration && npm run check:evidence');
