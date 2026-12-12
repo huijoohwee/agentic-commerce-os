@@ -15,7 +15,14 @@
     "evidence-contract"
   ],
   "fallback": [
-    "implementation"
+    "types",
+    "typecheck",
+    "domain",
+    "unit",
+    "workers",
+    "named",
+    "dev-dry-run",
+    "production-dry-run"
   ],
   "checks": [
     {
@@ -169,18 +176,6 @@
         "scripts/",
         "config/"
       ],
-      "requires": [],
-      "reuse": "never",
-      "timeoutMs": 900000
-    },
-    {
-      "id": "implementation",
-      "command": [
-        "npm",
-        "run",
-        "check:implementation"
-      ],
-      "inputs": [],
       "requires": [],
       "reuse": "never",
       "timeoutMs": 900000

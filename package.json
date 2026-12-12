@@ -80,7 +80,7 @@
     "build:durable-host": "node scripts/local-host/build.ts --listing",
     "start:durable-host": "node node_modules/.cache/commerce-listing-host/commerce-listing-host.mjs",
     "check:admission": "node --test test/admission/*.test.mjs",
-    "check:geo": "node scripts/agentic-geo-projection.mjs && node --test test/local-first/listing-geo.test.mjs"
+    "check:geo": "node --test test/local-first/listing-geo.test.mjs"
   },
   "dependencies": {
     "@cloudflare/sandbox": "0.12.9",
@@ -95,7 +95,7 @@
     "@playwright/test": "1.62.1",
     "@types/node": "26.3.0",
     "agentic-design-system": "github:huijoohwee/agentic-design-system#ac00a39a8016bc9be4abfa95d10f865d344be730",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/24729b991b83c121d91c3bfbd64fae0c4ae2f675",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/f847f8173c046a93a2eb07c63a4dd25da8016afc",
     "fast-check": "4.9.0",
     "rolldown": "1.2.5",
     "typescript": "5.9.3",
