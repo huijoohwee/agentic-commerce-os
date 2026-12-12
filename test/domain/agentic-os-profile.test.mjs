@@ -34,8 +34,11 @@ test('repository profile pins protected ADLC and exact clean-worktree removal', 
 test('package scripts and dependency pin the exact governing runtime', async () => {
   const pkg = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
 
-  assert.equal(pkg.devDependencies['agentic-os'],
-    'https://codeload.github.com/huijoohwee/agentic-os/tar.gz/71dc90104b2745aa6794c910ee2ec14b69b252ec');
+  const owner = pkg.devDependencies['agentic-os'];
+  assert.match(owner, /^https:\/\/codeload\.github\.com\/huijoohwee\/agentic-os\/tar\.gz\/[0-9a-f]{40}$/);
+  const ci = await readFile(new URL('.github/workflows/ci.yml', root), 'utf8');
+  for (const action of ['owner-reuse', 'fleet-reuse'])
+    assert.ok(ci.includes('huijoohwee/agentic-os/.github/actions/' + action + '@' + owner.split('/').at(-1)));
   const lock = JSON.parse(await readFile(new URL('package-lock.json', root), 'utf8'));
   assert.equal(lock.packages[''].devDependencies['agentic-os'], pkg.devDependencies['agentic-os']);
   assert.equal(lock.packages['node_modules/agentic-os'].resolved, pkg.devDependencies['agentic-os']);
@@ -45,6 +48,7 @@ test('package scripts and dependency pin the exact governing runtime', async () 
     doctor: pkg.scripts.doctor,
     lane: pkg.scripts.lane,
     land: pkg.scripts.land,
+    end: pkg.scripts.end,
     release: pkg.scripts['release:common'],
     status: pkg.scripts.status,
     reap: pkg.scripts.reap,
@@ -55,6 +59,7 @@ test('package scripts and dependency pin the exact governing runtime', async () 
     doctor: 'agentic-os doctor',
     lane: 'agentic-os start',
     land: 'agentic-os land',
+    end: 'agentic-os release-common complete-adlc --apply',
     release: 'agentic-os release-common',
     status: 'agentic-os status',
     reap: 'agentic-os reap',
