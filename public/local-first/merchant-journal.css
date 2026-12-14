@@ -1,5 +1,5 @@
 #merchant-journal-root { min-width: 0; }
-.merchant-journal { display: grid; width: min(100%, 980px); gap: 16px; margin-inline: auto; color: var(--commerce-text, #202a35); }
+.merchant-journal { display: grid; width: min(100%, 980px); gap: 16px; margin-inline: auto; color: var(--commerce-ink, #202a35); }
 .merchant-journal :where(h1, h2, h3, h4, p) { margin-block: 0; }
 .merchant-journal h1 { font-size: clamp(1.45rem, 4vw, 2rem); letter-spacing: -.035em; }
 .merchant-journal h2 { font-size: 1.15rem; }
@@ -20,7 +20,7 @@
 .merchant-journal-footnote, .merchant-journal-receipt { color: var(--commerce-text-muted, #586777); font-size: .76rem; line-height: 1.45; overflow-wrap: anywhere; }
 .merchant-journal-status { min-height: 1.4em; padding: 10px 12px; border-radius: 8px; background: var(--commerce-surface-subtle, #f4f7f9); }
 .merchant-journal-status:empty { display: none; }
-.merchant-journal-status.is-error, .merchant-journal-error { color: var(--commerce-status-danger, #9a2f24); }
+.merchant-journal-status.is-error, .merchant-journal-error { color: var(--commerce-status-negative, #9a2f24); }
 .merchant-journal :where(.panel, .merchant-journal-settings, .merchant-journal-draft-card) { min-width: 0; padding: 15px; border: 1px solid var(--commerce-border, #cbd3dd); border-radius: 12px; background: var(--commerce-surface, #fff); }
 .merchant-journal-settings summary { min-height: 28px; font-weight: 650; cursor: pointer; }
 .merchant-journal-settings-form, .merchant-journal-note form, .merchant-journal-line-form { display: grid; gap: 12px; }
