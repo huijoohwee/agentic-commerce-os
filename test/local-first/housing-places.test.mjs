@@ -36,3 +36,19 @@ test('local GeoJSON accepts caller categories and rejects ambiguous IDs, invalid
   for (const value of ['{}', dataset([null]), dataset([invalid]), dataset([missing]), dataset([feature(1),feature('1')]),
     dataset(Array.from({length:101}, (_, i) => feature(i)))]) assert.throws(() => readPlaces(value))
 })
+
+test('attributed transit stop collections fit a single search and survive local point-only storage', async () => {
+  const { searchPoints } = await import('../../public/local-first/housing-nearby-storage.js')
+  const packet = { type:'FeatureCollection', transit:{schema:'transit-stops/v1',kind:'model'},
+    attribution:{source:'Test',licence:'Fixture',accessedOn:'2026-01-01',inputSha256:'a'.repeat(64)},
+    features:Array.from({length:184},(_,i)=>({...feature(String(i)),properties:{name:'Stop '+i,category:'Transit'}})) }
+  const read = () => readPlaces(JSON.stringify(packet))
+  const rows = read()
+  assert.equal(rows.length,184)
+  assert.deepEqual(readPlaces(JSON.stringify(searchPoints(rows))).stopCredit, packet.attribution)
+  packet.features[0].properties.category='Food'
+  assert.throws(read)
+  packet.features[0].properties.category='Transit'
+  packet.attribution.licence=''
+  assert.throws(read)
+})

@@ -22,22 +22,34 @@ export function readPlaces(text) {
 }
 
 export function readPlaceCollection(data) {
-  if (data?.type !== 'FeatureCollection' || !Array.isArray(data.features) || data.features.length > maxPlaces) {
-    throw Error('Choose a GeoJSON FeatureCollection with up to 100 points.')
+  const transit = data?.transit?.schema === 'transit-stops/v1'
+  const limit = transit ? 250 : maxPlaces
+  const credit = data?.attribution
+  if (transit && (!textField(credit?.source, 160) || !textField(credit.licence, 160) ||
+      !/^\d{4}-\d{2}-\d{2}$/u.test(credit.accessedOn) ||
+      !/^[0-9a-f]{64}$/u.test(credit.inputSha256) ||
+      new TextEncoder().encode(JSON.stringify(data)).length > maxPlaceBytes)) throw Error('Check transit stop source, licence, date and file size.')
+  if (data?.type !== 'FeatureCollection' || !Array.isArray(data.features) || data.features.length > limit) {
+    throw Error('Choose a GeoJSON FeatureCollection with up to ' + limit + ' points.')
   }
   const ids = new Set()
-  return data.features.map((feature, index) => {
+  const places = data.features.map((feature, index) => {
     const point = feature?.geometry?.coordinates, properties = feature?.properties
     const id = Number.isSafeInteger(feature?.id) ? String(feature.id) : feature?.id
     if (feature?.type !== 'Feature' || feature.geometry?.type !== 'Point' ||
         !Array.isArray(point) || point.length !== 2 || !Number.isFinite(point[0]) || Math.abs(point[0]) > 180 ||
         !Number.isFinite(point[1]) || Math.abs(point[1]) > 90 || !textField(properties?.name, 100) ||
-        !textField(properties?.category, 60) || !textField(id, 100) || ids.has(id.trim())) {
+        (transit && properties.category !== 'Transit') || !textField(properties?.category, 60) || !textField(id, 100) || ids.has(id.trim())) {
       throw Error('Check point ' + (index + 1) + ' for longitude, latitude, name, category and a unique feature ID.')
     }
     ids.add(id.trim())
     return { id: id.trim(), name: properties.name.trim(), category: properties.category.trim(), point }
   })
+  if (transit) {
+    const { source, licence, accessedOn, inputSha256 } = credit
+    Object.defineProperty(places, 'stopCredit', { value: Object.freeze({ source, licence, accessedOn, inputSha256 }) })
+  }
+  return places
 }
 
 export function nearbyPlaces(places, origin, category, limit) {
