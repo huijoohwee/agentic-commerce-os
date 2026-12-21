@@ -153,6 +153,12 @@ function syncSource(sourceRoot, expectedRevision) {
   collectionPin.revision = expectedRevision;
   collectionPin.sha256 = hash(sourceBytes(collectionPin.path));
   writeJson(join(ROOT, 'config/collection-layout.pin.json'), collectionPin);
+  const rendererPin = json(join(ROOT, 'config/dashboard-renderer.pin.json'));
+  const rendererBytes = sourceBytes(rendererPin.path);
+  writeFileSync(join(localFirst, 'dashboard.js'), rendererBytes);
+  rendererPin.revision = expectedRevision;
+  rendererPin.sha256 = hash(rendererBytes);
+  writeJson(join(ROOT, 'config/dashboard-renderer.pin.json'), rendererPin);
   const toolbarPin = json(join(ROOT, 'config/toolbar.pin.json'));
   toolbarPin.revision = expectedRevision;
   toolbarPin.sha256 = hash(sourceBytes('site/toolbar.css'));
