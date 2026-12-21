@@ -6,6 +6,16 @@ function replace(node, ...children) {
   else { node.children = []; node.append(...children) }
 }
 
+const selectionTargetPattern = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/u
+
+function setSelectionTarget(element, target) {
+  if (target === undefined) return
+  if (typeof target !== 'string' || !selectionTargetPattern.test(target)) {
+    throw new TypeError('Invalid map selection target')
+  }
+  element.setAttribute('data-selection-target', target)
+}
+
 /**
  * The host owns the map engine, data, camera and selection.
  * `onDismiss` fires on Escape while the host shows the selection region (`selection.hidden` is false);
@@ -14,6 +24,7 @@ function replace(node, ...children) {
 export function createMapPanel(doc, {
   title, fitLabel, onFit, credit, onDismiss,
   toggleLabel, expandedLabel, onToggle, expanded = false,
+  selectionTarget,
 }) {
   const hasToggle = toggleLabel !== undefined || onToggle !== undefined || expandedLabel !== undefined
   if (hasToggle && (!toggleLabel || typeof onToggle !== 'function' || typeof expanded !== 'boolean' ||
@@ -71,6 +82,8 @@ export function createMapPanel(doc, {
   viewport.className = 'agentic-map-viewport'
   const selection = doc.createElement('section')
   selection.className = 'agentic-map-selection'
+  if (selectionTarget !== undefined) selection.setAttribute('aria-label', title + ' selection')
+  setSelectionTarget(selection, selectionTarget)
   selection.hidden = true
   const status = doc.createElement('p')
   status.className = 'agentic-map-status'
@@ -92,13 +105,14 @@ export function createMapPanel(doc, {
 const markerDocs = new WeakMap()
 
 /** Native button for map engines which accept an HTML marker. */
-export function createMapMarker(doc, { label, glyph, badge, onSelect }) {
+export function createMapMarker(doc, { label, glyph, badge, onSelect, selectionTarget }) {
   const button = doc.createElement('button')
   button.type = 'button'
   button.className = 'agentic-map-marker'
   button.title = label
   button.setAttribute('aria-label', label)
   button.setAttribute('aria-pressed', 'false')
+  setSelectionTarget(button, selectionTarget)
   const mark = doc.createElement('span')
   mark.className = 'agentic-map-marker-glyph'
   mark.textContent = glyph
@@ -140,29 +154,34 @@ export function setMapMarkerBadge(marker, badge) {
 }
 
 /** Pointer-safe floating route summary callout for `.agentic-map-viewport` (hidden when empty). */
-export function createMapRouteCallout(doc, { label = 'Active route' } = {}) {
+export function createMapRouteCallout(doc, { label = 'Active route', selectionTarget } = {}) {
   if (!doc?.createElement || !label || typeof label !== 'string') {
     throw new TypeError('Invalid map route callout binding')
   }
-  const element = doc.createElement('p')
+  const element = doc.createElement('section')
   element.className = 'agentic-map-route-callout'
-  element.setAttribute('role', 'status')
+  element.setAttribute('role', 'region')
   element.setAttribute('aria-label', label)
+  setSelectionTarget(element, selectionTarget)
+  if (selectionTarget) element.style?.setProperty('pointer-events', 'auto')
+  const status = doc.createElement('span')
+  status.setAttribute('role', 'status')
+  element.append(status)
   element.hidden = true
   function setText(text) {
     if (text !== undefined && text !== null && typeof text !== 'string') {
       throw new TypeError('Map route callout text must be a string')
     }
     const value = text ? text.trim() : ''
-    element.textContent = value
+    status.textContent = value
     element.hidden = !value
     return value
   }
   function clear() {
-    element.textContent = ''
+    status.textContent = ''
     element.hidden = true
   }
-  return { element, setText, clear }
+  return { element, status, setText, clear }
 }
 
 /** Toggle the non-destructive hover/focus preview attribute on a marker, group wrapper, or SVG place node. */
@@ -179,7 +198,7 @@ export function setMapMarkerPreview(target, preview) {
 let groupSerial = 0
 
 /** Pins that share one screen point. Choosing a member calls onSelect(id); the host owns the members and their camera. */
-export function createMapGroupMarker(doc, { label, countLabel, members, onSelect, onActivate }) {
+export function createMapGroupMarker(doc, { label, countLabel, members, onSelect, onActivate, selectionTarget }) {
   if (!Array.isArray(members) || members.length < 2 || typeof onSelect !== 'function' ||
       onActivate !== undefined && typeof onActivate !== 'function') {
     throw new TypeError('Invalid map group marker binding')
@@ -191,6 +210,7 @@ export function createMapGroupMarker(doc, { label, countLabel, members, onSelect
   toggle.className = 'agentic-map-marker agentic-map-marker--group'
   toggle.title = label
   toggle.setAttribute('aria-label', label)
+  setSelectionTarget(toggle, selectionTarget)
   toggle.setAttribute('aria-expanded', 'false')
   const mark = doc.createElement('span')
   mark.className = 'agentic-map-marker-glyph'

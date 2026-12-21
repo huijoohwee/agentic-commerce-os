@@ -173,7 +173,7 @@
         "id": "agentic-design-system",
         "name": "Agentic Design System",
         "repository": "github.com/huijoohwee/agentic-design-system",
-        "revision": "2654029c6b930412fd83eac5751ed988feecc37f",
+        "revision": "36bc1cd7e39112dedc8fb9c19c6159abc2de9d24",
         "scopes": [
           "shared-ui"
         ],
@@ -183,7 +183,7 @@
           {
             "path": "site/tokens/shared-ui-profile.json",
             "kind": "native",
-            "digest": "sha256:f1ff7d4e0c012c7f05b152d6507d10b7f6241a9e246ea0c8f66b767dd10df34c"
+            "digest": "sha256:cb818624eed42372c71186bffd3155826fd627dff8f8f495e16edba206bc8553"
           }
         ]
       }
@@ -302,9 +302,9 @@
         "name": "Shared UI profile",
         "owner": "github.com/huijoohwee/agentic-design-system",
         "repository": "github.com/huijoohwee/agentic-design-system",
-        "revision": "2654029c6b930412fd83eac5751ed988feecc37f",
+        "revision": "36bc1cd7e39112dedc8fb9c19c6159abc2de9d24",
         "source": "./tokens/shared-ui-profile.json",
-        "digest": "sha256:f1ff7d4e0c012c7f05b152d6507d10b7f6241a9e246ea0c8f66b767dd10df34c",
+        "digest": "sha256:cb818624eed42372c71186bffd3155826fd627dff8f8f495e16edba206bc8553",
         "scope": [
           "shared-interface"
         ],
@@ -322,7 +322,7 @@
         "consumerPins": [],
         "projection": {
           "path": "./vendor/shared-ui-profile.css",
-          "digest": "sha256:b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740"
+          "digest": "sha256:025d3fd7387487795533fd604d5e74fe866402ebc46c6f03c3992822d8d15cd3"
         }
       }
     ]
