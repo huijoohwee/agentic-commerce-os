@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const EXPECTED = Object.freeze({
+  'dropdown-menu.js': ['agentic-design-system', 'site/dropdown-menu.js'],
   'source-explorer.js': ['agentic-design-system', 'site/source-explorer.js'],
   'planning-explorer.css': ['agentic-design-system', 'site/source-explorer.css'],
   'schema.mjs': ['agentic-sheets', 'sheets/schema.mjs'],
