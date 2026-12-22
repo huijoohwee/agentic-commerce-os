@@ -22,13 +22,14 @@
 /* Shared geometry for native and React trees. */
 :where(.agentic-tree, .agentic-tree-row, .agentic-tree-slot, .agentic-tree-label, .agentic-tree-title, .agentic-tree-section-label) {
   --agentic-tree-slot-size: var(--agentic-icon-size-default, 1rem);
+  --agentic-tree-control-size: var(--agentic-control-height);
   --agentic-tree-inset: var(--agentic-control-padding-inline, .5rem);
-  --agentic-tree-indent: calc(var(--agentic-tree-slot-size) + var(--agentic-control-padding-block, .25rem));
+  --agentic-tree-indent: calc(var(--agentic-tree-control-size) + var(--agentic-control-padding-block, .25rem));
   --agentic-tree-guide-hit: var(--agentic-tree-slot-size);
 }
 .agentic-tree { min-inline-size: 0; }
 .agentic-tree-row { position: relative; display: flex; align-items: center; min-inline-size: 0; padding-inline-start: calc(var(--agentic-tree-depth, 0) * var(--agentic-tree-indent)); }
-.agentic-tree-slot { display: inline-flex; flex: none; align-items: center; justify-content: center; margin-inline-start: var(--agentic-tree-inset); inline-size: var(--agentic-tree-slot-size); block-size: var(--agentic-tree-slot-size); }
+.agentic-tree-slot { display: inline-flex; flex: none; align-items: center; justify-content: center; margin-inline-start: var(--agentic-tree-inset); inline-size: var(--agentic-tree-control-size); block-size: var(--agentic-tree-control-size); }
 .agentic-tree-slot .agentic-icon { inline-size: var(--agentic-tree-slot-size); block-size: var(--agentic-tree-slot-size); }
 .agentic-tree-disclosure, .agentic-tree-guide { color: inherit; background: transparent; border: 0; font: inherit; cursor: pointer; }
 .agentic-tree-disclosure { padding: 0; border-radius: var(--agentic-control-radius, .25rem); }
@@ -36,8 +37,8 @@
 .agentic-tree-chevron[aria-hidden=true] { display: inline-flex; }
 .agentic-tree-chevron[data-expanded=false] { transform: rotate(-90deg); }
 .agentic-tree-label { flex: 1; min-inline-size: 0; }
-.agentic-tree-title { padding-inline-start: calc(var(--agentic-tree-inset) * 2 + var(--agentic-tree-slot-size)); font-size: var(--agentic-font-size-body, .875rem); line-height: var(--agentic-line-height-body, 1.25rem); font-family: var(--agentic-font-sans); }
-.agentic-tree-guide { position: absolute; inset-block: 0; inset-inline-start: calc(var(--agentic-tree-inset) + var(--agentic-tree-slot-size) / 2 + var(--agentic-tree-guide-depth, 0) * var(--agentic-tree-indent) - var(--agentic-tree-guide-hit) / 2); inline-size: var(--agentic-tree-guide-hit); padding: 0; opacity: .3; }
+.agentic-tree-title { padding-inline-start: calc(var(--agentic-tree-inset) * 2 + var(--agentic-tree-control-size)); font-size: var(--agentic-font-size-body, .875rem); line-height: var(--agentic-line-height-body, 1.25rem); font-family: var(--agentic-font-sans); }
+.agentic-tree-guide { position: absolute; inset-block: 0; inset-inline-start: calc(var(--agentic-tree-inset) + var(--agentic-tree-control-size) / 2 + var(--agentic-tree-guide-depth, 0) * var(--agentic-tree-indent) - var(--agentic-tree-guide-hit) / 2); inline-size: var(--agentic-tree-guide-hit); padding: 0; opacity: .3; }
 .agentic-tree-guide::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 50%; border-inline-start: 1px solid currentColor; }
 .agentic-tree-guide:hover { opacity: .6; }
 
