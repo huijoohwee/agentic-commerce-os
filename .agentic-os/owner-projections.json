@@ -59,6 +59,11 @@
     "source": "site/collection-layout.css",
     "pin": "08b873f59b4ed729e5b8075ec24a5246bb2e047e"
   },
+  "public/local-first/dropdown-menu.js": {
+    "owner": "agentic-design-system",
+    "source": "site/dropdown-menu.js",
+    "pin": "08b873f59b4ed729e5b8075ec24a5246bb2e047e"
+  },
   "public/local-first/exchange.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/exchange.mjs",
