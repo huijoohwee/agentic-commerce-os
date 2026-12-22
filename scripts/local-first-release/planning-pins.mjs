@@ -29,6 +29,14 @@ export function verifyPlanningPins() {
       throw Error('Planning source differs from pin: ' + asset);
     }
   }
+  const staticRelease = JSON.parse(fs.readFileSync('config/design-system-static-release.json'));
+  if (staticRelease.source.revision !== snapshot['agentic-design-system'])
+    throw Error('Planning tree and shared icons must use the same design-system revision');
+  for (const asset of ['toolbar-icons.js', 'icons.json']) {
+    const entry = staticRelease.files.find(file => file.path === asset);
+    const digest = createHash('sha256').update(fs.readFileSync('public/local-first/' + asset)).digest('hex');
+    if (!entry || entry.sha256 !== digest) throw Error('Planning shared icon projection differs: ' + asset);
+  }
   const sheets = pins.filter(pin => pin.owner === 'agentic-sheets');
   if (new Set(sheets.map(pin => pin.revision)).size !== 1 ||
     snapshot['agentic-sheets'] !== sheets[0]?.revision) throw Error('Sheets modules must share one owner revision');
