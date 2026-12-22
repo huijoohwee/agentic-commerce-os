@@ -1,4 +1,5 @@
 import { createDesignIcon } from './toolbar-icons.js';
+import { menuOptionClassName } from './dropdown-menu.js';
 
 export const SOURCE_FOLDER_ROOT_PATH = '';
 
@@ -133,7 +134,7 @@ export function mountSourceExplorer(host, { items, label = 'Source files', selec
             const glyph = createDesignIcon(folder ? 'ChevronDown' : sourceTreeFileIcon(node.label), document);
             if (folder) { glyph.classList.add('agentic-tree-chevron'); glyph.dataset.expanded = String(open); }
             slot.append(glyph);
-            row.className = 'agentic-tree-label';
+            row.className = 'agentic-tree-label ' + menuOptionClassName(false);
             row.textContent = node.label;
             wrapper.append(slot, row);
             wrapper.onpointerenter = () => { hoverKey = node.key; updateGuides(); };
