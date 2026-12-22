@@ -84,7 +84,7 @@ function syncSource(sourceRoot, expectedRevision) {
   // Read only immutable Git blobs. Untracked plans and another writer's working
   // bytes cannot enter the projection or force a second checkout.
   const localControls = LOCAL_CONTROLS.map(file => ['site/' + file, file]);
-  const blobs = new Map([...FILES, ...localControls].map(([file]) => {
+  const blobs = new Map([...FILES, ...localControls, ['site/dashboard.mjs', 'dashboard.js']].map(([file]) => {
     const mode = execFileSync('git', ['-C', source, 'ls-tree', expectedRevision, '--', file], { encoding: 'utf8' });
     if (!mode.startsWith('100644 blob ')) fail('source_file_invalid');
     const bytes = execFileSync('git', ['-C', source, 'show', `${expectedRevision}:${file}`], { maxBuffer: 500000 });

@@ -15,7 +15,7 @@ export function panelHeadingFontSizePx(depth, presentation = false) {
 export const PANEL_SECTION = Object.freeze({
   section: 'agentic-panel-section', header: 'agentic-panel-section-header',
   title: 'agentic-panel-section-title', actions: 'agentic-panel-section-actions',
-  body: 'agentic-panel-section-body', scroll: 'agentic-panel-scroll-region',
+  body: 'agentic-panel-section-body', content: 'agentic-panel-section-content', description: 'agentic-panel-section-description', scroll: 'agentic-panel-scroll-region',
   defaultCollapsed: true, expand: 'Expand section', collapse: 'Collapse section',
   expandAll: 'Expand All', collapseAll: 'Collapse All',
 })
