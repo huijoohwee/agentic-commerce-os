@@ -1,4 +1,5 @@
 import { createDesignIcon } from './toolbar-icons.js';
+import { createDisclosureChevron } from './panel-section.js';
 import { menuOptionClassName } from './dropdown-menu.js';
 
 export const SOURCE_FOLDER_ROOT_PATH = '';
@@ -131,8 +132,7 @@ export function mountSourceExplorer(host, { items, label = 'Source files', selec
                 slot.setAttribute('aria-label', (open ? 'Collapse' : 'Expand') + ' folder ' + node.label);
                 slot.setAttribute('aria-expanded', String(open));
             }
-            const glyph = createDesignIcon(folder ? 'ChevronDown' : sourceTreeFileIcon(node.label), document);
-            if (folder) { glyph.classList.add('agentic-tree-chevron'); glyph.dataset.expanded = String(open); }
+            const glyph = folder ? createDisclosureChevron(document, open, 'start') : createDesignIcon(sourceTreeFileIcon(node.label), document);
             slot.append(glyph);
             row.className = 'agentic-tree-label ' + menuOptionClassName(false);
             row.textContent = node.label;

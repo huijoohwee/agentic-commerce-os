@@ -1,5 +1,5 @@
 import { createDesignIcon } from './toolbar-icons.js';
-import { PANEL_SECTION, createPanelSectionSummary, setPanelSectionExpanded } from './panel-section.js';
+import { PANEL_SECTION, createDisclosureChevron, createPanelSectionSummary, setPanelSectionExpanded } from './panel-section.js';
 import { mountCollectionLayoutPicker } from './collection-layout.js';
 
 export const skillsCommandsTab = Object.freeze({ key: 'skills-commands', label: 'Skills & Commands', icon: 'SquareTerminal' });
@@ -80,8 +80,7 @@ export function mountSkillsCommandsHeader(host, onChange) {
   const disclosure = button(PANEL_SECTION.collapseAll, '', () => toggleGroups?.());
   disclosure.className = 'agentic-toolbar-item agentic-panel-expand-collapse-all';
   disclosure.dataset.iconOnly = '';
-  const disclosureIcon = createDesignIcon('ChevronsDown', doc);
-  disclosureIcon.classList.add('agentic-disclosure-chevron');
+  const disclosureIcon = createDisclosureChevron(doc, true, 'down', true);
   disclosure.append(disclosureIcon);
   disclosure.hidden = true;
   const disclosureActions = element(doc, 'div', 'agentic-panel-section-actions agentic-skills-disclosure');
@@ -100,6 +99,7 @@ export function mountSkillsCommandsHeader(host, onChange) {
       const label = collapsed ? PANEL_SECTION.expandAll : PANEL_SECTION.collapseAll;
       disclosure.title = label;
       disclosure.dataset.collapsed = String(collapsed);
+      disclosureIcon.dataset.expanded = String(!collapsed);
       disclosure.setAttribute('aria-label', label);
     },
     destroy() { picker.destroy(); header.remove(); subtitle.remove(); actions.remove(); search.remove(); },
