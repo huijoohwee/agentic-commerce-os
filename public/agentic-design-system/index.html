@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./floating-panel.css">
   <link rel="stylesheet" href="./hover.css">
   <link rel="stylesheet" href="./toolbar.css">
+  <link rel="stylesheet" href="./source-explorer.css">
   <link rel="stylesheet" href="./registry.css">
     <link rel="stylesheet" href="./collection-layout.css">
 </head>
@@ -48,6 +49,12 @@
           <li class="agentic-collection-item" data-layout="list">Draft report</li>
         </ul>
       </section>
+      <section class="agentic-dashboard-card" aria-labelledby="tree-preview-title">
+        <h2 id="tree-preview-title">Shared tree controls</h2>
+        <p class="agentic-dashboard-description">Hover or select a file to reveal its ancestor guides. Use the folder controls or arrow keys to navigate.</p>
+        <div id="tree-preview"></div>
+        <p id="tree-preview-status" class="agentic-dashboard-description" aria-live="polite"></p>
+      </section>
       <ul id="catalog-grid" class="agentic-dashboard-grid" data-columns="2" aria-label="Native owners and candidate token profiles"></ul>
       <p id="catalog-empty" class="agentic-dashboard-card" hidden>No matching registry records.</p>
     </section>
@@ -69,7 +76,7 @@
               <section class="agentic-panel-surface agentic-panel-bottom" aria-label="BottomPanel preview"><header class="agentic-panel-header"><h4 class="agentic-panel-title">BottomPanel</h4><span>Console</span></header><div class="agentic-panel-body"><p>Responsive, scrollable workspace content.</p></div></section>
             </div>
           </div>
-          <details class="agentic-panel-surface agentic-panel-disclosure" id="dashboard-primitives" data-selection-target="dashboard-primitives" data-dashboard-primitive="disclosure"><summary class="agentic-panel-header"><h2 class="agentic-panel-title">Dashboard primitives</h2><span class="agentic-heading-actions"><a class="agentic-heading-action" href="#dashboard-primitives" aria-label="Permalink" title="Permalink" data-agentic-heading-permalink><svg class="agentic-icon" data-agentic-design-icon="Link2"></svg></a><span class="agentic-heading-action" data-agentic-disclosure-chevron aria-hidden="true"><svg class="agentic-icon agentic-panel-disclosure-chevron" data-agentic-design-icon="ChevronDown"></svg></span></span></summary><div class="agentic-panel-body"><hr data-dashboard-primitive="divider"><section data-dashboard-primitive="container" data-columns="2" aria-label="Dashboard primitive example"><h4 data-dashboard-primitive="heading">Heading</h4><p data-dashboard-primitive="text">Text follows the available column width.</p></section></div></details>
+          <details class="agentic-panel-surface agentic-panel-disclosure" id="dashboard-primitives" data-selection-target="dashboard-primitives" data-dashboard-primitive="disclosure"><summary class="agentic-panel-header"><h2 class="agentic-panel-title">Dashboard primitives</h2><span class="agentic-heading-actions"><a class="agentic-heading-action" href="#dashboard-primitives" aria-label="Permalink" title="Permalink" data-agentic-heading-permalink><svg class="agentic-icon" data-agentic-design-icon="Link2"></svg></a><span data-agentic-disclosure-chevron aria-hidden="true"></span></span></summary><div class="agentic-panel-body"><hr data-dashboard-primitive="divider"><section data-dashboard-primitive="container" data-columns="2" aria-label="Dashboard primitive example"><h4 data-dashboard-primitive="heading">Heading</h4><p data-dashboard-primitive="text">Text follows the available column width.</p></section></div></details>
         </article></li>
         <li><article class="agentic-dashboard-card" id="examples" tabindex="-1"><h3>Examples</h3><p class="agentic-dashboard-description">Search for dashboard.card-gap to inspect the spacing used by these cards.</p></article></li>
         <li><article class="agentic-dashboard-card" id="releases" tabindex="-1"><h3>Releases</h3><p class="agentic-dashboard-description">Public records require an owner, grant, source digest, and review evidence.</p></article></li>
@@ -87,6 +94,6 @@
     <section id="panel-console" data-panel-tab="console" data-panel-label="Console" data-panel-icon="SquareTerminal"><p>The header stays in place while the content scrolls. Graph’s tool panel and the Workspace Pack Console use this shell.</p></section>
     <section id="panel-setup-guide" data-panel-tab="setup-guide" data-panel-label="Setup Guide" data-panel-icon="HelpCircle"><p>Host guides use these shared tabs while keeping their steps and actions in the product.</p></section>
   </section>
-  <script type="module" src="./app.js?v=floating-panel-preview-8"></script>
+  <script type="module" src="./app.js?v=control-spacing-preview-1"></script>
 </body>
 </html>
