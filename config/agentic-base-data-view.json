@@ -2,13 +2,13 @@
   "schema": "agentic-base/consumer-artifact/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-base",
-    "revision": "49568c6260ee03766544f33a64477c9d54eee6eb",
+    "revision": "ca5cbffafada882a3c3f11f3690c55ef9f05c22d",
     "sourceDirty": false,
     "package": "@agentic-base/views-react",
     "packageVersion": "0.1.0",
     "packagePath": "packages/views-react",
     "buildManifest": "packages/views-react/dist/browser-data-view.manifest.json",
-    "buildManifestSha256": "e16b68b20d595a6eea5661ae335888c6ab0f7be327d64de927c3161639469ae3"
+    "buildManifestSha256": "985e0a0e8c7640e15acd8244ef430f4b0bf26bb93c47e6509f39df8f8ef07785"
   },
   "contract": {
     "source": "agentic-base/browser-data-view/v1",
@@ -100,17 +100,17 @@
     {
       "path": "packages/views-react/src/browser/shared-ui-profile.pin.json",
       "bytes": 1024,
-      "sha256": "d126fc835ea8cb39eaff5cfba81a5e1e90887f82197a19975bd738a097e70912"
+      "sha256": "bea99f54d251be9d329473232ed8d7b312a3a016c159e33160ac866a9cf5ab73"
     },
     {
       "path": "packages/views-react/src/controls/icons.json",
-      "bytes": 15324,
-      "sha256": "4012220bdd2ee9bb3b3e67899e05758ad3cc8516bf22f4217684721f7d66d6b2"
+      "bytes": 16559,
+      "sha256": "fd21a836bf6d0101752749a7454203ea5efe3866d9489341895a1eba7a420f6b"
     },
     {
       "path": "packages/views-react/src/controls/icons.pin.json",
       "bytes": 285,
-      "sha256": "eb93f6684709e7ad38b0cce7bd76a4a70c6d3348ea1aea8c1a2db7f7b2209750"
+      "sha256": "40c34e493433eaa3adfb5a875a0776665760c52ba5449675d7e96ef5bdeb45b2"
     },
     {
       "path": "packages/views-react/src/dashboard/DashboardCharts.tsx",
@@ -261,14 +261,14 @@
   "outputs": [
     {
       "path": "agentic-base-data-view.js",
-      "bytes": 396929,
-      "sha256": "2a6224cf15d84cf8ecbed40d28c52eadb636d1c82737ddaa5eb0ad9752f3895d",
+      "bytes": 398617,
+      "sha256": "a6147aaad62aa5a2d941d80dce71a60d631932dc8ebdbd6d7dee8379d05d9826",
       "sourcePath": "browser-data-view.js"
     },
     {
       "path": "dropdown-menus.js",
-      "bytes": 23259,
-      "sha256": "9d45bc781ec63406eaade0b35d5cf0d28a680b465800eaba920814516366838e",
+      "bytes": 24952,
+      "sha256": "8a89dfa04cafe6753866d7d78ccf2304638ea7808304b8f53eb17b151ef302b7",
       "sourcePath": "dropdown-menus.js"
     },
     {
