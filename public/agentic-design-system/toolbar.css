@@ -89,6 +89,19 @@
   padding: 0;
 }
 .agentic-toolbar-item:hover { background: var(--agentic-control-hover-background); }
+/* Square affordance shared by section, tree and bulk disclosure controls. */
+.agentic-disclosure-control {
+  box-sizing: border-box; display: inline-grid; flex: none; place-items: center;
+  inline-size: var(--agentic-control-height); block-size: var(--agentic-control-height);
+  border-radius: var(--agentic-control-radius); line-height: 0;
+}
+button:not(.agentic-toolbar-item):is(:hover, :focus-visible) > .agentic-disclosure-control,
+button:is(:hover, :focus-visible) > .agentic-tree-slot > .agentic-disclosure-control,
+summary:hover .agentic-disclosure-control,
+summary:focus-visible .agentic-disclosure-control { background: var(--agentic-control-hover-background); }
+.agentic-disclosure-control[data-direction="down"][data-expanded="true"] .agentic-disclosure-chevron,
+details[open] > summary .agentic-disclosure-control[data-direction="down"] .agentic-disclosure-chevron { transform: rotate(180deg); }
+.agentic-disclosure-control[data-direction="start"][data-expanded="false"] .agentic-disclosure-chevron { transform: rotate(-90deg); }
 .agentic-toolbar-item:is([aria-current], [aria-expanded=true], [aria-pressed=true]) {
   color: var(--agentic-control-selected-foreground);
   background: var(--agentic-control-selected-background);
