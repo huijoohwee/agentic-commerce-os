@@ -14,6 +14,11 @@
     "source": "site/floating-panel.css",
     "pin": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
+  "public/agentic-design-system/graph-theme.css": {
+    "owner": "agentic-design-system",
+    "source": "site/graph-theme.css",
+    "pin": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
+  },
   "public/agentic-design-system/map-panel.css": {
     "owner": "agentic-design-system",
     "source": "site/map-panel.css",
@@ -108,6 +113,11 @@
     "owner": "agentic-sheets",
     "source": "sheets/formula.mjs",
     "pin": "57d7baf9bd0b7fd08833c19dedbf9aeaca7f683b"
+  },
+  "public/local-first/graph-theme.css": {
+    "owner": "agentic-design-system",
+    "source": "site/graph-theme.css",
+    "pin": "accaf37bdbc88a875e0d6c0e523d54bdbb34bff7"
   },
   "public/local-first/map-panel.css": {
     "owner": "agentic-design-system",
