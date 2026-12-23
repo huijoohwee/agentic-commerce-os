@@ -37,7 +37,7 @@ export function verifySharedThemeOwnerWith({ files, readAsset, digest }) {
   const theme = themeBytes.toString('utf8')
   const provenance = theme.match(/^\/\* Generated from agentic-design-system ([a-f0-9]{40}); profile sha256 ([a-f0-9]{64})\. Do not edit\. \*\//u)
   const release = readDesignSystemStaticRelease()
-  const localControls = ['calendar.mjs', 'calendar.css', 'popover-surface.css', 'map-panel.css']
+  const localControls = ['calendar.mjs', 'calendar.css', 'popover-surface.css', 'map-panel.css', 'graph-theme.css']
   if (release.localControls?.length !== localControls.length || localControls.some((file, index) =>
     release.localControls[index].path !== file ||
     release.localControls[index].sha256 !== digest(fs.readFileSync(path.join(directory, file))))) {
@@ -193,13 +193,18 @@ export function verifySharedUiIconProfileWith({ directory = 'public/local-first'
     throw Error('Commerce must not override Design System panel layout or appearance')
   const shell = fs.readFileSync(path.join(directory, 'workspace-shell.css'), 'utf8')
   const rule = shell.match(/\.workspace-shell>\.sidebar \.console-search>svg\s*\{([^}]*)\}/u)?.[1] ?? ''
-  if (JSON.stringify(imports(shell)) !== JSON.stringify(['commerce-shell.css'])
+  if (JSON.stringify(imports(shell)) !== JSON.stringify(['graph-theme.css', 'commerce-shell.css'])
     || !rule.includes('width: var(--agentic-icon-size-default)')
     || !rule.includes('height: var(--agentic-icon-size-default)')
     || !rule.includes('flex: 0 0 var(--agentic-icon-size-default)')
     || /(?:width|height|flex):[^;]*(?:16px|1rem)/.test(rule))
     throw Error('Commerce console search icon must use the owned default icon-size token')
+  if (!fs.readFileSync(path.join(directory, 'graph-theme.css')).equals(fs.readFileSync('public/agentic-design-system/graph-theme.css'))
+    || /--agentic-theme-[\w-]+\s*:/u.test(shell))
+    throw Error('Commerce must import the owned Design System theme without local overrides')
   const serviceWorker = fs.readFileSync(path.join(directory, 'sw.js'), 'utf8')
+  if (!/\bgraph-theme\.css\b/u.test(serviceWorker))
+    throw Error('Shared theme must be cached for offline use')
   if (!/\bshared-ui-profile\.css\b/u.test(serviceWorker))
     throw Error('Shared UI icon projection must be cached for offline use')
   return sharedUiPin
