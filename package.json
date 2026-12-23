@@ -94,7 +94,7 @@
     "@playwright/test": "1.62.1",
     "@types/node": "26.3.0",
     "agentic-design-system": "github:huijoohwee/agentic-design-system#71ceda4edd433371ad41c0151255efbfa97a9fd4",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/30ae1f9bf965166008c21715600dbb872e8c9087",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/8080fd6dabc8337732f299851f793118060d625a",
     "fast-check": "4.9.0",
     "rolldown": "1.2.5",
     "typescript": "5.9.3",
