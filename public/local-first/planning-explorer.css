@@ -30,6 +30,7 @@
 }
 .agentic-tree { min-inline-size: 0; }
 .agentic-tree-row { position: relative; display: flex; align-items: center; min-inline-size: 0; padding-inline-start: calc(var(--agentic-tree-depth, 0) * var(--agentic-tree-indent)); }
+.agentic-tree-row:has(> .agentic-tree-action) { padding-inline-end: var(--agentic-tree-inset); }
 .agentic-tree-slot { display: inline-flex; flex: none; align-items: center; justify-content: center; margin-inline-start: var(--agentic-tree-inset); inline-size: var(--agentic-tree-control-size); block-size: var(--agentic-tree-control-size); }
 .agentic-tree-slot .agentic-icon { inline-size: var(--agentic-tree-slot-size); block-size: var(--agentic-tree-slot-size); }
 .agentic-tree-disclosure, .agentic-tree-action, .agentic-tree-guide { color: inherit; background: transparent; border: 0; font: inherit; cursor: pointer; }

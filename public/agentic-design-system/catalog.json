@@ -273,9 +273,9 @@
         "name": "Graph token and typography profile",
         "owner": "github.com/huijoohwee/agentic-design-system",
         "repository": "github.com/huijoohwee/agentic-design-system",
-        "revision": "96ed1df5b63d1b487d9f027b6b709d38aca71c0f",
+        "revision": "bf7bbb0671af4fc80df13ee9dc8dc5b7e6de4d0e",
         "source": "./tokens/graph-profile.json",
-        "digest": "sha256:31c443f1d69714a10d8b5d658a3b42475e534d6134f94fcc55e6775604c13b1b",
+        "digest": "sha256:c3d425ae650d22d2cf34612c816c4a34f28f6c3c7b88a001e3e65a1526f849cf",
         "scope": [
           "graph-ui",
           "application-typography"
@@ -294,7 +294,7 @@
         "consumerPins": [],
         "projection": {
           "path": "./vendor/graph-profile.css",
-          "digest": "sha256:ef18c4aa218d47f0ca3b92966fa08ff075373d51e11e57983a0915aa593e09e0"
+          "digest": "sha256:7bfeaead61c8eda1f2fad3e5867854c90227473817127b4928d572e82305c3d3"
         }
       },
       {
@@ -322,7 +322,7 @@
         "consumerPins": [],
         "projection": {
           "path": "./vendor/shared-ui-profile.css",
-          "digest": "sha256:025d3fd7387487795533fd604d5e74fe866402ebc46c6f03c3992822d8d15cd3"
+          "digest": "sha256:60ee45c4547bbfd3119f4aa647184410707fa9ee28bae4b451a54c7d11f11b1a"
         }
       }
     ]
