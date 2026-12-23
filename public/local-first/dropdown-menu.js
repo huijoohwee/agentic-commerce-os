@@ -34,10 +34,8 @@ export function createMenuSection({ id, label, description = '', expanded = fals
     button.type = 'button'; button.tabIndex = -1;
     button.className = menuOptionClassName(false) + ' agentic-menu-section-toggle';
     button.setAttribute('role', 'menuitem'); button.setAttribute('aria-label', label);
-    group.id = id; group.className = 'agentic-menu-section-children';
+    group.id = id; group.className = 'agentic-menu-items agentic-menu-section-children';
     group.setAttribute('role', 'group'); group.setAttribute('aria-label', label);
-    Object.assign(group.style, { listStyle: 'none', margin: '0', paddingInlineStart: 'calc(2 * var(--agentic-menu-padding))',
-        flexDirection: 'column', gap: 'var(--agentic-menu-gap)', minInlineSize: '0' });
     button.setAttribute('aria-controls', id);
     const title = doc.createElement('span'); title.className = 'agentic-menu-label'; title.textContent = label;
     button.append(title);
@@ -53,7 +51,7 @@ export function createMenuSection({ id, label, description = '', expanded = fals
         const changed = button.getAttribute('aria-expanded') !== String(value);
         if (!value && group.contains(doc.activeElement)) button.focus({ preventScroll: true });
         button.setAttribute('aria-expanded', String(value)); group.hidden = !value;
-        group.style.display = value ? 'flex' : 'none'; chevron.style.transform = value ? 'rotate(180deg)' : '';
+        chevron.style.transform = value ? 'rotate(180deg)' : '';
         if (changed && notify) onExpandedChange?.(value);
     }
     button.addEventListener('click', () => setExpanded(group.hidden));
