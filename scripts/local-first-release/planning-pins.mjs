@@ -14,7 +14,6 @@ const EXPECTED = Object.freeze({
   'formula-stats.mjs': ['agentic-sheets', 'sheets/formula-stats.mjs'],
   'workbook-model.mjs': ['agentic-sheets', 'sheets/workbook-model.mjs'],
   'facade.mjs': ['agentic-sheets', 'sheets/facade.mjs'],
-  'csv.mjs': ['agentic-sheets', 'sheets/csv.mjs'],
   'exchange.mjs': ['agentic-sheets', 'sheets/exchange.mjs'],
 });
 

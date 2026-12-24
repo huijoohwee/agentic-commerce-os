@@ -64,11 +64,6 @@
     "source": "site/collection-layout.css",
     "pin": "20a40e75df063c251e37d158ebe4b924843bac1a"
   },
-  "public/local-first/csv.mjs": {
-    "owner": "agentic-sheets",
-    "source": "sheets/csv.mjs",
-    "pin": "c6733db88b588d38c42b59256dfaed26ff692bba"
-  },
   "public/local-first/dropdown-menu.js": {
     "owner": "agentic-design-system",
     "source": "site/dropdown-menu.js",
@@ -77,12 +72,12 @@
   "public/local-first/exchange.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/exchange.mjs",
-    "pin": "c6733db88b588d38c42b59256dfaed26ff692bba"
+    "pin": "57d7baf9bd0b7fd08833c19dedbf9aeaca7f683b"
   },
   "public/local-first/facade.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/facade.mjs",
-    "pin": "c6733db88b588d38c42b59256dfaed26ff692bba"
+    "pin": "57d7baf9bd0b7fd08833c19dedbf9aeaca7f683b"
   },
   "public/local-first/floating-panel.css": {
     "owner": "agentic-design-system",
@@ -92,32 +87,32 @@
   "public/local-first/formula-catalog.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula-catalog.mjs",
-    "pin": "c6733db88b588d38c42b59256dfaed26ff692bba"
+    "pin": "57d7baf9bd0b7fd08833c19dedbf9aeaca7f683b"
   },
   "public/local-first/formula-engine.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula-engine.mjs",
-    "pin": "c6733db88b588d38c42b59256dfaed26ff692bba"
+    "pin": "57d7baf9bd0b7fd08833c19dedbf9aeaca7f683b"
   },
   "public/local-first/formula-parser.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula-parser.mjs",
-    "pin": "c6733db88b588d38c42b59256dfaed26ff692bba"
+    "pin": "57d7baf9bd0b7fd08833c19dedbf9aeaca7f683b"
   },
   "public/local-first/formula-stats.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula-stats.mjs",
-    "pin": "c6733db88b588d38c42b59256dfaed26ff692bba"
+    "pin": "57d7baf9bd0b7fd08833c19dedbf9aeaca7f683b"
   },
   "public/local-first/formula-v1.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula-v1.mjs",
-    "pin": "c6733db88b588d38c42b59256dfaed26ff692bba"
+    "pin": "57d7baf9bd0b7fd08833c19dedbf9aeaca7f683b"
   },
   "public/local-first/formula.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula.mjs",
-    "pin": "c6733db88b588d38c42b59256dfaed26ff692bba"
+    "pin": "57d7baf9bd0b7fd08833c19dedbf9aeaca7f683b"
   },
   "public/local-first/graph-theme.css": {
     "owner": "agentic-design-system",
@@ -147,7 +142,7 @@
   "public/local-first/schema.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/schema.mjs",
-    "pin": "c6733db88b588d38c42b59256dfaed26ff692bba"
+    "pin": "57d7baf9bd0b7fd08833c19dedbf9aeaca7f683b"
   },
   "public/local-first/skills-commands.css": {
     "owner": "agentic-design-system",
@@ -167,6 +162,6 @@
   "public/local-first/workbook-model.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/workbook-model.mjs",
-    "pin": "c6733db88b588d38c42b59256dfaed26ff692bba"
+    "pin": "57d7baf9bd0b7fd08833c19dedbf9aeaca7f683b"
   }
 }
