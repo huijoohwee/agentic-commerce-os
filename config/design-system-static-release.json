@@ -2,24 +2,24 @@
   "schema": "agentic-commerce-design-system-static-release/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-design-system",
-    "revision": "ac00a39a8016bc9be4abfa95d10f865d344be730"
+    "revision": "09de73ecb8dd177894e321c67aa6c72f5a0be653"
   },
   "route": "https://airvio.co/agentic-design-system/",
   "files": [
     {
       "path": "app.js",
-      "bytes": 23128,
-      "sha256": "71313c2fdd7e0a39925630265920f72cc7ae57e7542a5940b7abdd8cc103cfe1"
+      "bytes": 25237,
+      "sha256": "92755e724839e2a7fd244ba53dd0eeb4ed9907f378a6b4ca43a98c3c5dff34c3"
     },
     {
       "path": "catalog.json",
       "bytes": 15251,
-      "sha256": "a82ee479e91837f3297961261489844dc47ee41d654352927c3afb127fd5915a"
+      "sha256": "56d34e80c05e3d26edb29381c1ac6b62b728dc506e03e8a43a029328fcd06cf5"
     },
     {
       "path": "catalog.schema.json",
       "bytes": 13998,
-      "sha256": "cb968ee6c92a8b0668410ec3d22fabbe9599fd905ce2ddea762c2bf26a42f48d"
+      "sha256": "93d24d06092ecca54f909d909beb7318056f1b4f5159f3d6892aa8fdacaeef6e"
     },
     {
       "path": "collection-layout.css",
@@ -48,13 +48,18 @@
     },
     {
       "path": "floating-panel.css",
-      "bytes": 24068,
-      "sha256": "980e49df01f845e7e97dcf064296af9dcf212c64441f94767af4321fbc4683e1"
+      "bytes": 23944,
+      "sha256": "8712e2d68e1a20e52fb102463a4a5f78454678ca4e02729e5882b3c0093fc9ac"
     },
     {
       "path": "floating-panel.js",
       "bytes": 8972,
       "sha256": "f8da1233a39f893deddd5b4472ad3f38dbd71254897c5867f7460439433a1e4a"
+    },
+    {
+      "path": "graph-theme.css",
+      "bytes": 1058,
+      "sha256": "60931ffc6b3a51b9512f86b272d434236fd17d56316c84ad1895eb0ed9370a79"
     },
     {
       "path": "hover-text.js",
@@ -73,13 +78,13 @@
     },
     {
       "path": "icons.json",
-      "bytes": 15324,
-      "sha256": "4012220bdd2ee9bb3b3e67899e05758ad3cc8516bf22f4217684721f7d66d6b2"
+      "bytes": 16559,
+      "sha256": "fd21a836bf6d0101752749a7454203ea5efe3866d9489341895a1eba7a420f6b"
     },
     {
       "path": "index.html",
-      "bytes": 9234,
-      "sha256": "d855ef2190d810be0d1567f2073b8123817c42df43942f8b4dbb8d1538a09c05"
+      "bytes": 10240,
+      "sha256": "569c43e76e7f336dfd14240b4ac64ae5d8128a295eca2acc3696ffeda26fb711"
     },
     {
       "path": "inline-editor.js",
@@ -98,13 +103,13 @@
     },
     {
       "path": "map-panel.css",
-      "bytes": 7194,
-      "sha256": "e04fe12831a9df4b7532fd66a452ae064908d0072355a756e31ba3f581dccebd"
+      "bytes": 13108,
+      "sha256": "75314e1fe23e10d7fed8cb53ad3f70371c60c64f1b71739be1682f0564345331"
     },
     {
       "path": "map-panel.js",
-      "bytes": 9519,
-      "sha256": "b643b144c3dbdb30db5f1b83bd5e0acc9c643941c3f2ca1f4d0469268f1958ce"
+      "bytes": 10416,
+      "sha256": "9a0b31b85875f275d47703556bc5df92192e5df7d0b5ec430c39369a602c121d"
     },
     {
       "path": "markdown-parser.js",
@@ -118,13 +123,13 @@
     },
     {
       "path": "panel-section.css",
-      "bytes": 7525,
-      "sha256": "fb6b74b1abd31ea3f782eac7d2a38ba183bb2831e864174c427dbdbd3df08e3c"
+      "bytes": 8417,
+      "sha256": "21b6026d6b81ba104d35ff9a2489b36d003924ebc40b59a58340f529b0bb371a"
     },
     {
       "path": "panel-section.js",
-      "bytes": 5729,
-      "sha256": "e0e37efe60f146d4b53162820bb81d25d8fad3380247eb4361eb811e0a1e1a39"
+      "bytes": 6690,
+      "sha256": "286d1edeaec9b757f433298e5192491df0f7b88fef016eb64b3aa91f499cbdd7"
     },
     {
       "path": "panels.css",
@@ -138,8 +143,8 @@
     },
     {
       "path": "registry.css",
-      "bytes": 3122,
-      "sha256": "07576d36f88d471a4342570d8073a5eb84cd6b45b8def3064e6a4cfdf99a405b"
+      "bytes": 2122,
+      "sha256": "cb2eef616dff186e1316aacd96faa8a52c4046911383107b61844c43060f21d0"
     },
     {
       "path": "rich-text.css",
@@ -148,18 +153,18 @@
     },
     {
       "path": "skills-commands.css",
-      "bytes": 2174,
-      "sha256": "73a1afcd82649a3ab459c21f670c9cf1a1180d33c7961a4ac64111fa5bd2b5f5"
+      "bytes": 3792,
+      "sha256": "8f9da9ffbdc942ee9cf87dbac4ef8aa5e52fcf193f9c388b88b5399d7116c67e"
     },
     {
       "path": "skills-commands.js",
-      "bytes": 8275,
-      "sha256": "fc8e1ff5fb689fe338c6bd8ae999b911591a178115be0fadf98fc9d0938f9ef0"
+      "bytes": 8410,
+      "sha256": "06b51ef98fdaf1d152cb52bc4d52eea03165aea384a64cd78e32cec7aa44388f"
     },
     {
       "path": "sw.js",
-      "bytes": 2409,
-      "sha256": "5712b38c0984635e00ef40f45d3cd86d81d0cebf7dd436dbc127f4755af334a8"
+      "bytes": 2505,
+      "sha256": "53cd4c2bee9083c5a9d6fc10b8d0c838076fdd708c194804629341f1845b0b97"
     },
     {
       "path": "THIRD-PARTY-NOTICES.txt",
@@ -178,23 +183,23 @@
     },
     {
       "path": "tokens/graph-profile.json",
-      "bytes": 27044,
-      "sha256": "31c443f1d69714a10d8b5d658a3b42475e534d6134f94fcc55e6775604c13b1b"
+      "bytes": 26432,
+      "sha256": "c3d425ae650d22d2cf34612c816c4a34f28f6c3c7b88a001e3e65a1526f849cf"
     },
     {
       "path": "tokens/shared-ui-profile.json",
-      "bytes": 12027,
-      "sha256": "f1ff7d4e0c012c7f05b152d6507d10b7f6241a9e246ea0c8f66b767dd10df34c"
+      "bytes": 12981,
+      "sha256": "cb818624eed42372c71186bffd3155826fd627dff8f8f495e16edba206bc8553"
     },
     {
       "path": "toolbar-icons.js",
-      "bytes": 15722,
-      "sha256": "1edca6062f81e86a556ff47af2126ba83a40dfdb5e9fe7e87dd63242d11361f4"
+      "bytes": 16233,
+      "sha256": "b630a307c79bfcb4bdd8b759e81579d2c747cde3a310a9dcc60d5fdb49179d80"
     },
     {
       "path": "toolbar.css",
-      "bytes": 7349,
-      "sha256": "7fe22e98f5fa9d4d8f1ddd442ddb52d763940b971c987fdc50f3acd3f0074c95"
+      "bytes": 8380,
+      "sha256": "3f40538cb101bba11e266b778e1fe2cb443bfd3d93b43a04cec0b1eaa1fb4e16"
     },
     {
       "path": "vendor/base-profile.css",
@@ -208,13 +213,13 @@
     },
     {
       "path": "vendor/graph-profile.css",
-      "bytes": 9317,
-      "sha256": "ef18c4aa218d47f0ca3b92966fa08ff075373d51e11e57983a0915aa593e09e0"
+      "bytes": 9171,
+      "sha256": "7bfeaead61c8eda1f2fad3e5867854c90227473817127b4928d572e82305c3d3"
     },
     {
       "path": "vendor/shared-ui-profile.css",
-      "bytes": 27713,
-      "sha256": "b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740"
+      "bytes": 28411,
+      "sha256": "70212dc96cd7211cfc8bf80f4338ec8bf101b1156acdd7ed1e961e9aff2fe851"
     },
     {
       "path": "vendor/typography.css",
@@ -236,12 +241,12 @@
     "sharedUi": {
       "id": "shared-ui",
       "owner": "github.com/huijoohwee/agentic-design-system",
-      "sourceRevision": "2654029c6b930412fd83eac5751ed988feecc37f",
-      "registryRevision": "d4cc93697f764752b80880a9ebebaa5b098e1384",
+      "sourceRevision": "36bc1cd7e39112dedc8fb9c19c6159abc2de9d24",
+      "registryRevision": "09de73ecb8dd177894e321c67aa6c72f5a0be653",
       "sourcePath": "site/tokens/shared-ui-profile.json",
-      "sourceSha256": "sha256:f1ff7d4e0c012c7f05b152d6507d10b7f6241a9e246ea0c8f66b767dd10df34c",
+      "sourceSha256": "sha256:cb818624eed42372c71186bffd3155826fd627dff8f8f495e16edba206bc8553",
       "projectionPath": "site/vendor/shared-ui-profile.css",
-      "projectionSha256": "sha256:b65cacafb21d31274e43b9cdf12aa565b075d0286cbd4803964fc57870c75740"
+      "projectionSha256": "sha256:70212dc96cd7211cfc8bf80f4338ec8bf101b1156acdd7ed1e961e9aff2fe851"
     }
   },
   "localControls": [
@@ -259,11 +264,15 @@
     },
     {
       "path": "map-panel.css",
-      "sha256": "e04fe12831a9df4b7532fd66a452ae064908d0072355a756e31ba3f581dccebd"
+      "sha256": "75314e1fe23e10d7fed8cb53ad3f70371c60c64f1b71739be1682f0564345331"
+    },
+    {
+      "path": "graph-theme.css",
+      "sha256": "60931ffc6b3a51b9512f86b272d434236fd17d56316c84ad1895eb0ed9370a79"
     }
   ],
-  "totalBytes": 387172,
-  "payloadDigest": "2436a52cd0b9a93b592318e77f4c328ee953375883afb2e525b5db2ee83215e9",
+  "totalBytes": 404405,
+  "payloadDigest": "d359abef7ed4b5502462aa780151d56330e56a24162d96327aa1bb3b0e4ede16",
   "excluded": [
     "registry/",
     "site/review-inventory.json",

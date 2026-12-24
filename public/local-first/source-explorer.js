@@ -1,3 +1,7 @@
+import { createDesignIcon } from './toolbar-icons.js';
+import { createDisclosureChevron } from './panel-section.js';
+import { menuOptionClassName } from './dropdown-menu.js';
+
 export const SOURCE_FOLDER_ROOT_PATH = '';
 
 export function normalizeSourceFolderPath(value) {
@@ -76,7 +80,7 @@ export function mountSourceExplorer(host, { items, label = 'Source files', selec
         expandedPaths: prior?.expandedPaths || new Set(['']), selectedFolderPath: resolveSourceParentFolderPath(active?.name || '')
     });
     const tree = document.createElement('div');
-    tree.className = 'agentic-source-explorer';
+    tree.className = 'agentic-source-explorer agentic-tree';
     tree.setAttribute('role', 'tree');
     tree.setAttribute('aria-label', label);
     const search = document.createElement('input');
@@ -100,14 +104,43 @@ export function mountSourceExplorer(host, { items, label = 'Source files', selec
         explorerState.set(host, { expandedPaths, query: search.value });
         const nodes = flattenVisibleSourceFileTree({ root, expandedPaths });
         if (!nodes.some(node => node.key === focusKey)) focusKey = nodes[0]?.key || null;
+        const indexByKey = indexTreeRows(nodes);
+        let hoverKey = null, focusedKey = null;
+        const wrappers = [];
+        function updateGuides() {
+            const targets = [selectedId && 'file:' + selectedId, hoverKey, focusedKey].filter(Boolean);
+            for (const wrapper of wrappers) {
+                const visible = new Set(treeGuideSegments(indexByKey, wrapper.dataset.treeKey, targets).map(item => item.key));
+                for (const guide of wrapper.querySelectorAll('.agentic-tree-guide')) guide.hidden = !visible.has(guide.dataset.ancestor);
+            }
+        }
         const rows = nodes.map((node, index) => {
             const folder = node.kind === 'folder', open = expandedPaths.has(node.path);
             const row = document.createElement('button');
             row.type = 'button';
             row.setAttribute('role', 'treeitem');
             row.setAttribute('aria-level', String(node.depth));
-            row.textContent = (folder ? (open ? '▾ ' : '▸ ') : '') + node.label;
-            row.style.paddingInlineStart = (node.depth * 0.8) + 'em';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'agentic-tree-row';
+            wrapper.dataset.treeKey = node.key;
+            wrapper.style.setProperty('--agentic-tree-depth', String(node.depth - 1));
+            wrappers.push(wrapper);
+            const slot = document.createElement(folder ? 'button' : 'span');
+            slot.className = 'agentic-tree-slot' + (folder ? ' agentic-tree-disclosure' : '');
+            if (folder) {
+                slot.type = 'button'; slot.tabIndex = -1;
+                slot.setAttribute('aria-label', (open ? 'Collapse' : 'Expand') + ' folder ' + node.label);
+                slot.setAttribute('aria-expanded', String(open));
+            }
+            const glyph = folder ? createDisclosureChevron(document, open, 'start') : createDesignIcon(sourceTreeFileIcon(node.label), document);
+            slot.append(glyph);
+            row.className = 'agentic-tree-label ' + menuOptionClassName(false);
+            row.textContent = node.label;
+            wrapper.append(slot, row);
+            wrapper.onpointerenter = () => { hoverKey = node.key; updateGuides(); };
+            wrapper.onpointerleave = () => { hoverKey = null; updateGuides(); };
+            row.onfocus = () => { focusedKey = node.key; updateGuides(); };
+            row.onblur = () => { focusedKey = null; updateGuides(); };
             if (folder) row.setAttribute('aria-expanded', String(open));
             else row.setAttribute('aria-selected', String(selectedId === node.fileId));
             row.tabIndex = focusKey === node.key || (!focusKey && !index) ? 0 : -1;
@@ -122,6 +155,16 @@ export function mountSourceExplorer(host, { items, label = 'Source files', selec
                 focusKey = node.key;
                 render(true);
             };
+            if (folder) slot.onclick = () => { focusKey = node.key; toggle(); };
+            for (const ancestor of indexByKey.get(node.key).ancestors) {
+                const guide = document.createElement('button');
+                guide.type = 'button'; guide.tabIndex = -1; guide.className = 'agentic-tree-guide';
+                guide.dataset.ancestor = ancestor.key;
+                guide.style.setProperty('--agentic-tree-guide-depth', String(ancestor.depth - 1));
+                guide.setAttribute('aria-label', 'Select ancestor ' + ancestor.key + ' from hierarchy guide');
+                guide.onclick = () => focusAt(nodes.findIndex(item => item.key === ancestor.key));
+                wrapper.prepend(guide);
+            }
             row.onclick = () => {
                 if (folder) return toggle();
                 selectedId = node.fileId;
@@ -129,6 +172,7 @@ export function mountSourceExplorer(host, { items, label = 'Source files', selec
                 rows.forEach(button => {
                     if (button.hasAttribute('aria-selected')) button.setAttribute('aria-selected', String(button === row));
                 });
+                updateGuides();
                 onOpen(node.fileId);
             };
             row.onkeydown = event => {
@@ -143,7 +187,8 @@ export function mountSourceExplorer(host, { items, label = 'Source files', selec
             };
             return row;
         });
-        tree.replaceChildren(...rows);
+        tree.replaceChildren(...wrappers);
+        updateGuides();
         if (moveFocus) rows.find(button => button.tabIndex === 0)?.focus();
     }
     filter();
@@ -165,4 +210,33 @@ export function createVarianceBar(document, low, high, scale, label) {
         chart.append(bar);
     }
     return chart;
+}
+
+/** Index visible preorder rows. A guide ends at the last visible descendant. */
+export function indexTreeRows(rows) {
+    const index = new Map(), ancestors = [];
+    for (const [order, row] of rows.entries()) {
+        while (ancestors.length && ancestors.at(-1).depth >= row.depth) ancestors.pop().end = order - 1;
+        const entry = { key: row.key, depth: row.depth, start: order, end: rows.length - 1, ancestors: [...ancestors] };
+        index.set(row.key, entry);
+        ancestors.push(entry);
+    }
+    return index;
+}
+
+/** Return only the ancestor segments between a disclosure and a visible target. */
+export function treeGuideSegments(index, key, targets) {
+    const row = index.get(key);
+    if (!row) return [];
+    const orders = targets.map(target => index.get(target)?.start).filter(order => order !== undefined);
+    return row.ancestors.filter(ancestor => orders.some(order =>
+        order >= row.start && order > ancestor.start && order <= ancestor.end));
+}
+
+export function sourceTreeFileIcon(name) {
+    const extension = String(name).split('.').at(-1)?.toLowerCase();
+    if (['json', 'jsonld'].includes(extension)) return 'FileJson2';
+    if (['js', 'jsx', 'ts', 'tsx', 'py', 'html', 'xml', 'sh'].includes(extension)) return 'FileCode2';
+    if (['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'avif'].includes(extension)) return 'FileImage';
+    return 'FileText';
 }

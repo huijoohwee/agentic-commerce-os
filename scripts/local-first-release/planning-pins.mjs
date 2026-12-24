@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const EXPECTED = Object.freeze({
+  'dropdown-menu.js': ['agentic-design-system', 'site/dropdown-menu.js'],
   'source-explorer.js': ['agentic-design-system', 'site/source-explorer.js'],
   'planning-explorer.css': ['agentic-design-system', 'site/source-explorer.css'],
   'schema.mjs': ['agentic-sheets', 'sheets/schema.mjs'],
@@ -28,6 +29,14 @@ export function verifyPlanningPins() {
       !/^[0-9a-f]{40}$/.test(revision) || digest !== sha256) {
       throw Error('Planning source differs from pin: ' + asset);
     }
+  }
+  const staticRelease = JSON.parse(fs.readFileSync('config/design-system-static-release.json'));
+  if (staticRelease.source.revision !== snapshot['agentic-design-system'])
+    throw Error('Planning tree and shared icons must use the same design-system revision');
+  for (const asset of ['toolbar-icons.js', 'icons.json']) {
+    const entry = staticRelease.files.find(file => file.path === asset);
+    const digest = createHash('sha256').update(fs.readFileSync('public/local-first/' + asset)).digest('hex');
+    if (!entry || entry.sha256 !== digest) throw Error('Planning shared icon projection differs: ' + asset);
   }
   const sheets = pins.filter(pin => pin.owner === 'agentic-sheets');
   if (new Set(sheets.map(pin => pin.revision)).size !== 1 ||

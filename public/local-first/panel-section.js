@@ -1,4 +1,6 @@
-import { createDesignIcon } from './toolbar-icons.js'
+import { createDisclosureChevron } from './toolbar-icons.js'
+
+export { createDisclosureChevron } from './toolbar-icons.js'
 
 /** Canonical section mechanics. Hosts own content, persistence and available geometry. */
 const PANEL_HEADING_PX = Object.freeze({
@@ -15,10 +17,30 @@ export function panelHeadingFontSizePx(depth, presentation = false) {
 export const PANEL_SECTION = Object.freeze({
   section: 'agentic-panel-section', header: 'agentic-panel-section-header',
   title: 'agentic-panel-section-title', actions: 'agentic-panel-section-actions',
-  body: 'agentic-panel-section-body', scroll: 'agentic-panel-scroll-region',
+  body: 'agentic-panel-section-body', content: 'agentic-panel-section-content', description: 'agentic-panel-section-description', scroll: 'agentic-panel-scroll-region',
   defaultCollapsed: true, expand: 'Expand section', collapse: 'Collapse section',
   expandAll: 'Expand All', collapseAll: 'Collapse All',
 })
+
+export function createPanelSectionsAction(doc, onToggle) {
+  if (typeof onToggle !== 'function') throw new TypeError('A section action is required')
+  const button = doc.createElement('button'), icon = createDisclosureChevron(doc, false, 'down', true)
+  button.type = 'button'
+  button.className = 'agentic-toolbar-item agentic-panel-expand-collapse-all'
+  button.dataset.iconOnly = ''
+  button.append(icon)
+  button.addEventListener('click', onToggle)
+  function setExpanded(expanded) {
+    if (typeof expanded !== 'boolean') throw new TypeError('Expansion state must be boolean')
+    const label = expanded ? PANEL_SECTION.collapseAll : PANEL_SECTION.expandAll
+    button.title = label
+    button.setAttribute('aria-label', label)
+    button.dataset.collapsed = String(!expanded)
+    icon.dataset.expanded = String(expanded)
+  }
+  setExpanded(false)
+  return { button, setExpanded }
+}
 
 /** Restore focus before hiding content, without stealing focus from another section. */
 export function recoverSectionFocus(body, trigger) {
@@ -45,9 +67,7 @@ export function createPanelSectionSummary(doc, label, level = 3) {
   heading.className = PANEL_SECTION.title + ' agentic-panel-section-toggle'
   const text = doc.createElement('span')
   text.append(label)
-  const chevron = createDesignIcon('ChevronDown', doc)
-  chevron.classList.add('agentic-disclosure-chevron')
-  heading.append(text, chevron)
+  heading.append(text, createDisclosureChevron(doc))
   summary.append(heading)
   return summary
 }

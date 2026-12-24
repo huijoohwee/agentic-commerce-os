@@ -133,7 +133,7 @@ export function createDashboardRenderer(element) {
                 className: 'agentic-heading-action', href: `#${id}`, 'aria-label': 'Permalink', title: 'Permalink',
                 'data-agentic-heading-permalink': '', onClick: event => event.stopPropagation(),
               }) : null,
-              element('span', { className: 'agentic-heading-action', [DASHBOARD_DISCLOSURE.chevronAttribute]: '', 'aria-hidden': 'true' }))),
+              element('span', { [DASHBOARD_DISCLOSURE.chevronAttribute]: '', 'aria-hidden': 'true' }))),
           element('div', { className: DASHBOARD_DISCLOSURE.bodyClassName }, children));
       }
       default: throw new TypeError('Unknown dashboard primitive: ' + kind);

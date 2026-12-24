@@ -38,7 +38,7 @@ export function createNearbySearch({ section, originFor, editOrigin, usePlace, s
   upload.type = 'file'; upload.accept = '.geojson,.json,application/geo+json,application/json'
   const loadMessage = element('p')
   loadMessage.setAttribute('role', 'status')
-  files.append(element('p', 'Choose a GeoJSON FeatureCollection, up to 100 points and 64 KiB. Each point needs a unique feature ID, longitude and latitude, and name and category properties.'),
+  files.append(element('p', 'Choose a GeoJSON FeatureCollection, up to 100 points or 250 attributed transit stops, within 64 KiB. Each point needs a unique feature ID, longitude and latitude, and name and category properties.'),
     row('Open GeoJSON file', upload, 'object'), button('Use sample places', () => {
       ++loadTicket
       setDataset(samplePlaces)
@@ -151,6 +151,10 @@ export function createNearbySearch({ section, originFor, editOrigin, usePlace, s
     places = data; filename = file; selectedId = null; loadMessage.textContent = ''
     source.textContent = file ? 'Local file · ' + file : data ? 'Fictional sample places' : ''
     source.hidden = !data
+    if (data?.stopCredit) {
+      const { source: provider, licence, accessedOn } = data.stopCredit
+      source.textContent += ' · ' + provider + ' · Accessed ' + accessedOn + ' · ' + licence + ' · Direct distances only'
+    }
     const categories = [...new Set((places ?? []).map(place => place.category))].sort()
     category.replaceChildren(new Option('All categories', ''), ...categories.map(value => new Option(value, value)))
     category.value = filter

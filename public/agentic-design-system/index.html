@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./floating-panel.css">
   <link rel="stylesheet" href="./hover.css">
   <link rel="stylesheet" href="./toolbar.css">
+  <link rel="stylesheet" href="./source-explorer.css">
   <link rel="stylesheet" href="./registry.css">
     <link rel="stylesheet" href="./collection-layout.css">
 </head>
@@ -48,18 +49,25 @@
           <li class="agentic-collection-item" data-layout="list">Draft report</li>
         </ul>
       </section>
+      <section class="agentic-dashboard-card" aria-labelledby="tree-preview-title">
+        <h2 id="tree-preview-title">Shared tree controls</h2>
+        <p class="agentic-dashboard-description">Hover or select a file to reveal its ancestor guides. Use the folder controls or arrow keys to navigate.</p>
+        <div id="tree-preview"></div>
+        <p id="tree-preview-status" class="agentic-dashboard-description" aria-live="polite"></p>
+      </section>
       <ul id="catalog-grid" class="agentic-dashboard-grid" data-columns="2" aria-label="Native owners and candidate token profiles"></ul>
       <p id="catalog-empty" class="agentic-dashboard-card" hidden>No matching registry records.</p>
     </section>
     <section class="section-index agentic-dashboard-region" aria-labelledby="section-index-heading" aria-busy="true" hidden>
       <h2 id="section-index-heading">Registry sections</h2>
       <ul class="agentic-dashboard-grid" data-columns="3" aria-label="Registry section previews">
-        <li><article class="agentic-dashboard-card" id="tokens" tabindex="-1"><h3>Tokens</h3><p class="agentic-dashboard-description">Each key is pinned to its source revision.</p></article></li>
+        <li><article class="agentic-dashboard-card" id="tokens" tabindex="-1"><h3>Tokens</h3><p class="agentic-dashboard-description">Each product maps shared semantic roles to one native token owner. Separate products may keep distinct palettes. Shared roles consume that source without redefining or overriding its values. Each key is pinned to its source revision. See the <a href="https://github.com/huijoohwee/huijoohwee.github.io/blob/148cb5ccd3bd9f1db69ca1b8b261939bcee5e582/guidelines/design-theme-contract.md">Native design consistency contract 1.1.0</a>.</p></article></li>
         <li><article class="agentic-dashboard-card" id="profiles" tabindex="-1"><h3>Profiles</h3><p class="agentic-dashboard-description">Inspect profile identity, rights evidence, and consumer pins.</p></article></li>
         <li><article class="agentic-dashboard-card" id="guidelines" tabindex="-1"><h3>Guidelines</h3><p class="agentic-dashboard-description">Each key has one owner. Duplicate definitions and overrides fail validation.</p></article></li>
         <li><article class="agentic-dashboard-card" id="accessibility" tabindex="-1"><h3>Accessibility</h3><p class="agentic-dashboard-description">Use the keyboard to search, navigate sections, and expand token values.</p></article></li>
         <li><article class="agentic-dashboard-card editor-workspace-card" id="components" tabindex="-1">
           <h3>Shared Editor Workspace</h3>
+          <p class="agentic-dashboard-description">Component and icon implementations stay with their native product owner. Consumers pin the exact source and use shared symbols or generated adapters without a competing implementation.</p>
           <p class="agentic-dashboard-description">MainPanel, BottomPanel, and FloatingPanel share one visual profile and responsive layout.</p>
           <div class="agentic-editor-workspace-preview">
             <div class="agentic-editor-workspace" aria-label="Editor Workspace panel layout preview">
@@ -68,7 +76,7 @@
               <section class="agentic-panel-surface agentic-panel-bottom" aria-label="BottomPanel preview"><header class="agentic-panel-header"><h4 class="agentic-panel-title">BottomPanel</h4><span>Console</span></header><div class="agentic-panel-body"><p>Responsive, scrollable workspace content.</p></div></section>
             </div>
           </div>
-          <details class="agentic-panel-surface agentic-panel-disclosure" id="dashboard-primitives" data-selection-target="dashboard-primitives" data-dashboard-primitive="disclosure"><summary class="agentic-panel-header"><h2 class="agentic-panel-title">Dashboard primitives</h2><span class="agentic-heading-actions"><a class="agentic-heading-action" href="#dashboard-primitives" aria-label="Permalink" title="Permalink" data-agentic-heading-permalink><svg class="agentic-icon" data-agentic-design-icon="Link2"></svg></a><span class="agentic-heading-action" data-agentic-disclosure-chevron aria-hidden="true"><svg class="agentic-icon agentic-panel-disclosure-chevron" data-agentic-design-icon="ChevronDown"></svg></span></span></summary><div class="agentic-panel-body"><hr data-dashboard-primitive="divider"><section data-dashboard-primitive="container" data-columns="2" aria-label="Dashboard primitive example"><h4 data-dashboard-primitive="heading">Heading</h4><p data-dashboard-primitive="text">Text follows the available column width.</p></section></div></details>
+          <details class="agentic-panel-surface agentic-panel-disclosure" id="dashboard-primitives" data-selection-target="dashboard-primitives" data-dashboard-primitive="disclosure"><summary class="agentic-panel-header"><h2 class="agentic-panel-title">Dashboard primitives</h2><span class="agentic-heading-actions"><a class="agentic-heading-action" href="#dashboard-primitives" aria-label="Permalink" title="Permalink" data-agentic-heading-permalink><svg class="agentic-icon" data-agentic-design-icon="Link2"></svg></a><span data-agentic-disclosure-chevron aria-hidden="true"></span></span></summary><div class="agentic-panel-body"><hr data-dashboard-primitive="divider"><section data-dashboard-primitive="container" data-columns="2" aria-label="Dashboard primitive example"><h4 data-dashboard-primitive="heading">Heading</h4><p data-dashboard-primitive="text">Text follows the available column width.</p></section></div></details>
         </article></li>
         <li><article class="agentic-dashboard-card" id="examples" tabindex="-1"><h3>Examples</h3><p class="agentic-dashboard-description">Search for dashboard.card-gap to inspect the spacing used by these cards.</p></article></li>
         <li><article class="agentic-dashboard-card" id="releases" tabindex="-1"><h3>Releases</h3><p class="agentic-dashboard-description">Public records require an owner, grant, source digest, and review evidence.</p></article></li>
@@ -86,6 +94,6 @@
     <section id="panel-console" data-panel-tab="console" data-panel-label="Console" data-panel-icon="SquareTerminal"><p>The header stays in place while the content scrolls. Graph’s tool panel and the Workspace Pack Console use this shell.</p></section>
     <section id="panel-setup-guide" data-panel-tab="setup-guide" data-panel-label="Setup Guide" data-panel-icon="HelpCircle"><p>Host guides use these shared tabs while keeping their steps and actions in the product.</p></section>
   </section>
-  <script type="module" src="./app.js?v=floating-panel-preview-8"></script>
+  <script type="module" src="./app.js?v=control-spacing-preview-1"></script>
 </body>
 </html>

@@ -9,10 +9,10 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public/agentic-design-system');
 const CONFIG = join(ROOT, 'config/design-system-static-release.json');
 const PREFIX = '/agentic-design-system';
-const LOCAL_CONTROLS = ['calendar.mjs', 'calendar.css', 'popover-surface.css', 'map-panel.css'];
+const LOCAL_CONTROLS = ['calendar.mjs', 'calendar.css', 'popover-surface.css', 'map-panel.css', 'graph-theme.css'];
 const FILES = Object.freeze([
   ['LICENSE', 'LICENSE'],
-  ...['THIRD-PARTY-NOTICES.txt', 'app.js', 'map-panel.js', 'map-panel.css', 'catalog.json', 'catalog.schema.json', 'dashboard-columns.js', 'favicon.svg', 'floating-panel.js', 'inline-editor.js', 'skills-commands.js', 'skills-commands.css', 'collection-layout.js', 'collection-layout.css', 'panels.css', 'floating-panel.css', 'icons.json', 'index.html', 'registry-query.js', 'registry.css', 'sw.js', 'tokens/base-profile.json', 'tokens/commerce-profile.json', 'tokens/graph-profile.json', 'tokens/shared-ui-profile.json', 'toolbar-icons.js', 'toolbar.css', 'key-type-value.js', 'markdown.js', 'markdown-parser.js', 'color.js', 'rich-text.css', 'viewer-surface.js', 'viewer-surface.css', 'panel-section.js', 'panel-section.css', 'hover.js', 'hover-text.js', 'hover.css', 'vendor/base-profile.css', 'vendor/commerce-theme.css', 'vendor/graph-profile.css', 'vendor/shared-ui-profile.css', 'vendor/typography.css'].map(path => ['site/' + path, path]),
+  ...['THIRD-PARTY-NOTICES.txt', 'app.js', 'map-panel.js', 'map-panel.css', 'catalog.json', 'catalog.schema.json', 'dashboard-columns.js', 'favicon.svg', 'graph-theme.css', 'floating-panel.js', 'inline-editor.js', 'skills-commands.js', 'skills-commands.css', 'collection-layout.js', 'collection-layout.css', 'panels.css', 'floating-panel.css', 'icons.json', 'index.html', 'registry-query.js', 'registry.css', 'sw.js', 'tokens/base-profile.json', 'tokens/commerce-profile.json', 'tokens/graph-profile.json', 'tokens/shared-ui-profile.json', 'toolbar-icons.js', 'toolbar.css', 'key-type-value.js', 'markdown.js', 'markdown-parser.js', 'color.js', 'rich-text.css', 'viewer-surface.js', 'viewer-surface.css', 'panel-section.js', 'panel-section.css', 'hover.js', 'hover-text.js', 'hover.css', 'vendor/base-profile.css', 'vendor/commerce-theme.css', 'vendor/graph-profile.css', 'vendor/shared-ui-profile.css', 'vendor/typography.css'].map(path => ['site/' + path, path]),
 ]);
 
 function fail(code) { throw new Error(`design_system_release:${code}`); }
@@ -84,7 +84,7 @@ function syncSource(sourceRoot, expectedRevision) {
   // Read only immutable Git blobs. Untracked plans and another writer's working
   // bytes cannot enter the projection or force a second checkout.
   const localControls = LOCAL_CONTROLS.map(file => ['site/' + file, file]);
-  const blobs = new Map([...FILES, ...localControls].map(([file]) => {
+  const blobs = new Map([...FILES, ...localControls, ['site/dashboard.mjs', 'dashboard.js']].map(([file]) => {
     const mode = execFileSync('git', ['-C', source, 'ls-tree', expectedRevision, '--', file], { encoding: 'utf8' });
     if (!mode.startsWith('100644 blob ')) fail('source_file_invalid');
     const bytes = execFileSync('git', ['-C', source, 'show', `${expectedRevision}:${file}`], { maxBuffer: 500000 });
@@ -153,6 +153,12 @@ function syncSource(sourceRoot, expectedRevision) {
   collectionPin.revision = expectedRevision;
   collectionPin.sha256 = hash(sourceBytes(collectionPin.path));
   writeJson(join(ROOT, 'config/collection-layout.pin.json'), collectionPin);
+  const rendererPin = json(join(ROOT, 'config/dashboard-renderer.pin.json'));
+  const rendererBytes = sourceBytes(rendererPin.path);
+  writeFileSync(join(localFirst, 'dashboard.js'), rendererBytes);
+  rendererPin.revision = expectedRevision;
+  rendererPin.sha256 = hash(rendererBytes);
+  writeJson(join(ROOT, 'config/dashboard-renderer.pin.json'), rendererPin);
   const toolbarPin = json(join(ROOT, 'config/toolbar.pin.json'));
   toolbarPin.revision = expectedRevision;
   toolbarPin.sha256 = hash(sourceBytes('site/toolbar.css'));

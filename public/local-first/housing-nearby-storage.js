@@ -33,7 +33,9 @@ export function readSearches() {
 }
 
 export function searchPoints(places) {
-  return { type: 'FeatureCollection', features: places.map(({ id, name, category, point }) =>
+  return { type: 'FeatureCollection',
+    ...(places.stopCredit ? { transit: { schema: 'transit-stops/v1', kind: 'points' }, attribution: places.stopCredit } : {}),
+    features: places.map(({ id, name, category, point }) =>
     ({ type: 'Feature', id, properties: { name, category }, geometry: { type: 'Point', coordinates: point } })) }
 }
 
