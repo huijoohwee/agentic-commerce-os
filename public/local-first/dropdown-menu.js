@@ -25,25 +25,37 @@ export function createMenuIndicator(kind, label, doc = globalThis.document) {
 export function menuOptionClassName(selected) {
     return `${MENU_OPTION_CLASS_NAME}${selected ? ' agentic-menu-selected' : ''}`;
 }
+/** Create a menu row using the shared label, description and selection indicator. */
+export function createMenuOption({ label, description = '', role = 'menuitem', selected, disabled = false, reserveIndicator = false }, doc = globalThis.document) {
+    if (!doc || !label) throw new TypeError('A document and label are required');
+    const element = doc.createElement('li'), button = doc.createElement('button'), title = doc.createElement('span');
+    element.setAttribute('role', 'none');
+    button.type = 'button'; button.tabIndex = -1; button.disabled = disabled;
+    button.className = menuOptionClassName(selected === true);
+    button.setAttribute('role', role); button.setAttribute('aria-label', label);
+    if (selected !== undefined) button.setAttribute('aria-checked', String(selected));
+    title.className = 'agentic-menu-label'; title.textContent = label; button.append(title);
+    if (description) {
+        const text = doc.createElement('span'); text.className = 'agentic-menu-section-description'; text.textContent = description;
+        button.setAttribute('aria-description', description); button.append(text);
+    }
+    if (selected || reserveIndicator) {
+        const mark = createMenuIndicator('check', 'Selected', doc);
+        if (!selected) mark.style.visibility = 'hidden';
+        button.append(mark);
+    }
+    element.append(button);
+    return { element, button };
+}
 /** Create a nested menu section with one disclosure control and a labelled group. */
 export function createMenuSection({ id, label, description = '', expanded = false, onExpandedChange }, doc = globalThis.document) {
     if (!doc || !id || !label) throw new TypeError('A document, section id and label are required');
-    const element = doc.createElement('li'), button = doc.createElement('button'), group = doc.createElement('ul');
-    element.setAttribute('role', 'none');
+    const { element, button } = createMenuOption({ label, description }, doc), group = doc.createElement('ul');
     element.dataset.agenticMenuSection = '';
-    button.type = 'button'; button.tabIndex = -1;
-    button.className = menuOptionClassName(false) + ' agentic-menu-section-toggle';
-    button.setAttribute('role', 'menuitem'); button.setAttribute('aria-label', label);
+    button.classList.add('agentic-menu-section-toggle');
     group.id = id; group.className = 'agentic-menu-items agentic-menu-section-children';
     group.setAttribute('role', 'group'); group.setAttribute('aria-label', label);
     button.setAttribute('aria-controls', id);
-    const title = doc.createElement('span'); title.className = 'agentic-menu-label'; title.textContent = label;
-    button.append(title);
-    if (description) {
-        const text = doc.createElement('span'); text.className = 'agentic-menu-section-description'; text.textContent = description;
-        Object.assign(text.style, { flex: 'none', color: 'var(--agentic-base-text-secondary, GrayText)', fontSize: 'var(--agentic-font-size-small, .875em)' });
-        button.append(text);
-    }
     const chevron = createMenuIndicator('chevron', 'Expand choices', doc); chevron.setAttribute('aria-hidden', 'true');
     button.append(chevron);
     function setExpanded(value, notify = true) {

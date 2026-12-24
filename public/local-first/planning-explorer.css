@@ -28,7 +28,8 @@
   --agentic-tree-indent: calc(var(--agentic-tree-control-size) + var(--agentic-control-padding-block, .25rem));
   --agentic-tree-guide-hit: var(--agentic-tree-slot-size);
 }
-.agentic-tree { min-inline-size: 0; }
+.agentic-tree { display: grid; align-content: start; gap: var(--agentic-menu-gap); min-inline-size: 0; margin: 0; padding: 0; list-style: none; }
+.agentic-tree > li { display: grid; gap: var(--agentic-menu-gap); min-inline-size: 0; }
 .agentic-tree-row { position: relative; display: flex; align-items: center; min-inline-size: 0; padding-inline-start: calc(var(--agentic-tree-depth, 0) * var(--agentic-tree-indent)); }
 .agentic-tree-row:has(> .agentic-tree-action) { padding-inline-end: var(--agentic-tree-inset); }
 .agentic-tree-slot { display: inline-flex; flex: none; align-items: center; justify-content: center; margin-inline-start: var(--agentic-tree-inset); inline-size: var(--agentic-tree-control-size); block-size: var(--agentic-tree-control-size); }
@@ -39,7 +40,19 @@
 .agentic-tree-label { flex: 1; min-inline-size: 0; }
 .agentic-tree-title { padding-inline-start: calc(var(--agentic-tree-inset) * 2 + var(--agentic-tree-control-size)); font-size: var(--agentic-font-size-body, .875rem); line-height: var(--agentic-line-height-body, 1.25rem); font-family: var(--agentic-font-sans); }
 .agentic-tree-guide { position: absolute; inset-block: 0; inset-inline-start: calc(var(--agentic-tree-inset) + var(--agentic-tree-control-size) / 2 + var(--agentic-tree-guide-depth, 0) * var(--agentic-tree-indent) - var(--agentic-tree-guide-hit) / 2); inline-size: var(--agentic-tree-guide-hit); padding: 0; opacity: .3; }
-.agentic-tree-guide::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 50%; border-inline-start: 1px solid currentColor; }
+.agentic-tree-guide::before { content: ''; position: absolute; inset-block-start: calc(-1 * var(--agentic-menu-gap)); inset-block-end: 0; inset-inline-start: 50%; border-inline-start: 1px solid currentColor; pointer-events: none; }
+.agentic-tree-guide[data-first="true"]::before { inset-block-start: calc(-1 * (var(--agentic-tree-control-size) / 2 + var(--agentic-menu-gap) - var(--agentic-tree-slot-size) / 2)); }
+.agentic-tree-guide[data-shape="l"]::before { inset-block-end: 50%; }
+.agentic-tree-guide[data-shape="l"]::after { content: ''; position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: calc(var(--agentic-tree-indent) / 2); border-block-start: 1px solid currentColor; pointer-events: none; }
+/* Menu child icons align with the section label, using the shared control spacing. */
+.agentic-menu-section-children > li > .agentic-tree-row {
+  --agentic-tree-indent: calc(var(--agentic-tree-slot-size) + var(--agentic-control-padding-inline) - 2 * var(--agentic-menu-padding));
+}
+/* Menu guides connect to the section icon outside the indented list. */
+.agentic-menu-section-children > li > .agentic-tree-row > .agentic-tree-guide {
+  inset-inline-start: calc(var(--agentic-control-border-width) + var(--agentic-control-padding-inline) + var(--agentic-tree-slot-size) / 2 - 2 * var(--agentic-menu-padding) - var(--agentic-tree-guide-hit) / 2);
+}
+.agentic-menu-section-children > li > .agentic-tree-row > .agentic-tree-guide[data-shape="l"]::after { inline-size: var(--agentic-tree-indent); }
 .agentic-tree-guide:hover { opacity: .6; }
 
 .agentic-tree-guide[hidden] { display: none; }
