@@ -2,7 +2,7 @@
   "schema": "agentic-commerce-design-system-static-release/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-design-system",
-    "revision": "6af83a4e676c1ad492c2aeea5fa28381a014fd00"
+    "revision": "1b3125ccd786c15d9adbc9f17ea7be1461e326d9"
   },
   "route": "https://airvio.co/agentic-design-system/",
   "files": [
