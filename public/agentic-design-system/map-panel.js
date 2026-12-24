@@ -184,6 +184,63 @@ export function createMapRouteCallout(doc, { label = 'Active route', selectionTa
   return { element, status, setText, clear }
 }
 
+/**
+ * List of journeys from one selected place. The host owns routing, wording, order and the drawn line.
+ * Each row states its basis, so a straight-line estimate is never presented as a street route.
+ */
+export function createMapRouteList(doc, { label, emptyText, onSelect }) {
+  if (!label || !emptyText || typeof onSelect !== 'function') throw new TypeError('Invalid map route list binding')
+  const element = doc.createElement('section')
+  element.className = 'agentic-map-routes'
+  element.setAttribute('aria-label', label)
+  const empty = doc.createElement('p')
+  empty.className = 'agentic-map-routes-empty'
+  empty.textContent = emptyText
+  const list = doc.createElement('ul')
+  element.append(empty, list)
+  let buttons = new Map(), selected = null
+  function setSelected(id) {
+    if (id !== null && !buttons.has(id)) throw new TypeError('Unknown map route: ' + id)
+    selected = id
+    for (const [key, button] of buttons) button.setAttribute('aria-pressed', String(key === id))
+  }
+  function setRoutes(routes) {
+    if (!Array.isArray(routes) || new Set(routes.map(route => route?.id)).size !== routes.length ||
+        routes.some(route => !['id', 'label', 'detail', 'basisLabel'].every(key => typeof route?.[key] === 'string' && route[key].trim()) ||
+          typeof route.estimated !== 'boolean')) {
+      throw new TypeError('Invalid map routes')
+    }
+    const next = new Map()
+    const items = routes.map(route => {
+      const item = doc.createElement('li')
+      const button = doc.createElement('button')
+      button.type = 'button'
+      button.setAttribute('data-agentic-route-basis', route.estimated ? 'estimate' : 'network')
+      setSelectionTarget(button, route.selectionTarget)
+      for (const [name, text] of [['label', route.label], ['detail', route.detail], ['basis', route.basisLabel]]) {
+        const part = doc.createElement('span')
+        part.className = 'agentic-map-route-' + name
+        part.textContent = text
+        button.append(part)
+      }
+      button.addEventListener('click', () => {
+        setSelected(selected === route.id ? null : route.id)
+        onSelect(selected)
+      })
+      next.set(route.id, button)
+      item.append(button)
+      return item
+    })
+    buttons = next
+    replace(list, ...items)
+    empty.hidden = items.length > 0
+    list.hidden = !items.length
+    setSelected(buttons.has(selected) ? selected : null)
+  }
+  setRoutes([])
+  return { element, setRoutes, setSelected, get selected() { return selected } }
+}
+
 /** Toggle the non-destructive hover/focus preview attribute on a marker, group wrapper, or SVG place node. */
 export function setMapMarkerPreview(target, preview) {
   if (!target) return

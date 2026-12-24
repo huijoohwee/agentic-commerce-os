@@ -94,7 +94,7 @@ export function mountSourceExplorer(host, { items, label = 'Source files', selec
     let wrappers = [];
     let indexByKey = new Map();
     function updateGuideVisibility() {
-        const activeKey = hoveredKey || focusedKey || (selectedId ? 'file:' + selectedId : null);
+        const activeKey = hoveredKey || focusedKey;
         for (const wrapper of wrappers) {
             const segments = new Map(treeGuideSegments(indexByKey, wrapper.dataset.treeKey, activeKey, selectedId ? 'file:' + selectedId : null).map(segment => [segment.key, segment]));
             for (const guide of wrapper.querySelectorAll('.agentic-tree-guide')) {
@@ -102,6 +102,12 @@ export function mountSourceExplorer(host, { items, label = 'Source files', selec
                 guide.hidden = !segment;
                 if (!segment) continue;
                 guide.dataset.shape = segment.shape;
+                for (const line of guide.querySelectorAll('.agentic-tree-guide-line')) {
+                    const shape = line.dataset.state === 'selected' ? segment.selectedShape : segment.hoverShape;
+                    if (shape) line.dataset.shape = shape;
+                    else delete line.dataset.shape;
+                    line.hidden = !shape;
+                }
                 if (segment.first) guide.dataset.first = 'true';
                 else delete guide.dataset.first;
             }
@@ -181,6 +187,14 @@ export function mountSourceExplorer(host, { items, label = 'Source files', selec
                 const guide = document.createElement('button');
                 guide.type = 'button'; guide.tabIndex = -1; guide.className = 'agentic-tree-guide';
                 guide.dataset.ancestor = ancestor.key;
+                for (const state of ['hover', 'selected']) {
+                    const line = document.createElement('span');
+                    line.className = 'agentic-tree-guide-line';
+                    line.dataset.state = state;
+                    line.setAttribute('aria-hidden', 'true');
+                    line.hidden = true;
+                    guide.append(line);
+                }
                 guide.hidden = true;
                 guide.style.setProperty('--agentic-tree-guide-depth', String(ancestor.depth - 1));
                 guide.setAttribute('aria-label', 'Select ancestor ' + ancestor.key + ' from hierarchy guide');
@@ -251,20 +265,32 @@ export function indexTreeRows(rows) {
     return index;
 }
 
-/** Connect the active row to its ancestors through intervening visible rows. */
+/** Connect selected and preview rows to their ancestors through intervening visible rows. */
 export function treeGuideSegments(index, key, activeKey, selectedKey = null) {
     const row = index.get(key);
-    const target = index.get(activeKey) || index.get(selectedKey);
-    if (!row || !target) return [];
-    const path = [...target.ancestors, target];
-    for (let i = 0; i < path.length - 1; i++) {
-        const parent = path[i], child = path[i + 1];
-        if (row.ancestors.includes(parent) && row.start <= child.start) {
-            return [{ key: parent.key, depth: parent.depth, shape: row === child ? 'l' : 'i',
-                first: row.start === parent.start + 1 }];
+    if (!row) return [];
+    const segmentFor = targetKey => {
+        const target = index.get(targetKey);
+        if (!target) return null;
+        const path = [...target.ancestors, target];
+        for (let i = 0; i < path.length - 1; i++) {
+            const parent = path[i], child = path[i + 1];
+            if (row.ancestors.includes(parent) && row.start <= child.start) {
+                return { key: parent.key, depth: parent.depth, shape: row === child ? 'l' : 'i',
+                    first: row.start === parent.start + 1 };
+            }
         }
+        return null;
+    };
+    const selected = segmentFor(selectedKey);
+    const hover = activeKey !== selectedKey ? segmentFor(activeKey) : null;
+    const segments = new Map();
+    if (hover) segments.set(hover.key, { ...hover, hoverShape: hover.shape });
+    if (selected) {
+        const shared = segments.get(selected.key);
+        segments.set(selected.key, { ...shared, ...selected, selectedShape: selected.shape });
     }
-    return [];
+    return [...segments.values()];
 }
 
 export function sourceTreeFileIcon(name) {
