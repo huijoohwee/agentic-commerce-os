@@ -39,11 +39,16 @@
 .agentic-tree-disclosure:not(:has(.agentic-disclosure-control)):is(:hover,:focus-visible), .agentic-tree-action:is(:hover,:focus-visible) { background: var(--agentic-control-hover-background, ButtonFace); }
 .agentic-tree-label { flex: 1; min-inline-size: 0; }
 .agentic-tree-title { padding-inline-start: calc(var(--agentic-tree-inset) * 2 + var(--agentic-tree-control-size)); font-size: var(--agentic-font-size-body, .875rem); line-height: var(--agentic-line-height-body, 1.25rem); font-family: var(--agentic-font-sans); }
-.agentic-tree-guide { position: absolute; inset-block: 0; inset-inline-start: calc(var(--agentic-tree-inset) + var(--agentic-tree-control-size) / 2 + var(--agentic-tree-guide-depth, 0) * var(--agentic-tree-indent) - var(--agentic-tree-guide-hit) / 2); inline-size: var(--agentic-tree-guide-hit); padding: 0; opacity: .3; }
-.agentic-tree-guide::before { content: ''; position: absolute; inset-block-start: calc(-1 * var(--agentic-menu-gap)); inset-block-end: 0; inset-inline-start: 50%; border-inline-start: 1px solid currentColor; pointer-events: none; }
-.agentic-tree-guide[data-first="true"]::before { inset-block-start: calc(-1 * (var(--agentic-tree-control-size) / 2 + var(--agentic-menu-gap) - var(--agentic-tree-slot-size) / 2)); }
-.agentic-tree-guide[data-shape="l"]::before { inset-block-end: 50%; }
-.agentic-tree-guide[data-shape="l"]::after { content: ''; position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: calc(var(--agentic-tree-indent) / 2); border-block-start: 1px solid currentColor; pointer-events: none; }
+.agentic-tree-guide { position: absolute; inset-block: 0; inset-inline-start: calc(var(--agentic-tree-inset) + var(--agentic-tree-control-size) / 2 + var(--agentic-tree-guide-depth, 0) * var(--agentic-tree-indent) - var(--agentic-tree-guide-hit) / 2); inline-size: var(--agentic-tree-guide-hit); padding: 0; }
+.agentic-tree-guide-line { position: absolute; inset: 0; color: inherit; pointer-events: none; opacity: .45; }
+.agentic-tree-guide-line[data-state="selected"] { opacity: .65; }
+.agentic-tree-guide-line[hidden] { display: none; }
+.agentic-tree-guide-line::before { content: ''; position: absolute; inset-block-start: calc(-1 * var(--agentic-menu-gap)); inset-block-end: 0; inset-inline-start: 50%; border-inline-start: 1px solid currentColor; }
+.agentic-tree-guide[data-first="true"] .agentic-tree-guide-line::before { inset-block-start: calc(-1 * (var(--agentic-tree-control-size) / 2 + var(--agentic-menu-gap) - var(--agentic-tree-slot-size) / 2)); }
+.agentic-tree-guide-line[data-shape="l"]::before { inset-block-end: 50%; }
+.agentic-tree-guide-line[data-shape="l"]::after { content: ''; position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: calc(var(--agentic-tree-indent) / 2); border-block-start: 1px solid currentColor; }
+.agentic-tree-guide-line[data-state="hover"]::before { border-inline-start-style: dotted; }
+.agentic-tree-guide-line[data-state="hover"]::after { border-block-start-style: dotted; }
 /* Menu child icons align with the section label, using the shared control spacing. */
 .agentic-menu-section-children > li > .agentic-tree-row {
   --agentic-tree-indent: calc(var(--agentic-tree-slot-size) + var(--agentic-control-padding-inline) - 2 * var(--agentic-menu-padding));
@@ -52,8 +57,8 @@
 .agentic-menu-section-children > li > .agentic-tree-row > .agentic-tree-guide {
   inset-inline-start: calc(var(--agentic-control-border-width) + var(--agentic-control-padding-inline) + var(--agentic-tree-slot-size) / 2 - 2 * var(--agentic-menu-padding) - var(--agentic-tree-guide-hit) / 2);
 }
-.agentic-menu-section-children > li > .agentic-tree-row > .agentic-tree-guide[data-shape="l"]::after { inline-size: var(--agentic-tree-indent); }
-.agentic-tree-guide:hover { opacity: .6; }
+.agentic-menu-section-children > li > .agentic-tree-row > .agentic-tree-guide > .agentic-tree-guide-line[data-shape="l"]::after { inline-size: var(--agentic-tree-indent); }
+
 
 .agentic-tree-guide[hidden] { display: none; }
 .agentic-tree-slot svg { inline-size: var(--agentic-tree-slot-size); block-size: var(--agentic-tree-slot-size); stroke-width: var(--agentic-icon-stroke-width, 2); }
