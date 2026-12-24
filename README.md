@@ -167,14 +167,18 @@ Both commands return the same answer digest. For an MCP client, use `serve --dem
 ## Repository lifecycle
 
 Follow the pinned `node_modules/agentic-os/docs/START-WORKFLOW.md` and
-`node_modules/agentic-os/docs/RELEASE-WORKFLOW.md`. Finish authorized unfinished
-work and affected checks, LAND/publish, then END; clean worktrees can still have
-unpublished commits. Parking requires an explicit owner decision.
-`npm run release:common` delegates directly to that shared owner. Integration,
-canonical sync and exact recoverable cleanup require their separate authority
-and receipts; the repository profile retains branches, refs and objects.
-Product deployment, rollback, and Production authorization remain governed by
-the Commerce runtime contracts below.
+`node_modules/agentic-os/docs/RELEASE-WORKFLOW.md`. Finish authorized work and
+affected checks, then LAND/publish. From canonical, stop lane writers and run:
+
+```sh
+npm run end -- --ref=<lane> --stopped
+```
+
+END applies the pinned profile and reports exact completion or its blocker. Resolve
+a blocker and retry the same command, reusing approval and checks while their inputs
+remain unchanged. The profile retains branches, refs and objects. Parking requires
+an explicit owner decision. Product deployment, rollback, and Production
+authorization remain governed by the Commerce runtime contracts below.
 
 ## Private archive
 
