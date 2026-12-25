@@ -262,6 +262,18 @@ async function fetchCandidateAsset(url, item, config, candidateSha) {
   fail(`asset_provenance_mismatch:${item.path}`);
 }
 
+/** A returning browser rechecks its cached copy. For a few seconds after a deploy, some servers still run the prior version. */
+async function verifyRevisit(url, item, etag) {
+  const delays = [0, 2_000, 4_000, 8_000, 16_000];
+  let status;
+  for (const delay of delays) {
+    if (delay > 0) await new Promise((resolveDelay) => setTimeout(resolveDelay, delay));
+    ({ response: { status } } = await fetchBounded(url, { headers: { 'if-none-match': etag } }));
+    if (status === 200 || status === 304) return;
+  }
+  fail(`revisit_readback_failed:${item.path}:status=${status}`);
+}
+
 async function readback(base, directory, candidateSha, outputPath) {
   if (!/^[0-9a-f]{40}$/u.test(candidateSha ?? '')) fail('candidate_sha_invalid');
   const { config, entries } = verifyDirectory(directory), origin = new URL(base);
@@ -289,10 +301,7 @@ async function readback(base, directory, candidateSha, outputPath) {
     const { response, bytes, attempts } = await fetchCandidateAsset(urlFor(item.path), item, config, candidateSha);
     // Browsers recheck cached files on every return visit, so prove that request too.
     const etag = response.headers.get('etag');
-    if (etag) {
-      const { response: revisit } = await fetchBounded(urlFor(item.path), { headers: { 'if-none-match': etag } });
-      if (![200, 304].includes(revisit.status)) fail(`revisit_readback_failed:${item.path}:status=${revisit.status}`);
-    }
+    if (etag) await verifyRevisit(urlFor(item.path), item, etag);
     proof.push({
       path: item.path === 'index.html' ? `${PREFIX}/` : `${PREFIX}/${item.path}`,
       status: response.status,
