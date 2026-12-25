@@ -1,0 +1,10 @@
+.agentic-transit { display:grid; gap:.45rem; font-size:var(--kg-text-sm); min-width:0; grid-template-columns:minmax(0,1fr) }
+.agentic-transit > :is(span,div) { display:flex; align-items:center; justify-content:space-between; font-weight:600 }
+.agentic-transit :is(input,select,button) { min-width:0; max-width:100%; font:inherit; min-height:var(--agentic-control-height-touch); border:var(--kg-surface-border); padding:0 .75rem; background:var(--kg-surface-bg); color:var(--kg-text-primary); border-radius:var(--agentic-control-radius) }
+.agentic-transit :is(output,button:hover) { background:var(--kg-accent-soft-bg); color:var(--agentic-control-selected-foreground) }
+.agentic-transit output { padding:.25rem .65rem; border-radius:1rem; font-variant-numeric:tabular-nums }
+.agentic-transit input[type=range] { accent-color:var(--agentic-control-selected-foreground); cursor:pointer; padding:0; margin:0 }
+.agentic-transit > .agentic-transit-scale { margin-top:-.65rem; color:var(--kg-text-secondary); font-weight:400; font-size:var(--kg-text-xs) }
+.agentic-transit > .agentic-transit-options:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr); gap:.25rem; max-height:10rem; overflow:auto }
+.agentic-transit > .agentic-transit-options[hidden] { display:none }
+.agentic-transit-options button { text-align:left; overflow-wrap:anywhere; cursor:pointer }

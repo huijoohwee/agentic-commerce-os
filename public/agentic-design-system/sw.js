@@ -1,15 +1,19 @@
-const CACHE_NAME = "agentic-design-system-rich-text-v0.5.0-draft-registry-r56";
+const CACHE_NAME = "agentic-design-system-registry-r59";
+// Every file the page loads, once. scripts/single-owner.test.mjs compares this list with the page's real imports.
 const CORE_FILES = [
-  "./floating-panel.js", "./inline-editor.js", "./viewer-surface.js", "./viewer-surface.css", "./markdown.js", "./markdown-parser.js", "./color.js", "./rich-text.css", "./popover-surface.css", "./panel-section.js", "./panel-section.css",
-  "./panels.css", "./skills-commands.js", "./skills-commands.css",
-  "./source-explorer.js", "./source-explorer.css", "./dropdown-menu.js", "./native-select.js",
-  "./collection-layout.js", "./collection-layout.css",
-  "./hover.js", "./hover-text.js", "./hover.css", "./key-type-value.js",
-  "./", "./registry.css", "./floating-panel.css", "./toolbar.css", "./toolbar-icons.js", "./dashboard-columns.js", "./app.js?v=control-spacing-preview-1", "./registry-query.js?v=c104158", "./catalog.json", "./catalog.schema.json",
-  "./icons.json", "./tokens/commerce-profile.json", "./tokens/base-profile.json", "./tokens/graph-profile.json", "./tokens/shared-ui-profile.json",
-  "./vendor/commerce-theme.css", "./vendor/base-profile.css", "./vendor/graph-profile.css", "./vendor/shared-ui-profile.css", "./THIRD-PARTY-NOTICES.txt", "./favicon.svg",
+  "./", "./favicon.svg", "./THIRD-PARTY-NOTICES.txt",
+  "./theme.js", "./app.js", "./registry-query.js", "./registry-previews.js", "./token-catalog.js",
+  "./catalog.json", "./icons.json",
+  "./tokens/base-profile.json", "./tokens/commerce-profile.json", "./tokens/graph-profile.json", "./tokens/shared-ui-profile.json",
+  "./vendor/commerce-theme.css", "./vendor/graph-profile.css", "./vendor/shared-ui-profile.css",
+  "./registry.css", "./graph-theme.css", "./toolbar.css", "./floating-panel.css", "./panel-section.css", "./collection-layout.css",
+  "./skills-commands.css", "./hover.css", "./source-explorer.css", "./rich-text.css", "./viewer-surface.css", "./dialog-shell.css",
+  "./popover-surface.css", "./calendar.css", "./transit-control.css", "./dashboard-range.css",
+  "./toolbar-icons.js", "./floating-panel.js", "./panel-section.js", "./collection-layout.js", "./skills-commands.js",
+  "./hover.js", "./hover-text.js", "./key-type-value.js", "./dropdown-menu.js", "./native-select.js", "./inline-editor.js",
+  "./source-explorer.js", "./markdown.js", "./color.js", "./viewer-surface.js",
+  "./calendar.mjs", "./transit-control.mjs", "./dashboard-range.mjs", "./dashboard.mjs",
 ];
-const CACHEABLE_FILES = CORE_FILES;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then(async (cache) => {
@@ -33,7 +37,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
   const path = new URL(request.url).pathname;
-  const isCacheable = CACHEABLE_FILES.some((file) => new URL(file, self.registration.scope).pathname === path);
+  const isCacheable = CORE_FILES.some((file) => new URL(file, self.registration.scope).pathname === path);
   if (!isCacheable) return;
 
   event.respondWith(
