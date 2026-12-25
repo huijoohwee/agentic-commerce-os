@@ -88,7 +88,43 @@
       "decisionRef": "https://github.com/huijoohwee/agentic-commerce-os/actions/runs/43015411359",
       "reason": null
     },
-    {"schema":"agentic-os/delivery-disposition/v1","ref":"agent/device-0232231d4a19/driver-planning-model","laneHead":"290f41fb270b82adaa5278a2a195e99604389ae6","paths":["docs/prd-tad-adr-mvp-gtm-driver-planning-model.md"],"disposition":"no-deploy","candidateRevision":"90c1672386263092e57cede94acc6f3368cb12fc","candidateDigest":"2648b4da5a2e44709b59f1964037c5bba40a6f4d83718917f33f7635fb1f2c8a","sourceReleaseReceiptDigest":null,"deploymentReceiptDigest":null,"runtimeVerificationReceiptDigest":null,"evidencePath":"scripts/local-first-release/artifact.mjs","evidenceDigest":"2357830c986694567261b217414ee1e3add992b1a8358df8b3c2f8384a3364d2","decisionRef":"https://github.com/huijoohwee/agentic-commerce-os/pull/306","reason":"PR #306 adds only docs/prd-tad-adr-mvp-gtm-driver-planning-model.md. This path is excluded from the product artifact. The local-first release builder selects Worker source, configuration, and an explicit allowlist under public/local-first. The planning document is outside those inputs and changes no Worker, published static assets, mirror content, route, migration, or storage state. The candidate digest binds the repository, exact integrated source revision, and Git tree."},
+    {
+      "schema": "agentic-os/delivery-disposition/v1",
+      "ref": "agent/device-0232231d4a19/design-system-release-ledger",
+      "laneHead": "93752e4e1c90d9d7f357bce63c2ef8fd6c5b37ba",
+      "paths": [
+        "docs/design-system-release-receipts.json",
+        "docs/reports/design-system-route-release-51766942447.json"
+      ],
+      "disposition": "no-deploy",
+      "candidateRevision": "bee7542e5a31a31f92dbfa2c7a454f58e8c9d874",
+      "candidateDigest": "362a1ab6f9dd2d78d3ff707ea5a66bf049470a01552e604b005e18e852e47896",
+      "sourceReleaseReceiptDigest": null,
+      "deploymentReceiptDigest": null,
+      "runtimeVerificationReceiptDigest": null,
+      "evidencePath": "docs/reports/design-system-route-release-51766942447.json",
+      "evidenceDigest": "a0a39ef34f23c2e1a7a0cc2880f4c57453b3bb18e6692940236978873b43dca8",
+      "decisionRef": "https://github.com/huijoohwee/agentic-commerce-os/pull/418",
+      "reason": "The exact paths docs/design-system-release-receipts.json and docs/reports/design-system-route-release-51766942447.json are excluded from the product artifact. They record release evidence only and change no Commerce runtime input. The candidate digest binds the revision and its sorted path/blob pairs."
+    },
+    {
+      "schema": "agentic-os/delivery-disposition/v1",
+      "ref": "agent/device-0232231d4a19/driver-planning-model",
+      "laneHead": "290f41fb270b82adaa5278a2a195e99604389ae6",
+      "paths": [
+        "docs/prd-tad-adr-mvp-gtm-driver-planning-model.md"
+      ],
+      "disposition": "no-deploy",
+      "candidateRevision": "90c1672386263092e57cede94acc6f3368cb12fc",
+      "candidateDigest": "2648b4da5a2e44709b59f1964037c5bba40a6f4d83718917f33f7635fb1f2c8a",
+      "sourceReleaseReceiptDigest": null,
+      "deploymentReceiptDigest": null,
+      "runtimeVerificationReceiptDigest": null,
+      "evidencePath": "scripts/local-first-release/artifact.mjs",
+      "evidenceDigest": "2357830c986694567261b217414ee1e3add992b1a8358df8b3c2f8384a3364d2",
+      "decisionRef": "https://github.com/huijoohwee/agentic-commerce-os/pull/306",
+      "reason": "PR #306 adds only docs/prd-tad-adr-mvp-gtm-driver-planning-model.md. This path is excluded from the product artifact. The local-first release builder selects Worker source, configuration, and an explicit allowlist under public/local-first. The planning document is outside those inputs and changes no Worker, published static assets, mirror content, route, migration, or storage state. The candidate digest binds the repository, exact integrated source revision, and Git tree."
+    },
     {
       "schema": "agentic-os/delivery-disposition/v1",
       "ref": "agent/device-0232231d4a19/isolate-local-first-release-mirror",
@@ -235,5 +271,5 @@
       "reason": "The exact follow-up paths docs/prd-tad-adr-mvp-gtm-storage-management-route-preserving-live.md and docs/reports/storage-management-static-route-release-43015411359.json are excluded from the Commerce Worker and static public product artifact; the follow-up changes no runtime input and requires no deployment."
     }
   ],
-  "receiptDigest": "15b6d05b2cf56ee73c9b6beabd565da2a504501fad16d9f29ed5f4d1c2697046"
+  "receiptDigest": "3283efa10578a223f11e1fbcc52a486e34b56e4040f68b1ccb5462bc1c7eba6b"
 }
