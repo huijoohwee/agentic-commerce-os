@@ -10,6 +10,8 @@ const PUBLIC = join(ROOT, 'public/agentic-design-system');
 const CONFIG = join(ROOT, 'config/design-system-static-release.json');
 const PREFIX = '/agentic-design-system';
 const LOCAL_CONTROLS = ['calendar.mjs', 'calendar.css', 'popover-surface.css', 'map-panel.css', 'graph-theme.css'];
+// Commerce already keeps one registered copy of these owner files. The release packages that copy, so there is no second one.
+const SHARED = new Set(['calendar.mjs', 'calendar.css', 'popover-surface.css']);
 const FILES = Object.freeze([
   ['LICENSE', 'LICENSE'],
   ...['THIRD-PARTY-NOTICES.txt', 'app.js', 'map-panel.js', 'map-panel.css', 'catalog.json', 'catalog.schema.json', 'dashboard-columns.js', 'favicon.svg', 'graph-theme.css', 'floating-panel.js', 'inline-editor.js', 'skills-commands.js', 'skills-commands.css', 'collection-layout.js', 'collection-layout.css', 'panels.css', 'floating-panel.css', 'icons.json', 'index.html', 'registry-query.js', 'registry.css', 'sw.js', 'tokens/base-profile.json', 'tokens/commerce-profile.json', 'tokens/graph-profile.json', 'tokens/shared-ui-profile.json', 'toolbar-icons.js', 'toolbar.css', 'key-type-value.js', 'markdown.js', 'markdown-parser.js', 'color.js', 'rich-text.css', 'viewer-surface.js', 'viewer-surface.css', 'panel-section.js', 'panel-section.css', 'hover.js', 'hover-text.js', 'hover.css', 'vendor/base-profile.css', 'vendor/commerce-theme.css', 'vendor/graph-profile.css', 'vendor/shared-ui-profile.css', 'vendor/typography.css',
@@ -46,11 +48,13 @@ function pathsUnder(root) {
   visit(root);
   return found.sort();
 }
+const stored = (root, path) => join(root === PUBLIC && SHARED.has(path) ? join(ROOT, 'public/local-first') : root, path);
 function entriesAt(root) {
-  const paths = pathsUnder(root);
-  if (JSON.stringify(paths) !== JSON.stringify(FILES.map(([, target]) => target).sort())) fail('file_allowlist_mismatch');
+  const paths = FILES.map(([, target]) => target).sort();
+  const expected = root === PUBLIC ? paths.filter(path => !SHARED.has(path)) : paths;
+  if (JSON.stringify(pathsUnder(root)) !== JSON.stringify(expected)) fail('file_allowlist_mismatch');
   return paths.map((path) => {
-    const bytes = read(join(root, path));
+    const bytes = read(stored(root, path));
     return { path, bytes: bytes.length, sha256: hash(bytes) };
   }).sort((a, b) => a.path.localeCompare(b.path));
 }
@@ -128,7 +132,7 @@ function syncSource(sourceRoot, expectedRevision) {
   const current = pathsUnder(PUBLIC);
   if (current.some((path) => !FILES.some(([, target]) => target === path))) fail('destination_has_unapproved_files');
   for (const [from, to] of FILES) {
-    const target = join(PUBLIC, to);
+    const target = stored(PUBLIC, to);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, sourceBytes(from));
   }
@@ -203,7 +207,7 @@ function build(directory) {
   for (const [, path] of FILES) {
     const target = join(output, path);
     mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(join(PUBLIC, path), target);
+    copyFileSync(stored(PUBLIC, path), target);
   }
   const { entries } = verifyDirectory(output);
   process.stdout.write(`${JSON.stringify({ schema: 'agentic-commerce-design-system-payload/v1', sourceRevision: config.source.revision, payloadDigest: config.payloadDigest, files: entries.length, totalBytes: config.totalBytes })}\n`);
