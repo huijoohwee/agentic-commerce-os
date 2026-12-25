@@ -88,7 +88,8 @@ export default {
     } catch {
       return errorResponse(502, 'Static origin unavailable');
     }
-    if (upstream.status >= 300 && upstream.status < 400) {
+    // 304 answers a returning browser that already holds the file. Every other 3xx is a redirect.
+    if (upstream.status >= 300 && upstream.status < 400 && upstream.status !== 304) {
       return errorResponse(502, 'Static origin redirect refused');
     }
 
