@@ -79,7 +79,12 @@
     "build:durable-host": "node scripts/local-host/build.ts --listing",
     "start:durable-host": "node node_modules/.cache/commerce-listing-host/commerce-listing-host.mjs",
     "check:admission": "node --test test/admission/*.test.mjs",
-    "check:geo": "node --test test/local-first/listing-geo.test.mjs"
+    "check:geo": "node --test test/local-first/listing-geo.test.mjs",
+    "predev": "node node_modules/agentic-os/bin/installed-dependencies.mjs",
+    "predev:apex": "node node_modules/agentic-os/bin/installed-dependencies.mjs",
+    "predev:offline": "node node_modules/agentic-os/bin/installed-dependencies.mjs",
+    "prestart:local-host": "node node_modules/agentic-os/bin/installed-dependencies.mjs",
+    "prestart:durable-host": "node node_modules/agentic-os/bin/installed-dependencies.mjs"
   },
   "dependencies": {
     "@cloudflare/sandbox": "0.12.9",
@@ -94,7 +99,7 @@
     "@playwright/test": "1.62.1",
     "@types/node": "26.3.0",
     "agentic-design-system": "github:huijoohwee/agentic-design-system#b14ff0bf1b84e6cfbe8c483b18a4f4f785a91ef5",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/e0b11902bd463a7b70598e78d3d49cce15d8e3a6",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/02ba4c85d07ff95b30596e78322a7fef5851f216",
     "fast-check": "4.9.0",
     "rolldown": "1.2.5",
     "typescript": "5.9.3",
