@@ -287,6 +287,12 @@ async function readback(base, directory, candidateSha, outputPath) {
   proof.push({ path: `${PREFIX}?route-check=slashless`, status: redirect.status, location: expectedLocation });
   for (const item of entries) {
     const { response, bytes, attempts } = await fetchCandidateAsset(urlFor(item.path), item, config, candidateSha);
+    // Browsers recheck cached files on every return visit, so prove that request too.
+    const etag = response.headers.get('etag');
+    if (etag) {
+      const { response: revisit } = await fetchBounded(urlFor(item.path), { headers: { 'if-none-match': etag } });
+      if (![200, 304].includes(revisit.status)) fail(`revisit_readback_failed:${item.path}:status=${revisit.status}`);
+    }
     proof.push({
       path: item.path === 'index.html' ? `${PREFIX}/` : `${PREFIX}/${item.path}`,
       status: response.status,

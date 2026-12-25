@@ -109,6 +109,18 @@ test('HEAD retains status and headers without a body', async () => {
   assert.equal(await response.text(), '');
 });
 
+test('a returning browser gets 304 for an unchanged file', async () => {
+  const response = await call('https://airvio.co/agentic-design-system/icons.json', { headers: { 'if-none-match': 'W/"asset"' } },
+    async (_input, init) => {
+      assert.equal(init.headers.get('if-none-match'), 'W/"asset"');
+      return new Response(null, { status: 304, headers: { etag: 'W/"asset"' } });
+    });
+  assert.equal(response.status, 304);
+  assert.equal(response.headers.get('etag'), 'W/"asset"');
+  assert.equal(response.headers.get('x-design-system-release'), env.RELEASE_CANDIDATE_SHA);
+  assert.equal(await response.text(), '');
+});
+
 test('unrelated paths and writes fail closed without an origin request', async () => {
   const never = async () => assert.fail('request must not call the origin');
   assert.equal((await call('https://airvio.co/agentic-design-system-old/', {}, never)).status, 404);
