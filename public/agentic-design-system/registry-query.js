@@ -1,11 +1,19 @@
+// One owner for section identity and order. The page navigation, search and agent tools all read this list.
 export const SECTION_ROUTES = Object.freeze([
-  { id: "tokens", path: "/tokens", label: "Tokens" },
-  { id: "profiles", path: "/profiles", label: "Profiles" },
-  { id: "guidelines", path: "/guidelines", label: "Guidelines" },
-  { id: "accessibility", path: "/accessibility", label: "Accessibility" },
+  { id: "overview", path: "/overview", label: "Overview" },
+  { id: "colors", path: "/colors", label: "Colors" },
+  { id: "typography", path: "/typography", label: "Typography" },
+  { id: "spacing", path: "/spacing", label: "Spacing" },
+  { id: "corner-radius", path: "/corner-radius", label: "Corner radius" },
+  { id: "shadows", path: "/shadows", label: "Shadows" },
+  { id: "sizing", path: "/sizing", label: "Sizing" },
+  { id: "layout", path: "/layout", label: "Layout" },
+  { id: "layering", path: "/layering", label: "Layering" },
+  { id: "motion", path: "/motion", label: "Motion values" },
+  { id: "borders", path: "/borders", label: "Borders" },
   { id: "components", path: "/components", label: "Components" },
-  { id: "examples", path: "/examples", label: "Examples" },
-  { id: "releases", path: "/releases", label: "Releases" },
+  { id: "assets", path: "/assets", label: "Assets" },
+  { id: "tokens", path: "/tokens", label: "Token owners" },
 ]);
 
 export const REGISTRY_TOOL_DEFINITIONS = Object.freeze([

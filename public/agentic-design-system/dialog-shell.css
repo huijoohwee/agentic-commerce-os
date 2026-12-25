@@ -1,0 +1,41 @@
+.agentic-dialog-shell {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(90vw, 28rem);
+  max-block-size: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1rem;
+  color: var(--agentic-base-text-primary, var(--agentic-panel-foreground, CanvasText));
+  background: var(--agentic-base-surface, var(--agentic-panel-background, Canvas));
+  border: var(--agentic-panel-border);
+  border-radius: var(--agentic-panel-radius);
+  box-shadow: var(--agentic-base-shadow-overlay, var(--agentic-theme-shadow-overlay, 0 8px 24px rgb(0 0 0 / .12)));
+}
+.agentic-dialog-shell::backdrop { background: rgb(0 0 0 / .6); }
+.agentic-dialog-shell__header { display: flex; align-items: center; justify-content: space-between; }
+.agentic-dialog-shell__title { margin: 0; font: inherit; font-weight: 600; }
+.agentic-dialog-shell__content { min-inline-size: 0; }
+.agentic-dialog-shell__footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--agentic-control-padding-inline); }
+.agentic-dialog-icon { display: inline-flex; flex: none; }
+.agentic-dialog-icon > .agentic-icon { inline-size: var(--agentic-icon-size-default); block-size: var(--agentic-icon-size-default); }
+.agentic-dialog-action {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--agentic-control-padding-inline);
+  min-block-size: var(--agentic-control-height-touch);
+  padding: 0 calc(var(--agentic-control-padding-inline) * 1.5);
+  color: var(--agentic-base-text-primary, var(--agentic-panel-foreground, CanvasText));
+  background: var(--agentic-base-surface, var(--agentic-panel-background, Canvas));
+  border: var(--agentic-control-border);
+  border-radius: var(--agentic-control-radius);
+  font: inherit;
+  cursor: pointer;
+}
+.agentic-dialog-action:hover { background: var(--agentic-control-hover-background); }
+.agentic-dialog-action:focus-visible { outline: var(--agentic-control-focus-width) solid var(--agentic-control-active-border-color); }
+.agentic-dialog-action:disabled { opacity: .5; cursor: not-allowed; }
+.agentic-dialog-action[data-tone="destructive"] { color: var(--agentic-theme-danger, #b91c1c); }

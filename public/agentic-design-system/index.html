@@ -6,94 +6,138 @@
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="description" content="A local, read-only design token catalog with revision-pinned Commerce, Graph, Base, and shared UI candidate profiles.">
-  <title>Agentic Design System · Design token catalog</title>
+  <meta name="description" content="A local, read-only design system catalog with revision-pinned Commerce, Graph, Base, and shared UI tokens, live components and icons.">
+  <title>Agentic Design System</title>
+  <script src="./theme.js"></script>
   <link rel="stylesheet" href="./vendor/graph-profile.css">
   <link rel="stylesheet" href="./vendor/commerce-theme.css">
   <link rel="stylesheet" href="./vendor/shared-ui-profile.css">
-  <link rel="stylesheet" href="./floating-panel.css">
-  <link rel="stylesheet" href="./hover.css">
   <link rel="stylesheet" href="./toolbar.css">
+  <link rel="stylesheet" href="./floating-panel.css">
+  <link rel="stylesheet" href="./panel-section.css">
+  <link rel="stylesheet" href="./collection-layout.css">
+  <link rel="stylesheet" href="./skills-commands.css">
+  <link rel="stylesheet" href="./hover.css">
   <link rel="stylesheet" href="./source-explorer.css">
+  <link rel="stylesheet" href="./rich-text.css">
+  <link rel="stylesheet" href="./viewer-surface.css">
+  <link rel="stylesheet" href="./dialog-shell.css">
+  <link rel="stylesheet" href="./calendar.css">
+  <link rel="stylesheet" href="./transit-control.css">
+  <link rel="stylesheet" href="./dashboard-range.css">
   <link rel="stylesheet" href="./registry.css">
-    <link rel="stylesheet" href="./collection-layout.css">
 </head>
 <body class="agentic-form-controls">
-  <main class="agentic-dashboard-layout">
-    <header class="agentic-dashboard-header">
-      <hgroup>
-        <p class="agentic-dashboard-observation">Design token catalog · Candidate profiles · Read only</p>
-        <h1 id="top" data-dashboard-primitive="heading">Agentic Design System</h1>
-        <p data-dashboard-primitive="text">Browse owner-pinned token profiles and inspect each key’s source revision and reuse terms.</p>
-      </hgroup>
-    </header>
-    <div class="agentic-toolbar-dock">
-      <nav id="catalog-navigation" class="agentic-toolbar" data-scroll aria-label="Catalog sections"></nav>
-      <button id="floating-panel-preview-trigger" type="button" class="agentic-toolbar-item" data-icon-only data-dock-edge="end" aria-label="FloatingPanel" title="FloatingPanel" aria-haspopup="dialog" aria-controls="panel-preview" aria-expanded="false" data-selection-target="floating-panel-preview-trigger"><svg data-agentic-design-icon="SlidersHorizontal"></svg></button>
-    </div>
-    <section class="agentic-dashboard-region" aria-labelledby="records-heading">
-      <h2 id="records-heading">Design token catalog</h2>
-      <p>Candidate token profiles are available below for local review. Published records remain empty while the release is in draft.</p>
-      <search class="registry-search" aria-label="Search the design token catalog">
-        <label for="catalog-search">Search the token catalog</label>
-        <input id="catalog-search" type="search" autocomplete="off" spellcheck="false" aria-controls="catalog-grid" aria-describedby="search-help" placeholder="Token key, section, owner, or scope">
-        <p id="search-help" class="agentic-dashboard-observation">Use / for a section, @ for an owner, or # for a product scope.</p>
+  <a class="registry-skip" href="#overview">Skip to content</a>
+  <div class="registry-shell">
+    <aside class="registry-sidebar" aria-label="Design system">
+      <a class="registry-brand" href="#overview" data-selection-target="registry.home"><img src="./favicon.svg" alt="" width="24" height="24"><span>Agentic Design System</span></a>
+      <search class="registry-search">
+        <label for="catalog-search">Search the design system</label>
+        <svg data-agentic-design-icon="Search" class="agentic-icon"></svg>
+        <input id="catalog-search" data-selection-target="registry.search" type="search" autocomplete="off" spellcheck="false" aria-describedby="search-help search-status" placeholder="Search">
+        <p id="search-help">Use / for a section, @ for an owner, or # for a product scope.</p>
+        <p id="search-status" aria-live="polite">Loading the local registry…</p>
       </search>
-      <p id="search-status" class="agentic-dashboard-description" aria-live="polite">Loading the local registry…</p>
-      <section id="collection-preview" aria-labelledby="collection-preview-title">
-        <h2 id="collection-preview-title">List, Card, and Grid</h2>
-        <div data-layout-picker></div>
-        <ul class="agentic-collection" data-layout="list" aria-label="Example items">
-          <li class="agentic-collection-item" data-layout="list">Project brief</li>
-          <li class="agentic-collection-item" data-layout="list">Workshop notes</li>
-          <li class="agentic-collection-item" data-layout="list">Draft report</li>
-        </ul>
-      </section>
-      <section class="agentic-dashboard-card" aria-labelledby="tree-preview-title">
-        <h2 id="tree-preview-title">Shared tree controls</h2>
-        <p class="agentic-dashboard-description">Hover or select a file to reveal its ancestor guides. Use the folder controls or arrow keys to navigate.</p>
-        <div id="tree-preview"></div>
-        <p id="tree-preview-status" class="agentic-dashboard-description" aria-live="polite"></p>
-      </section>
-      <ul id="catalog-grid" class="agentic-dashboard-grid" data-columns="2" aria-label="Native owners and candidate token profiles"></ul>
-      <p id="catalog-empty" class="agentic-dashboard-card" hidden>No matching registry records.</p>
-    </section>
-    <section class="section-index agentic-dashboard-region" aria-labelledby="section-index-heading" aria-busy="true" hidden>
-      <h2 id="section-index-heading">Registry sections</h2>
-      <ul class="agentic-dashboard-grid" data-columns="3" aria-label="Registry section previews">
-        <li><article class="agentic-dashboard-card" id="tokens" tabindex="-1"><h3>Tokens</h3><p class="agentic-dashboard-description">Each product maps shared semantic roles to one native token owner. Separate products may keep distinct palettes. Shared roles consume that source without redefining or overriding its values. Each key is pinned to its source revision. See the <a href="https://github.com/huijoohwee/huijoohwee.github.io/blob/148cb5ccd3bd9f1db69ca1b8b261939bcee5e582/guidelines/design-theme-contract.md">Native design consistency contract 1.1.0</a>.</p></article></li>
-        <li><article class="agentic-dashboard-card" id="profiles" tabindex="-1"><h3>Profiles</h3><p class="agentic-dashboard-description">Inspect profile identity, rights evidence, and consumer pins.</p></article></li>
-        <li><article class="agentic-dashboard-card" id="guidelines" tabindex="-1"><h3>Guidelines</h3><p class="agentic-dashboard-description">Each key has one owner. Duplicate definitions and overrides fail validation.</p></article></li>
-        <li><article class="agentic-dashboard-card" id="accessibility" tabindex="-1"><h3>Accessibility</h3><p class="agentic-dashboard-description">Use the keyboard to search, navigate sections, and expand token values.</p></article></li>
-        <li><article class="agentic-dashboard-card editor-workspace-card" id="components" tabindex="-1">
-          <h3>Shared Editor Workspace</h3>
-          <p class="agentic-dashboard-description">Component and icon implementations stay with their native product owner. Consumers pin the exact source and use shared symbols or generated adapters without a competing implementation.</p>
-          <p class="agentic-dashboard-description">MainPanel, BottomPanel, and FloatingPanel share one visual profile and responsive layout.</p>
-          <div class="agentic-editor-workspace-preview">
-            <div class="agentic-editor-workspace" aria-label="Editor Workspace panel layout preview">
-              <section class="agentic-editor-workspace-stage" aria-label="Editor canvas"><h4>Editor workspace</h4><p>Content stays inside the available stage.</p></section>
-              <aside class="agentic-panel-surface agentic-panel-main" aria-label="MainPanel preview"><header class="agentic-panel-header"><h4 class="agentic-panel-title">MainPanel</h4><span>Inspector</span></header><div class="agentic-panel-body"><p>Shared width, surface, and spacing.</p></div></aside>
-              <section class="agentic-panel-surface agentic-panel-bottom" aria-label="BottomPanel preview"><header class="agentic-panel-header"><h4 class="agentic-panel-title">BottomPanel</h4><span>Console</span></header><div class="agentic-panel-body"><p>Responsive, scrollable workspace content.</p></div></section>
-            </div>
+      <nav id="catalog-navigation" data-selection-target="registry.navigation" aria-label="Catalog sections"></nav>
+      <div class="registry-theme">
+        <div class="agentic-toggle-group" role="group" aria-label="Theme">
+          <button type="button" data-theme-choice="light" aria-pressed="true">Light</button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+          <button type="button" data-theme-choice="black" aria-pressed="false">Black</button>
+        </div>
+        <button id="floating-panel-preview-trigger" type="button" class="agentic-toolbar-item" data-icon-only aria-label="FloatingPanel" title="FloatingPanel" aria-haspopup="dialog" aria-controls="panel-preview" aria-expanded="false" data-selection-target="floating-panel-preview-trigger"><svg data-agentic-design-icon="SlidersHorizontal"></svg></button>
+      </div>
+    </aside>
+    <main class="agentic-dashboard-layout">
+      <p id="catalog-empty" class="agentic-panel-card" hidden></p>
+
+      <article class="agentic-panel-card registry-sheet" id="overview" tabindex="-1" data-selection-target="section.overview" aria-labelledby="top">
+        <header class="registry-cover">
+          <div class="registry-cover-band" aria-hidden="true">
+            <span class="agentic-panel-card" data-tone="accent" data-span="wide"></span>
+            <span class="registry-cover-stack"><span class="agentic-panel-card" data-tone="secondary"></span><span class="agentic-panel-card" data-tone="soft"></span></span>
+            <span class="agentic-panel-card" data-tone="success"></span>
+            <span class="registry-cover-stack" data-span="wide"><span class="registry-cover-row"><span class="agentic-panel-card" data-tone="ink" data-span="wide"></span><span class="agentic-panel-card" data-tone="soft"></span></span><span class="registry-cover-row"><span class="agentic-panel-card" data-tone="secondary"></span><span class="agentic-panel-card" data-tone="accent" data-span="wide"></span></span></span>
           </div>
-          <details class="agentic-panel-surface agentic-panel-disclosure" id="dashboard-primitives" data-selection-target="dashboard-primitives" data-dashboard-primitive="disclosure"><summary class="agentic-panel-header"><h2 class="agentic-panel-title">Dashboard primitives</h2><span class="agentic-heading-actions"><a class="agentic-heading-action" href="#dashboard-primitives" aria-label="Permalink" title="Permalink" data-agentic-heading-permalink><svg class="agentic-icon" data-agentic-design-icon="Link2"></svg></a><span data-agentic-disclosure-chevron aria-hidden="true"></span></span></summary><div class="agentic-panel-body"><hr data-dashboard-primitive="divider"><section data-dashboard-primitive="container" data-columns="2" aria-label="Dashboard primitive example"><h4 data-dashboard-primitive="heading">Heading</h4><p data-dashboard-primitive="text">Text follows the available column width.</p></section></div></details>
-        </article></li>
-        <li><article class="agentic-dashboard-card" id="examples" tabindex="-1"><h3>Examples</h3><p class="agentic-dashboard-description">Search for dashboard.card-gap to inspect the spacing used by these cards.</p></article></li>
-        <li><article class="agentic-dashboard-card" id="releases" tabindex="-1"><h3>Releases</h3><p class="agentic-dashboard-description">Public records require an owner, grant, source digest, and review evidence.</p></article></li>
-      </ul>
-    </section>
-    <footer hidden>
-      <p id="release-summary" class="agentic-dashboard-description" hidden>Loading registry identity and rights status…</p>
-      <p id="agent-tool-status" class="agentic-dashboard-observation" aria-live="polite" hidden>Checking browser tools…</p>
-      <p id="offline-status" class="agentic-dashboard-observation" aria-live="polite" hidden>Checking local offline cache…</p>
-      <a href="./THIRD-PARTY-NOTICES.txt">Third-party notices</a>
-    </footer>
-  </main>
+          <h1 id="top">Agentic Design System</h1>
+          <p>One owner for tokens, panels and icons across the Agentic products.</p>
+        </header>
+        <div class="registry-prose">
+          <p>This system is the single owner of token values, panel chrome, controls and icons for the Agentic products. Consume its roles. Do not redefine, override or fork them in a product.</p>
+          <p id="release-summary">Loading registry identity and rights status…</p>
+          <h2>Content fundamentals</h2>
+          <ul>
+            <li>Write plain, short, sentence-case labels: “Open file”, “Export”, “Reset”, “Minimize panel”.</li>
+            <li>Name what a thing is or does.</li>
+            <li>State status honestly. These are candidate profiles, and public records stay empty while the release is in draft.</li>
+            <li>Keep emoji out of the interface.</li>
+          </ul>
+          <h2>Visual foundations</h2>
+          <dl>
+            <dt>Themes</dt><dd>Light, dark and black. Black is <code>data-theme="dark"</code> with <code>data-dark-variant="black"</code>. Commerce tokens are light only.</dd>
+            <dt>Color</dt><dd>Set copy in the primary or secondary text role on a panel background. Selection is blue. Hover is a warm tint.</dd>
+            <dt>Type</dt><dd>System stacks only. Body is 14px on 20px. Values, code, keys and timestamps use the mono stack with tabular numerals.</dd>
+            <dt>Density</dt><dd>Controls are 28px high and rows are 38px. On touch they grow to 48px and 54px.</dd>
+            <dt>Shape and depth</dt><dd>Panels and controls each have one radius and a 1px border. Shadows are faint on toolbars and stronger only on overlays.</dd>
+            <dt>Selection and focus</dt><dd>A selected card gets a 1px outline in the selection color. Keyboard focus uses a solid ring.</dd>
+            <dt>Motion</dt><dd>Use the shared durations with standard easing. Drop to zero under reduced motion.</dd>
+          </dl>
+          <h2>Iconography</h2>
+          <p>Use the shared Lucide-based library through <code>DesignIcon</code>, <code>CanvasToolIcon</code> or <code>WebAppActionIcon</code>. Icons are 16px, or 12px in compact places, with a 1.5 stroke.</p>
+          <h2>Using the components</h2>
+          <p>Load <code>agentic-design-system/profile.css</code> once, then import from the entry shown beside each component. React hosts use the matching <code>/react/</code> entry.</p>
+          <h2>Contrast to watch</h2>
+          <p>Source values stay exact. These pairs fall below 4.5:1.</p>
+          <ul>
+            <li><code>kg-text-tertiary</code> and <code>agentic-base-text-tertiary</code> on their dark surfaces, about 4.0:1.</li>
+            <li><code>commerce-text-muted</code> on <code>commerce-canvas</code>, 4.4:1.</li>
+            <li><code>kg-accent</code> on the light <code>kg-panel-bg</code>, 3.7:1. Do not use it for small text.</li>
+            <li>Dashboard cards with a neutral, warning or no accent draw the eyebrow in the border color. Do not put essential text there.</li>
+          </ul>
+          <h2>Accessibility</h2>
+          <p>Search, navigation, disclosures and every preview work from the keyboard. Keep the focus ring, and give icon-only controls an accessible name.</p>
+        </div>
+      </article>
+
+      <div id="token-sections" class="registry-stack" aria-busy="true"></div>
+
+      <article class="agentic-panel-card registry-sheet" id="components" tabindex="-1" data-selection-target="section.components" aria-labelledby="components-heading">
+        <header class="registry-sheet-header">
+          <h2 id="components-heading">Components</h2>
+          <p>Component and icon implementations stay with their native product owner. Consumers pin the exact source and use shared symbols or generated adapters without a competing implementation.</p>
+        </header>
+        <div id="component-previews"></div>
+      </article>
+
+      <article class="agentic-panel-card registry-sheet" id="assets" tabindex="-1" data-selection-target="section.assets" aria-labelledby="assets-heading">
+        <header class="registry-sheet-header">
+          <h2 id="assets-heading">Assets</h2>
+          <p>One logo and one Lucide-based icon library. Select a name to copy it.</p>
+        </header>
+        <div id="asset-library"></div>
+      </article>
+
+      <article class="agentic-panel-card registry-sheet" id="tokens" tabindex="-1" data-selection-target="section.tokens" aria-labelledby="tokens-heading">
+        <header class="registry-sheet-header">
+          <h2 id="tokens-heading">Token owners</h2>
+          <p>Each product maps shared semantic roles to one native token owner. Separate products may keep distinct palettes. Shared roles consume that source without redefining or overriding its values. Each key is pinned to its source revision. See the <a href="https://github.com/huijoohwee/huijoohwee.github.io/blob/148cb5ccd3bd9f1db69ca1b8b261939bcee5e582/guidelines/design-theme-contract.md">Native design consistency contract 1.1.0</a>.</p>
+        </header>
+        <div id="owner-registry"></div>
+      </article>
+
+      <footer class="registry-footer">
+        <p id="agent-tool-status" aria-live="polite">Checking browser tools…</p>
+        <p id="offline-status" aria-live="polite">Checking local offline cache…</p>
+        <a href="./THIRD-PARTY-NOTICES.txt">Third-party notices</a>
+      </footer>
+    </main>
+  </div>
   <section id="panel-preview" hidden>
     <section id="panel-agent-tools" data-panel-tab="agent-tools" data-panel-label="Agent tools" data-panel-icon="Bot"><p>Registered tools and their local availability belong to the host application.</p></section>
     <section id="panel-console" data-panel-tab="console" data-panel-label="Console" data-panel-icon="SquareTerminal"><p>The header stays in place while the content scrolls. Graph’s tool panel and the Workspace Pack Console use this shell.</p></section>
     <section id="panel-setup-guide" data-panel-tab="setup-guide" data-panel-label="Setup Guide" data-panel-icon="HelpCircle"><p>Host guides use these shared tabs while keeping their steps and actions in the product.</p></section>
   </section>
-  <script type="module" src="./app.js?v=control-spacing-preview-1"></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

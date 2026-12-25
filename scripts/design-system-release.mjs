@@ -12,7 +12,8 @@ const PREFIX = '/agentic-design-system';
 const LOCAL_CONTROLS = ['calendar.mjs', 'calendar.css', 'popover-surface.css', 'map-panel.css', 'graph-theme.css'];
 const FILES = Object.freeze([
   ['LICENSE', 'LICENSE'],
-  ...['THIRD-PARTY-NOTICES.txt', 'app.js', 'map-panel.js', 'map-panel.css', 'catalog.json', 'catalog.schema.json', 'dashboard-columns.js', 'favicon.svg', 'graph-theme.css', 'floating-panel.js', 'inline-editor.js', 'skills-commands.js', 'skills-commands.css', 'collection-layout.js', 'collection-layout.css', 'panels.css', 'floating-panel.css', 'icons.json', 'index.html', 'registry-query.js', 'registry.css', 'sw.js', 'tokens/base-profile.json', 'tokens/commerce-profile.json', 'tokens/graph-profile.json', 'tokens/shared-ui-profile.json', 'toolbar-icons.js', 'toolbar.css', 'key-type-value.js', 'markdown.js', 'markdown-parser.js', 'color.js', 'rich-text.css', 'viewer-surface.js', 'viewer-surface.css', 'panel-section.js', 'panel-section.css', 'hover.js', 'hover-text.js', 'hover.css', 'vendor/base-profile.css', 'vendor/commerce-theme.css', 'vendor/graph-profile.css', 'vendor/shared-ui-profile.css', 'vendor/typography.css'].map(path => ['site/' + path, path]),
+  ...['THIRD-PARTY-NOTICES.txt', 'app.js', 'map-panel.js', 'map-panel.css', 'catalog.json', 'catalog.schema.json', 'dashboard-columns.js', 'favicon.svg', 'graph-theme.css', 'floating-panel.js', 'inline-editor.js', 'skills-commands.js', 'skills-commands.css', 'collection-layout.js', 'collection-layout.css', 'panels.css', 'floating-panel.css', 'icons.json', 'index.html', 'registry-query.js', 'registry.css', 'sw.js', 'tokens/base-profile.json', 'tokens/commerce-profile.json', 'tokens/graph-profile.json', 'tokens/shared-ui-profile.json', 'toolbar-icons.js', 'toolbar.css', 'key-type-value.js', 'markdown.js', 'markdown-parser.js', 'color.js', 'rich-text.css', 'viewer-surface.js', 'viewer-surface.css', 'panel-section.js', 'panel-section.css', 'hover.js', 'hover-text.js', 'hover.css', 'vendor/base-profile.css', 'vendor/commerce-theme.css', 'vendor/graph-profile.css', 'vendor/shared-ui-profile.css', 'vendor/typography.css',
+    'theme.js', 'registry-previews.js', 'token-catalog.js', 'source-explorer.js', 'source-explorer.css', 'dialog-shell.css', 'popover-surface.css', 'calendar.mjs', 'calendar.css', 'transit-control.mjs', 'transit-control.css', 'dashboard-range.mjs', 'dashboard-range.css', 'dashboard.mjs', 'dropdown-menu.js', 'native-select.js'].map(path => ['site/' + path, path]),
 ]);
 
 function fail(code) { throw new Error(`design_system_release:${code}`); }
@@ -91,6 +92,11 @@ function syncSource(sourceRoot, expectedRevision) {
     return [file, bytes];
   }));
   const sourceBytes = file => { const bytes = blobs.get(file); if (!bytes) fail('source_file_unadmitted'); return bytes; };
+  // The page's own offline list names every file it loads. A release without one of them serves a page that never starts.
+  const offline = /const CORE_FILES = (\[[\s\S]*?\]);/u.exec(sourceBytes('site/sw.js').toString('utf8'))?.[1];
+  const loaded = offline ? [...offline.matchAll(/"\.\/([^"]+)"/gu)].map(([, path]) => path) : [];
+  const missing = loaded.filter(path => !FILES.some(([, target]) => target === path));
+  if (!loaded.length || missing.length) fail(`page_files_unadmitted:${missing.join(',')}`);
   const records = FILES.map(([from, to]) => {
     const bytes = sourceBytes(from);
     return { path: to, bytes: bytes.length, sha256: hash(bytes) };
