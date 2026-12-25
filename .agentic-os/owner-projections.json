@@ -72,12 +72,12 @@
   "public/local-first/exchange.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/exchange.mjs",
-    "pin": "5f11045ca27fd689619e65db22f5bc38b74ea38c"
+    "pin": "649f21455db12f0a2c0c9e4cca65b0be05847e51"
   },
   "public/local-first/facade.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/facade.mjs",
-    "pin": "5f11045ca27fd689619e65db22f5bc38b74ea38c"
+    "pin": "649f21455db12f0a2c0c9e4cca65b0be05847e51"
   },
   "public/local-first/floating-panel.css": {
     "owner": "agentic-design-system",
@@ -87,32 +87,32 @@
   "public/local-first/formula-catalog.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula-catalog.mjs",
-    "pin": "5f11045ca27fd689619e65db22f5bc38b74ea38c"
+    "pin": "649f21455db12f0a2c0c9e4cca65b0be05847e51"
   },
   "public/local-first/formula-engine.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula-engine.mjs",
-    "pin": "5f11045ca27fd689619e65db22f5bc38b74ea38c"
+    "pin": "649f21455db12f0a2c0c9e4cca65b0be05847e51"
   },
   "public/local-first/formula-parser.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula-parser.mjs",
-    "pin": "5f11045ca27fd689619e65db22f5bc38b74ea38c"
+    "pin": "649f21455db12f0a2c0c9e4cca65b0be05847e51"
   },
   "public/local-first/formula-stats.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula-stats.mjs",
-    "pin": "5f11045ca27fd689619e65db22f5bc38b74ea38c"
+    "pin": "649f21455db12f0a2c0c9e4cca65b0be05847e51"
   },
   "public/local-first/formula-v1.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula-v1.mjs",
-    "pin": "5f11045ca27fd689619e65db22f5bc38b74ea38c"
+    "pin": "649f21455db12f0a2c0c9e4cca65b0be05847e51"
   },
   "public/local-first/formula.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/formula.mjs",
-    "pin": "5f11045ca27fd689619e65db22f5bc38b74ea38c"
+    "pin": "649f21455db12f0a2c0c9e4cca65b0be05847e51"
   },
   "public/local-first/graph-theme.css": {
     "owner": "agentic-design-system",
@@ -142,7 +142,7 @@
   "public/local-first/schema.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/schema.mjs",
-    "pin": "5f11045ca27fd689619e65db22f5bc38b74ea38c"
+    "pin": "649f21455db12f0a2c0c9e4cca65b0be05847e51"
   },
   "public/local-first/skills-commands.css": {
     "owner": "agentic-design-system",
@@ -162,11 +162,11 @@
   "public/local-first/workbook-model.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/workbook-model.mjs",
-    "pin": "5f11045ca27fd689619e65db22f5bc38b74ea38c"
+    "pin": "649f21455db12f0a2c0c9e4cca65b0be05847e51"
   },
   "public/local-first/csv.mjs": {
     "owner": "agentic-sheets",
     "source": "sheets/csv.mjs",
-    "pin": "5f11045ca27fd689619e65db22f5bc38b74ea38c"
+    "pin": "649f21455db12f0a2c0c9e4cca65b0be05847e51"
   }
 }
