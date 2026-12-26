@@ -35,12 +35,12 @@ jobs:
           cache: npm
 
       - name: Enforce shared owner reuse
-        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@02ba4c85d07ff95b30596e78322a7fef5851f216
+        uses: huijoohwee/agentic-os/.github/actions/owner-reuse@1426da4af4ea509a4e5b8a07628217a67878df6e
         with:
           baseline: 3898af8a485c13c6c323173ee8ca74474b8c5d37
 
       - name: Qualify registered fleet reuse
-        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@02ba4c85d07ff95b30596e78322a7fef5851f216
+        uses: huijoohwee/agentic-os/.github/actions/fleet-reuse@1426da4af4ea509a4e5b8a07628217a67878df6e
 
       - name: Verify public Agentic Base source
         run: git ls-remote https://github.com/huijoohwee/agentic-base.git HEAD

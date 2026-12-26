@@ -1,24 +1,24 @@
 {
-  "agentic-design-system": "b14ff0bf1b84e6cfbe8c483b18a4f4f785a91ef5",
+  "agentic-design-system": "635022f7545b0e21ba409dce457a8bab629a800b",
   "agentic-sheets": "d26b304e749c4a11e58735391d4c86b4d9da0165",
   "pins": [
     {
       "owner": "agentic-design-system",
-      "revision": "b14ff0bf1b84e6cfbe8c483b18a4f4f785a91ef5",
+      "revision": "635022f7545b0e21ba409dce457a8bab629a800b",
       "path": "site/source-explorer.js",
       "asset": "source-explorer.js",
       "sha256": "0bf682e8d3bc710a584c8357ba155b7e9a0a0b97f8dce9786788a5f63e45f4e9"
     },
     {
       "owner": "agentic-design-system",
-      "revision": "b14ff0bf1b84e6cfbe8c483b18a4f4f785a91ef5",
+      "revision": "635022f7545b0e21ba409dce457a8bab629a800b",
       "path": "site/source-explorer.css",
       "asset": "planning-explorer.css",
       "sha256": "a0a03656918f3c68355d06725c17d0c9b4afb18a5f93152c0dba271357e7a259"
     },
     {
       "owner": "agentic-design-system",
-      "revision": "b14ff0bf1b84e6cfbe8c483b18a4f4f785a91ef5",
+      "revision": "635022f7545b0e21ba409dce457a8bab629a800b",
       "path": "site/dropdown-menu.js",
       "asset": "dropdown-menu.js",
       "sha256": "025edcec5920ae68ec914fb512a407db36d4e292322a6a42d7d7a43189137b3c"
