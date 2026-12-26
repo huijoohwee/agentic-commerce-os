@@ -23,6 +23,8 @@ export const listingOutputFixture = () => ({ status: 'completed', effect: 'read-
 export const freeCostEvidenceFixture = async scope => ({
   schema: 'agentic-os/verified-effect-cost-evidence/v1', status: 'verified-zero-cost',
   provider: scope.provider, mode: 'free-fail-closed', billingPlan: 'free',
+  accountAllowance: { scope: 'account', accountId: 'fixture', cap: 'provider-deny', unit: 'calls',
+    limit: 10, used: 2, reserved: 1, requested: 1 },
   providerHardCapUsd: null, quotaExhaustion: 'deny', paidPlanActive: false,
   addOnsActive: false, overagesEnabled: false, autoUpgradeEnabled: false,
   evidenceDigest: 'f'.repeat(64), scopeDigest: scope.scopeDigest,

@@ -2,13 +2,13 @@
   "schema": "agentic-base/consumer-artifact/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-base",
-    "revision": "4fe1d47f6b8e8eb26fff2edaeae7216d0f465033",
+    "revision": "cb2205a4f8badb5914b16109a4e75f38a65b7ee5",
     "sourceDirty": false,
     "package": "@agentic-base/views-react",
     "packageVersion": "0.1.0",
     "packagePath": "packages/views-react",
     "buildManifest": "packages/views-react/dist/browser-data-view.manifest.json",
-    "buildManifestSha256": "8d6b1a247adcc5d4b13bf442fd923b308ffaba8fa99bdee324f19c26602a9d34"
+    "buildManifestSha256": "bf9be1807f53ffa61045b4aec9a4a7ed48154d6369f47aa5aacf9c5d19847c21"
   },
   "contract": {
     "source": "agentic-base/browser-data-view/v1",
@@ -75,7 +75,7 @@
     {
       "path": "packages/views-react/src/browser/base-profile.pin.json",
       "bytes": 652,
-      "sha256": "818654f0fd489fea552c98113392c5f7dfce5af48c7e8fbfaceee3886120e298"
+      "sha256": "fb8fb1e9eca30f20f19b30600c5e3cdb67060efd22c5069f5b81b73e046abcc6"
     },
     {
       "path": "packages/views-react/src/browser/browserDataView.css",
@@ -94,13 +94,13 @@
     },
     {
       "path": "packages/views-react/src/browser/shared-ui-profile.css",
-      "bytes": 28958,
-      "sha256": "ae728fc416670d079917e60b2d85d5e1dd155b00e413ffbc7c2cb20433d0d209"
+      "bytes": 28923,
+      "sha256": "81d6c35cfd9bfaffc10c31abf63c7fa6be4b822ce983f3f7b671f7d39639da3d"
     },
     {
       "path": "packages/views-react/src/browser/shared-ui-profile.pin.json",
       "bytes": 1024,
-      "sha256": "8b1fef812808e63400980ecff1fbcc2997062fa5aaa8f3f58aca71e80b340fc1"
+      "sha256": "bef8c2ae025c57e48e185442f6f9cf7b7e0e550436c060a9695008a46c8b3a64"
     },
     {
       "path": "packages/views-react/src/controls/icons.json",
@@ -110,7 +110,7 @@
     {
       "path": "packages/views-react/src/controls/icons.pin.json",
       "bytes": 285,
-      "sha256": "b82ed56aeb9bb9acfafc40d6079d9658e6621493e3a7b7257b9c3bd87e8c279a"
+      "sha256": "8c75897de8bec1edc57145edf4421b4798957fba2b3d37b32743d2247e189fa0"
     },
     {
       "path": "packages/views-react/src/dashboard/DashboardCharts.tsx",
@@ -262,7 +262,7 @@
     {
       "path": "agentic-base-data-view.js",
       "bytes": 398617,
-      "sha256": "34ac88535efe4608d923d13bcb6b102f7068effa83430336bf4f2d2ee3865362",
+      "sha256": "dd5e9cf3d5960808e88006270701b049ed2c68e1b56555f5b4c44a54d8d11692",
       "sourcePath": "browser-data-view.js"
     },
     {
@@ -273,8 +273,8 @@
     },
     {
       "path": "agentic-base-data-view.css",
-      "bytes": 68073,
-      "sha256": "4aebb71cd2760df24b228d889d1ac668c575584c2de642bfbaf48d00df683761",
+      "bytes": 68038,
+      "sha256": "6cefb1f0163af61df5672530f57f6f2dfc9dffe8a60460373aa779978680385f",
       "sourcePath": "browser-data-view.css"
     }
   ]

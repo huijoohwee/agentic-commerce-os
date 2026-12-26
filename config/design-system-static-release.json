@@ -2,7 +2,7 @@
   "schema": "agentic-commerce-design-system-static-release/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-design-system",
-    "revision": "b14ff0bf1b84e6cfbe8c483b18a4f4f785a91ef5"
+    "revision": "635022f7545b0e21ba409dce457a8bab629a800b"
   },
   "route": "https://airvio.co/agentic-design-system/",
   "files": [
@@ -24,7 +24,7 @@
     {
       "path": "catalog.json",
       "bytes": 15251,
-      "sha256": "44c85ddc316eabde2163955edcda1b8179bd6e1cafbe7455cb0690f626292168"
+      "sha256": "91f35f8f08c414cdbff22643778eb6d0985ebc037daef3151b540b7baefd949e"
     },
     {
       "path": "catalog.schema.json",
@@ -118,8 +118,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 10879,
-      "sha256": "b8b9f0e3c908675e9aae90f2e42486f7c9811272fc49dc64586f9731852b5412"
+      "bytes": 10906,
+      "sha256": "6592996b0c52c0e61a977e9392fcec201ac95b159c8655171ea7c3f8c11772fc"
     },
     {
       "path": "inline-editor.js",
@@ -193,8 +193,8 @@
     },
     {
       "path": "registry.css",
-      "bytes": 14139,
-      "sha256": "7eefa2a29aca42121da6bc3ebd3d497187280be7b6157bc77c8c76d7b0a824a3"
+      "bytes": 14066,
+      "sha256": "7a6c2ca54f328bbfc2c78de089e0dc592cf6c1e1eea8beb90cb284c260b1a993"
     },
     {
       "path": "rich-text.css",
@@ -224,7 +224,7 @@
     {
       "path": "sw.js",
       "bytes": 2666,
-      "sha256": "6215cb9f65f25721bbd4b1036935e0944506ac8c20019dd6534d03d161e0a7d1"
+      "sha256": "e6c01b889889e2bf5bc17ea41b10583f01133fd833aa6ab85d647a1b1d39dce4"
     },
     {
       "path": "theme.js",
@@ -298,8 +298,8 @@
     },
     {
       "path": "vendor/shared-ui-profile.css",
-      "bytes": 28958,
-      "sha256": "ae728fc416670d079917e60b2d85d5e1dd155b00e413ffbc7c2cb20433d0d209"
+      "bytes": 28923,
+      "sha256": "81d6c35cfd9bfaffc10c31abf63c7fa6be4b822ce983f3f7b671f7d39639da3d"
     },
     {
       "path": "vendor/typography.css",
@@ -322,11 +322,11 @@
       "id": "shared-ui",
       "owner": "github.com/huijoohwee/agentic-design-system",
       "sourceRevision": "36bc1cd7e39112dedc8fb9c19c6159abc2de9d24",
-      "registryRevision": "0d8ea4f0928d6c3c26e37bdc02186d3e8bf416a4",
+      "registryRevision": "407438f9e42d32dae6c7f21e873828bbf2a89909",
       "sourcePath": "site/tokens/shared-ui-profile.json",
       "sourceSha256": "sha256:cb818624eed42372c71186bffd3155826fd627dff8f8f495e16edba206bc8553",
       "projectionPath": "site/vendor/shared-ui-profile.css",
-      "projectionSha256": "sha256:ae728fc416670d079917e60b2d85d5e1dd155b00e413ffbc7c2cb20433d0d209"
+      "projectionSha256": "sha256:81d6c35cfd9bfaffc10c31abf63c7fa6be4b822ce983f3f7b671f7d39639da3d"
     }
   },
   "localControls": [
@@ -351,8 +351,8 @@
       "sha256": "60931ffc6b3a51b9512f86b272d434236fd17d56316c84ad1895eb0ed9370a79"
     }
   ],
-  "totalBytes": 530140,
-  "payloadDigest": "6c61c5b05cd1cffdeb1044b99e0b147be1e54a397125a78b3d721a2aa79092c8",
+  "totalBytes": 530059,
+  "payloadDigest": "397265deac274f395ce252a1f02fb0c692ef3b8728c5902c3098e05fb5f240fb",
   "excluded": [
     "registry/",
     "site/review-inventory.json",

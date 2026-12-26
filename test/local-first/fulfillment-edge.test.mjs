@@ -16,6 +16,7 @@ test('actual Worker runtime admits exact host identity, invokes with sealed cont
 const source=`import {createFulfillmentRelay} from './src/local-first/fulfillment-relay.ts';
 const verifyProviderCostEvidence=async scope=>({schema:'agentic-os/verified-effect-cost-evidence/v1',status:'verified-zero-cost',
 provider:scope.provider,mode:'free-fail-closed',billingPlan:'free',providerHardCapUsd:null,quotaExhaustion:'deny',
+accountAllowance:{scope:'account',accountId:'fixture',cap:'provider-deny',unit:'calls',limit:10,used:2,reserved:1,requested:1},
 paidPlanActive:false,addOnsActive:false,overagesEnabled:false,autoUpgradeEnabled:false,evidenceDigest:'f'.repeat(64),
 scopeDigest:scope.scopeDigest,verifiedAt:scope.observedAt,expiresAt:new Date(Date.parse(scope.observedAt)+60000).toISOString()});
 export default {async fetch(request,env){try{
