@@ -43,7 +43,6 @@ code { font-family: var(--agentic-font-mono); font-size: var(--kg-text-xs); over
 .registry-search p { margin-block-start: var(--commerce-space-xs); }
 #search-help { display: none; }
 .registry-search:focus-within #search-help { display: block; }
-#catalog-navigation { display: flex; flex-direction: column; gap: 1px; }
 #catalog-navigation > a { flex: none; justify-content: flex-start; gap: var(--commerce-space-xs); }
 #catalog-navigation > a[href='#tokens'] { position: relative; margin-block-start: var(--commerce-space-md); }
 #catalog-navigation > a[href='#tokens']::before {
