@@ -1,3 +1,4 @@
+import { createUsageNotes } from "./usage-notes.js";
 import { mountFloatingPanel } from "./floating-panel.js";
 import { installHoverLabels } from "./hover.js";
 import { installPanelSections } from "./panel-section.js";
@@ -209,11 +210,15 @@ function lineFor(token, tokens) {
   return tokens.find(item => names.includes(item.cssVar));
 }
 
-function note(token, profileName, uses) {
-  const text = `${token.cssVar}\n${profileName}, ${token.key}\nType: ${token.type}\n${usage(token, uses)}`;
-  const button = el("button", { type: "button", className: "agentic-toolbar-item", ariaLabel: `Usage notes: ${token.cssVar.slice(2)}`, title: text }, createDesignIcon("FileText"));
-  button.dataset.iconOnly = "";
-  return button;
+function note(token, uses, catalog) {
+  const alias = catalog.reader.describe(token, "light");
+  const content = [token.key === "surface.panel.background"
+    ? "Fill for panels, cards, toolbars and dialogs."
+    : usage(token, uses)];
+  if (isReference(alias, catalog) && TOKEN_THEMES.every(({ id }) => catalog.reader.describe(token, id) === alias)) {
+    content.push(" Tracks the theme via ", { code: alias }, ".");
+  }
+  return createUsageNotes({ name: token.cssVar.slice(2), content });
 }
 
 /* Named styles come from the shared rules themselves: the page renders each one and reports what it computes to. */
@@ -228,8 +233,7 @@ function renderTextStyles() {
   const rows = TEXT_STYLES.map(({ name, use, note: text, apply }) => {
     const specimen = el("div", {}, "The quick brown fox jumps over the lazy dog");
     apply(specimen);
-    const icon = el("button", { type: "button", className: "agentic-toolbar-item", ariaLabel: `Usage notes: ${name}`, title: `${text}\nApply ${use}` }, createDesignIcon("FileText"));
-    icon.dataset.iconOnly = "";
+    const icon = createUsageNotes({ name, content: [text, " Apply ", { code: use }] });
     const node = row([target(copyButton(name, use), "text-style", name)], [[el("div", { className: "registry-specimen" }, specimen)], icon], `${name} ${use} ${text}`);
     node.specimen = specimen;
     return node;
@@ -257,7 +261,7 @@ function renderTokenSection(section, catalog, names, uses) {
         const line = lines.get(token);
         const copies = [token, line].filter(Boolean).map(item =>
           target(copyButton(item.cssVar.slice(2), `var(${item.cssVar})`), "token", item.cssVar));
-        const node = row(copies, [...view.cells(token, profileId, catalog, line), note(token, names.get(profileId), uses)]);
+        const node = row(copies, [...view.cells(token, profileId, catalog, line), note(token, uses, catalog)]);
         node.dataset.record = [token, line].filter(Boolean).map(item => item.id).join(" ");
         return node;
       });

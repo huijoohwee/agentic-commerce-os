@@ -1,8 +1,8 @@
-const CACHE_NAME = "agentic-design-system-registry-r64";
+const CACHE_NAME = "agentic-design-system-registry-r67";
 // Every file the page loads, once. scripts/single-owner.test.mjs compares this list with the page's real imports.
 const CORE_FILES = [
   "./", "./favicon.svg", "./THIRD-PARTY-NOTICES.txt",
-  "./theme.js", "./app.js", "./registry-query.js", "./registry-previews.js", "./token-catalog.js",
+  "./usage-notes.js", "./usage-notes.css", "./theme.js", "./app.js", "./registry-query.js", "./registry-previews.js", "./token-catalog.js",
   "./catalog.json", "./icons.json",
   "./tokens/base-profile.json", "./tokens/commerce-profile.json", "./tokens/graph-profile.json", "./tokens/shared-ui-profile.json",
   "./vendor/commerce-theme.css", "./vendor/graph-profile.css", "./vendor/shared-ui-profile.css",
