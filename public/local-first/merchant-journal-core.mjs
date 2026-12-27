@@ -398,3 +398,68 @@ export async function exportJournal() {
   return { schema: JOURNAL_SCHEMA, exportedAt: new Date().toISOString(), settings: data.settings, drafts: data.drafts,
     entries: data.entries, reversals: data.reversals, receipts: data.receipts, closes: data.closes };
 }
+
+/** Read-only totals for a range of business dates. Every day uses the same arithmetic as the daily close. */
+export const JOURNAL_SUMMARY_DAYS = 92;
+export const JOURNAL_SUMMARY_TOOL = Object.freeze({
+  name: 'commerce.journal.summary',
+  title: 'Read journal totals',
+  description: 'Read confirmed sales and expenses by business date and currency. Returns totals only, never notes or descriptions. A date that is not listed has no confirmed entry; that is not a verified zero.',
+  inputSchema: Object.freeze({ type: 'object', additionalProperties: false, properties: Object.freeze({
+    from: Object.freeze({ type: 'string', format: 'date', description: 'First business date. Default: the same as through.' }),
+    through: Object.freeze({ type: 'string', format: 'date', description: 'Last business date. Default: today in the business time zone.' }),
+  }) }),
+});
+function checkedJournal(data) {
+  const lists = ['settings', 'drafts', 'entries', 'reversals'];
+  if (!data || data.schema !== JOURNAL_SCHEMA || lists.some(name => !Array.isArray(data[name]))) fail('Choose a merchant journal backup from this workspace.');
+  const settings = data.settings.find(item => item?.id === SETTINGS_ID);
+  if (!settings) fail('This journal backup has no business settings.');
+  assertTimeZone(settings.businessTimeZone);
+  for (const entry of data.entries) {
+    assertBusinessDate(entry?.businessDate);
+    if (!['sale', 'expense', 'reversal'].includes(entry.kind) || typeof entry.id !== 'string' || !Object.hasOwn(CURRENCY_SCALE, entry.currency)
+      || !Number.isSafeInteger(entry.amountMinor) || entry.amountMinor < 1) fail('This journal backup has an unreadable entry. Nothing was added.');
+  }
+  return settings;
+}
+function journalDays(data, from, through) {
+  const settings = checkedJournal(data), inRange = date => date >= from && date <= through;
+  const dates = new Set([...data.entries.map(entry => entry.businessDate),
+    ...data.drafts.filter(draft => draft?.status === 'pending').map(draft => draft.businessDate)].filter(inRange));
+  return [...dates].sort().map(date => {
+    const { businessDate, pendingCount, currencies } = summarize(settings, data.entries, data.reversals, data.drafts, date);
+    return { businessDate, pendingCount, currencies };
+  });
+}
+export function readJournalSummary(data, { from, through } = {}, now = Date.now()) {
+  const settings = checkedJournal(data), today = businessDateAt(now, settings.businessTimeZone);
+  const last = assertBusinessDate(through ?? today), first = assertBusinessDate(from ?? last);
+  if (last > today) fail('Choose today or an earlier business date.');
+  const span = (Date.parse(last) - Date.parse(first)) / 86_400_000 + 1;
+  if (span < 1 || span > JOURNAL_SUMMARY_DAYS) fail('Choose a range of 1 to ' + JOURNAL_SUMMARY_DAYS + ' days that starts on or before its last date.');
+  return { ok: true, tool: JOURNAL_SUMMARY_TOOL.name, provenance: 'browser-local', schema: JOURNAL_SCHEMA,
+    from: first, through: last, businessTimeZone: settings.businessTimeZone, days: journalDays(data, first, last),
+    basis: 'Confirmed entries without reversed ones. Lines awaiting review, unrecorded items, fees and taxes are not included.' };
+}
+/** One sales row and one expenses row per month, in the plan's row shape and one currency. */
+export function journalLedgerRows(data, { currency, from, through }) {
+  const days = journalDays(data, from, through), months = new Map();
+  const others = [...new Set(days.flatMap(day => day.currencies.map(total => total.currency)))].filter(code => code !== currency).sort();
+  if (others.length) fail('The journal has entries in ' + others.join(' and ') + ' and this plan uses ' + currency + '. Nothing was added, because amounts are never converted.');
+  for (const day of days) for (const total of day.currencies) for (const [kind, minor, count] of [
+    ['sale', total.salesMinor, total.salesCount], ['expense', total.expensesMinor, total.expensesCount]]) {
+    if (!count) continue;
+    const period = day.businessDate.slice(0, 7), id = 'journal:' + period + ':' + kind;
+    const row = months.get(id) ?? { id, period, kind, minor: 0, lines: 0, days: 0 };
+    row.minor += minor; row.lines += count; row.days++; row.date = day.businessDate;
+    if (!Number.isSafeInteger(row.minor)) fail('Monthly totals exceed the safe calculation limit.');
+    months.set(id, row);
+  }
+  const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's');
+  return { pendingCount: days.reduce((sum, day) => sum + day.pendingCount, 0),
+    rows: [...months.values()].map(row => ({ id: row.id, date: row.date, period: row.period,
+      account: row.kind === 'sale' ? 'Journal sales' : 'Journal expenses', metric: row.kind === 'sale' ? 'receipts' : 'opex', segmentId: null,
+      description: plural(row.lines, 'confirmed line') + ' on ' + plural(row.days, 'day') + ', last on ' + row.date,
+      amount: row.minor / 10 ** CURRENCY_SCALE[currency] })) };
+}

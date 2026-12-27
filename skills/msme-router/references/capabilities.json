@@ -8,17 +8,18 @@
       "id": "cash-plan",
       "bucket": "money",
       "status": "partial",
-      "ask": ["Will I have enough cash next month?", "Can I cover wages?", "How long will our money last?"],
-      "does": "Projects cash month by month from prices, costs, staff and late payments, and compares scenarios.",
-      "limits": "Uses the figures entered, including opening cash. It has no pay dates and does not read the daily journal or a bank account.",
-      "bring": "Typed figures, or up to 250 dated ledger rows as CSV or JSON.",
+      "ask": ["Will I have enough cash next month?", "Can I cover wages?", "How long will our money last?", "Are we doing better or worse than planned?"],
+      "does": "Projects cash month by month from prices, costs, staff and late payments. It compares scenarios, and compares the plan with monthly totals from the daily journal.",
+      "limits": "Uses the figures entered, including opening cash. It has no pay dates and does not read a bank account. Journal totals show plan against actual but never change the forecast.",
+      "bring": "Typed figures. Journal totals are added with one button, or paste up to 250 dated ledger rows as CSV or JSON.",
       "usualSource": "ledger",
       "targets": [
         {"provider": "agentic-commerce-os", "kind": "page", "name": "#vendor-planning"},
         {"provider": "agentic-commerce-os", "kind": "webmcp-tool", "name": "planning.simulate.whatif"},
         {"provider": "agentic-commerce-os", "kind": "webmcp-tool", "name": "planning.query.series"},
         {"provider": "agentic-commerce-os", "kind": "webmcp-tool", "name": "planning.compare.scenarios"},
-        {"provider": "agentic-commerce-os", "kind": "webmcp-tool", "name": "planning.explain.actuals"}
+        {"provider": "agentic-commerce-os", "kind": "webmcp-tool", "name": "planning.explain.actuals"},
+        {"provider": "agentic-commerce-os", "kind": "page", "name": "#vendor-planning?page=actuals"}
       ]
     },
     {
@@ -27,10 +28,11 @@
       "status": "built",
       "ask": ["Record today's takings", "What did I make today?", "Close the till for the day"],
       "does": "Records confirmed sales and expenses, reverses mistakes and saves a close for one business day.",
-      "limits": "One day at a time, kept in this browser. It has no month-end and is not matched to a bank account.",
+      "limits": "One day at a time, kept in this browser. It has no month-end and is not matched to a bank account. An agent can read daily totals only after the owner allows it on the page. Monthly totals added to the cash plan are readable there.",
       "bring": "One line per item, such as: sale SGD 8.50 x 3 lunch sets.",
       "targets": [
-        {"provider": "agentic-commerce-os", "kind": "page", "name": "#vendor-merchant-close"}
+        {"provider": "agentic-commerce-os", "kind": "page", "name": "#vendor-merchant-close"},
+        {"provider": "agentic-commerce-os", "kind": "webmcp-tool", "name": "commerce.journal.summary"}
       ]
     },
     {

@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 
 export async function checkPlanning({ browser, url, screenshot }) {
+  await checkJournalPlanLink({ browser, url });
   const context = await browser.newContext({ viewport: { width: 1200, height: 850 }, acceptDownloads: true });
   try {
     const page = await context.newPage(), errors = [];
@@ -259,4 +260,73 @@ export async function checkPlanning({ browser, url, screenshot }) {
   } finally {
     await context.close();
   }
+}
+
+/** Owner path: confirm entries, compare them with the plan, reverse one, then add the totals again. */
+export async function checkJournalPlanLink({ browser, url, screenshot }) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    // Stand-in for a browser with agent tools, to prove the journal shares nothing until the owner allows it.
+    await context.addInitScript(() => {
+      const tools = new Map();
+      Object.defineProperty(document, 'modelContext', { value: {
+        registerTool: async (tool, { signal }) => { tools.set(tool.name, tool); signal.addEventListener('abort', () => tools.delete(tool.name)); },
+        unregisterTool: name => tools.delete(name), tools } });
+    });
+    const page = await context.newPage(), errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(url + '#vendor-merchant-close');
+    const journal = page.locator('#merchant-journal-root'), planning = page.locator('#planning-root');
+    // The plan starts in the current UTC month, so the journal uses the same zone here.
+    await journal.getByLabel('Business time zone (IANA)').fill('UTC');
+    await journal.getByRole('button', { name: 'Default currency for reference' }).click();
+    await page.getByRole('menuitemradio', { name: 'USD', exact: true }).click();
+    await journal.getByRole('button', { name: 'Save business settings' }).click();
+    await expect(journal.getByRole('status')).toContainText('Business settings saved');
+    await journal.getByLabel('Typed note').fill('sale USD 8.50 x 3 lunch sets\nsale USD 100 catering\nexpense USD 6.40 packaging');
+    await journal.getByRole('button', { name: 'Create draft for review' }).click();
+    await journal.getByRole('button', { name: 'Review selected lines' }).click();
+    await journal.getByRole('button', { name: 'Confirm selected entries' }).click();
+    await expect(journal.getByRole('status')).toContainText('Confirmed 3 entries');
+
+    const shared = () => page.evaluate(() => document.modelContext.tools.has('commerce.journal.summary'));
+    expect(await shared()).toBe(false);
+    await journal.locator('summary').filter({ hasText: 'Browser agents' }).click();
+    await journal.getByLabel('Let browser agents read daily totals while this page is open').check();
+    await expect(journal.getByRole('status')).toContainText('can read daily totals');
+    const summary = await page.evaluate(() => document.modelContext.tools.get('commerce.journal.summary').execute({}));
+    expect(summary.days[0].currencies[0]).toMatchObject({ currency: 'USD', salesMinor: 12550, expensesMinor: 640 });
+    expect(JSON.stringify(summary)).not.toContain('catering');
+
+    const table = planning.locator('table').filter({ has: page.getByRole('columnheader', { name: 'Journal', exact: true }) });
+    const forecast = () => planning.locator('table').filter({ has: page.getByRole('columnheader', { name: 'Reported settlements' }) }).textContent();
+    await journal.getByRole('link', { name: 'Compare with the plan' }).click();
+    await expect(planning.getByRole('heading', { name: 'Plan and settlements', exact: true })).toBeVisible();
+    await expect(table).toHaveCount(0);
+    expect(await shared()).toBe(false);
+    const before = await forecast();
+    await planning.getByRole('button', { name: 'Add journal totals' }).click();
+    await expect(table).toContainText('$125.50');
+    await expect(table).toContainText('$6.40');
+    // The recorded figures must be readable on a phone without scrolling the table sideways.
+    const figure = await table.getByRole('cell', { name: '$125.50', exact: true }).boundingBox();
+    expect(figure.x + figure.width).toBeLessThanOrEqual(390);
+    await expect(planning.getByText('The forecast is unchanged.', { exact: false })).toBeVisible();
+    expect(await forecast()).toBe(before);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (screenshot) await page.screenshot({ path: screenshot, fullPage: true });
+
+    await page.goto(url + '#vendor-merchant-close');
+    await journal.locator('.merchant-journal-entry').filter({ hasText: 'catering' }).getByRole('button', { name: 'Reverse' }).click();
+    const dialog = journal.getByRole('dialog');
+    await dialog.getByLabel('Reason').fill('Entered twice');
+    await dialog.getByRole('button', { name: 'Review reversal' }).click();
+    await dialog.getByRole('button', { name: 'Confirm reversal' }).click();
+    await expect(journal.getByRole('status')).toContainText('Reversal recorded');
+    await journal.getByRole('link', { name: 'Compare with the plan' }).click();
+    await planning.getByRole('button', { name: 'Add journal totals' }).click();
+    await expect(table).toContainText('$25.50');
+    await expect(table).not.toContainText('$125.50');
+    expect(errors).toEqual([]);
+  } finally { await context.close(); }
 }

@@ -3,7 +3,10 @@ import { readFileSync, statSync } from 'node:fs'
 import { test } from 'node:test'
 import { createGatewayMcpServer } from 'agentic-gateway/mcp/server'
 import { FINANCE_TOOL_NAME } from '../../packages/agentic-msme-mcp/finance.mjs'
-import { parseLedgerImport, PLANNING_TOOLS } from '../../public/local-first/planning-catalog.js'
+import { JOURNAL_SUMMARY_TOOL, journalLedgerRows } from '../../public/local-first/merchant-journal-core.mjs'
+import { PAGES, PLANNING_TOOLS } from '../../public/local-first/planning-catalog.js'
+import { projectPlan } from '../../public/local-first/planning-model.js'
+import { createPlan } from '../../public/local-first/planning-scenarios.js'
 import { WORKSPACE_TOOLS } from '../../public/local-first/workspace-capabilities.js'
 import { SME_PACK_TOOLS } from '../../src/local-first/sme-reference-tools.ts'
 
@@ -58,9 +61,13 @@ test('every job is complete, and a job that is not built never names a target', 
 
 test('Commerce and Gateway targets exist', () => {
   const html = read('public/local-first/index.html')
-  for (const page of targetsOf('agentic-commerce-os', ['page'])) assert.ok(html.includes(`href="${page}"`), page)
+  for (const target of targetsOf('agentic-commerce-os', ['page'])) {
+    const [page, query] = target.split('?page=')
+    assert.ok(html.includes(`href="${page}"`), target)
+    if (query) assert.ok(page === '#vendor-planning' && PAGES.some(item => item.id === query), target)
+  }
 
-  const browserTools = new Set([...PLANNING_TOOLS, ...WORKSPACE_TOOLS].map(tool => tool.name))
+  const browserTools = new Set([...PLANNING_TOOLS, ...WORKSPACE_TOOLS, JOURNAL_SUMMARY_TOOL].map(tool => tool.name))
   for (const name of targetsOf('agentic-commerce-os', ['webmcp-tool'])) assert.ok(browserTools.has(name), name)
   const serverTools = new Set([...SME_PACK_TOOLS.map(tool => tool.name), FINANCE_TOOL_NAME])
   for (const name of targetsOf('agentic-commerce-os', ['mcp-tool'])) assert.ok(serverTools.has(name), name)
@@ -73,11 +80,14 @@ test('Commerce and Gateway targets exist', () => {
 
 test('stated limits still match the product', () => {
   const job = id => list.jobs.find(entry => entry.id === id)
-  // When the journal can feed the plan, this fails: update the cash-plan and daily-close rows with that change.
-  assert.match(job('cash-plan').limits, /does not read the daily journal/u)
-  const journalExport = { schema: 'commerce/merchant-journal/v1', entries: [
-    { id: '11111111-1111-4111-8111-111111111111', kind: 'sale', currency: 'SGD', amountMinor: 2550, businessDate: '2026-12-20', description: 'lunch sets' }] }
-  assert.throws(() => parseLedgerImport(JSON.stringify(journalExport), 'SGD'), /ledger date/u)
+  // If journal totals ever start changing the forecast, this fails: update the cash-plan row with that change.
+  assert.match(job('cash-plan').limits, /never change the forecast/u)
+  const plan = createPlan([], new Date('2027-01-10T00:00:00Z')), forecast = JSON.stringify(projectPlan(plan).map(month => month.data))
+  const { rows } = journalLedgerRows({ schema: 'commerce/merchant-journal/v1', settings: [{ id: 'merchant', businessTimeZone: 'UTC' }], drafts: [], reversals: [],
+    entries: [{ id: 'entry', kind: 'sale', currency: plan.currency, amountMinor: 2550, businessDate: '2027-01-20' }] },
+  { currency: plan.currency, from: '2027-01-01', through: '2027-12-31' })
+  assert.equal(rows[0].amount, 25.5)
+  assert.equal(JSON.stringify(projectPlan({ ...plan, ledger: rows }).map(month => month.data)), forecast)
   // When the plugin stops starting with the synthetic pack, update the official-figure row.
   assert.match(job('official-figure').limits, /fictional demonstration records/u)
   assert.ok(JSON.parse(read('.mcp.json')).mcpServers['agentic-msme-mcp'].args.includes('--demo'))

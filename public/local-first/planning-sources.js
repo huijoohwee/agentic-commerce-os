@@ -1,7 +1,7 @@
 import { moneyDigits } from './launch.js';
 import {
   actualAt, readSettlementPeriod, cohortCount, periodValue, summarizePeriodSeries,
-  monthAt, effectiveCloseMonth, groupDimensionSlices, parseLedgerImport, ledgerEntriesForCell,
+  monthAt, effectiveCloseMonth, groupDimensionSlices, parseLedgerImport, mergeLedgerRows, ledgerEntriesForCell,
 } from './planning-model.js';
 import { node, button, labelled } from './planning-grid.js';
 import { METRICS, DIMENSION_AXES, formatValue } from './planning-catalog.js';
@@ -258,16 +258,62 @@ function createLedgerImportBar(currency, defaultPeriod, onImported, onError) {
     try {
       const entries = parseLedgerImport(area.value, currency);
       if (!entries.length) throw Error('Enter at least one CSV or JSON ledger entry.');
-      area.value = '';
       const msg = `Imported ${entries.length} ledger ${entries.length === 1 ? 'entry' : 'entries'}.`;
-      feedback.textContent = msg;
       onImported(entries, msg);
+      area.value = '';
+      feedback.textContent = msg;
     } catch (err) {
       feedback.textContent = err.message;
       onError?.(err.message);
     }
   }), feedback);
   return bar;
+}
+
+const JOURNAL = 'journal:';
+const journalRow = (plan, period, kind) => plan.ledger?.find(row => row.id === JOURNAL + period + ':' + kind);
+const settledTwice = (plan, period) => Boolean(journalRow(plan, period, 'sale')) && actualAt(plan.settlements, period) > 0;
+
+function createJournalImportBar(plan, onAdded) {
+  const bar = node('div', undefined, 'agentic-model-controls'), feedback = node('span', '', 'agentic-formula-hint'), picker = node('input');
+  feedback.setAttribute('role', 'status');
+  picker.type = 'file'; picker.accept = '.json,application/json';
+  const add = async read => {
+    try {
+      const journal = await import('./merchant-journal-core.mjs').catch(() => { throw Error('Open the merchant journal once while online, then try again.'); });
+      const data = await read(journal);
+      if (!data?.entries?.length) throw Error('This journal has no confirmed entries yet.');
+      const last = monthAt(plan.start, 23), { rows, pendingCount } = journal.journalLedgerRows(data, { currency: plan.currency, from: plan.start + '-01', through: last + '-31' });
+      if (!bar.isConnected) return;
+      if (!rows.length && !plan.ledger?.some(row => row.id.startsWith(JOURNAL))) throw Error(`No confirmed journal entries fall between ${plan.start} and ${last}.`);
+      plan.ledger = mergeLedgerRows(plan.ledger, rows, JOURNAL);
+      onAdded(`Journal totals updated: ${rows.length} monthly ${rows.length === 1 ? 'row' : 'rows'}. The forecast is unchanged.`
+        + (pendingCount ? ` ${pendingCount} ${pendingCount === 1 ? 'line awaits' : 'lines await'} review and ${pendingCount === 1 ? 'is' : 'are'} not included.` : ''));
+    } catch (error) { feedback.textContent = error.message; }
+  };
+  picker.onchange = () => {
+    const file = picker.files?.[0];
+    if (file) void add(async () => {
+      if (file.size > 5_000_000) throw Error('Choose a journal backup under 5 MB.');
+      try { return JSON.parse(await file.text()); } catch { throw Error('Choose a merchant journal backup from this workspace.'); }
+    });
+  };
+  bar.append(button('Add journal totals', () => void add(journal => journal.exportJournal())), labelled('Or a journal backup file', picker), feedback);
+  return bar;
+}
+
+function journalComparison(plan, months) {
+  const fmt = value => formatValue(value, 'money', plan.currency), recorded = months.filter(m => journalRow(plan, m.period, 'sale') || journalRow(plan, m.period, 'expense'));
+  if (!recorded.length) return [];
+  const compare = (period, name, planned, row) => [period, name, fmt(planned), row ? fmt(row.amount) : 'Not recorded', row ? fmt(row.amount - planned) : '—'];
+  const doubled = recorded.filter(m => settledTwice(plan, m.period)).map(m => m.period);
+  const through = plan.ledger.filter(row => row.id.startsWith(JOURNAL)).map(row => row.date).sort().at(-1);
+  return [node('h3', 'Journal compared with the plan'),
+    plainTable(['Month', 'Item', 'Plan', 'Journal', 'Difference'], recorded.flatMap(m => [
+      compare(m.period, 'Sales', m.data.receipts, journalRow(plan, m.period, 'sale')),
+      compare(m.period, 'Costs', m.data.service + m.data.opex, journalRow(plan, m.period, 'expense'))])),
+    node('p', 'Last journal entry: ' + through + '. A month in progress is compared with the plan for the whole month. Planned costs add service and operating costs, because the journal does not separate them.'),
+    ...(doubled.length ? [node('p', 'Reported settlements also cover ' + doubled.join(', ') + '. The same sale can be in both, so they are never added together.')] : [])];
 }
 
 export function renderActualsInspector(host, { plan, selection, groups, onImportLedger, onClose }) {
@@ -291,6 +337,7 @@ export function renderActualsInspector(host, { plan, selection, groups, onImport
     node('p', `Reconciled ledger: ${fmtMetric(drill.total)} · Modeled: ${formatValue(modeled, spec.unit, plan.currency)} · Variance: ${fmtMetric(diff)} (${drill.reconciled ? 'Reconciled' : 'Unreconciled'})`),
     plainTable(['Date', 'Account', 'Description', 'Amount'],
       drill.entries.length ? drill.entries.map(e => [e.date, e.account, e.description, fmtMoney(e.amount)]) : [['—', '—', 'No ledger lines recorded for this cell.', '—']]),
+    ...(key === 'receipts' && groupObj?.months?.some(m => settledTwice(plan, m.period)) ? [node('p', 'Journal sales are left out where reported settlements cover the same month.')] : []),
     createLedgerImportBar(plan.currency, groupObj?.months?.[0]?.period ?? plan.start, entries => {
       if (selection && !entries.some(e => e.metric === selection.key)) selection.key = entries[0].metric;
       if (selection && entries[0].period && groups?.some(g => g.label === entries[0].period) && !entries.some(e => e.period.startsWith(selection.group))) {
@@ -327,8 +374,10 @@ export function actualsPage(host, plan, months, mark, refresh, say) {
     if (close && plan.closeMonth !== close) bar.append(button('Pin Last Close (' + close + ')', () => { plan.closeMonth = close; mark(); refresh(); }));
     host.append(bar);
   }
+  host.append(node('p', 'Compare the plan with confirmed sales and expenses from the merchant journal. Adding them again replaces the earlier totals. The forecast does not change. Browser agents that can read this plan can then read these monthly totals.'),
+    createJournalImportBar(plan, msg => { mark(); refresh(); say(msg); }), ...journalComparison(plan, months));
   host.append(createLedgerImportBar(plan.currency, months[0]?.period ?? plan.start, (entries, msg) => {
-    plan.ledger = [...(plan.ledger ?? []), ...entries].slice(0, 250);
+    plan.ledger = mergeLedgerRows(plan.ledger, entries);
     mark(); say(msg); refresh();
   }, say));
   if (plan.ledger?.length) {
