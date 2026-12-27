@@ -234,6 +234,29 @@ async function responsiveGuide(page, output) {
   await page.setViewportSize({ width: 768, height: 900 });
 }
 
+// One failed script stops workspace.js or app.js for good, and the steps would then wait for something that cannot
+// happen. End them at that failure and say what the page and the server did.
+async function whileLoading(page, url, steps) {
+  const unanswered = new Set(), problems = [];
+  let stop;
+  const broken = new Promise((_, reject) => { stop = reject; });
+  page.on('request', request => unanswered.add(request.url()));
+  page.on('response', response => unanswered.delete(response.url()));
+  page.on('requestfailed', request => {
+    unanswered.delete(request.url());
+    problems.push(`${request.url()} ${request.failure()?.errorText}`);
+    if (request.resourceType() === 'script') stop(Error('a script failed to load'));
+  });
+  page.on('pageerror', error => { problems.push(error.message); stop(error); });
+  try { await Promise.race([broken, steps()]); }
+  catch (cause) {
+    const server = await fetch(url + 'readyz', { signal: AbortSignal.timeout(5000) })
+      .then(response => `answered ${response.status}`, error => `unreachable (${error.cause?.code ?? error.name})`);
+    throw Error(`The workspace did not load: ${cause.message}\n${JSON.stringify({ server, page: page.url(), problems,
+      unanswered: [...unanswered] }, null, 2)}`, { cause });
+  }
+}
+
 async function delayedGuideLifecycle({ browser, url, observeContext }) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
   observeContext(context);
@@ -245,13 +268,16 @@ async function delayedGuideLifecycle({ browser, url, observeContext }) {
     await context.route('**/app.js', async route => { await editorHeld; await route.continue(); });
     await context.route('**/graph-data-view.js', async route => { requested = true; await held; await route.continue(); });
     const page = await context.newPage();
-    const loadingEditor = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/app.js'));
-    await page.goto(url + '#vendor-editor', { waitUntil: 'commit' });
-    await loadingEditor;
     const launcher = page.locator('#open-setup-guide');
-    await expect(launcher).toBeHidden();
-    releaseEditor();
-    await launcher.click();
+    await whileLoading(page, url, async () => {
+      await Promise.all([
+        page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/app.js')),
+        page.goto(url + '#vendor-editor', { waitUntil: 'commit' }),
+      ]);
+      await expect(launcher).toBeHidden();
+      releaseEditor();
+      await launcher.click();
+    });
     await expect.poll(() => requested).toBe(true);
     await expect(launcher).toHaveAttribute('aria-expanded', 'true');
     await page.locator('#vendor-navigation a[data-view="vendor"]').click();
