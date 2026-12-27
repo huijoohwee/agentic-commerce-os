@@ -67,7 +67,7 @@
       "status": "partial",
       "ask": ["What is the official rate for this?", "Is this fee still current?"],
       "does": "Reads a dated record with its publisher and licence, or says the figure is unknown.",
-      "limits": "No official source has been added yet. The default install holds fictional demonstration records. Never use them as facts.",
+      "limits": "No official source has been added yet, so a default install has no figures and every lookup is unknown. It answers only from a reviewed file the operator adds.",
       "bring": "A reviewed reference file supplied by the operator.",
       "targets": [
         {"provider": "agentic-commerce-os", "kind": "mcp-tool", "name": "reference.sources.list"},

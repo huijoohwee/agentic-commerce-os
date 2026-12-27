@@ -162,7 +162,7 @@ curl -fsS --json '{"tool":"reference.records.find","arguments":{"sourceId":"XA/f
   "http://127.0.0.1:${PORT:?Set PORT to the printed Dev port}/agentic-commerce-os/services/sme-business-pack/api"
 ```
 
-Both commands return the same answer digest. For an MCP client, use `serve --demo` in place of `read --demo` in the packed command. The package guide covers listing sources, inspecting a descriptor and selecting a local pack. [Package guide](packages/agentic-msme-mcp/README.md) · [PRD and release status](docs/prd-tad-adr-mvp-gtm-agentic-msme-mcp.md#source-handoff)
+Both commands return the same answer digest. For an MCP client, use `serve` in place of `read --demo` in the packed command. The bundled plugin does the same, so it holds no records until you add a reviewed file with `--pack`. Add `--demo` only to try the fictional record. The package guide covers listing sources, inspecting a descriptor and selecting a local pack. [Package guide](packages/agentic-msme-mcp/README.md) · [PRD and release status](docs/prd-tad-adr-mvp-gtm-agentic-msme-mcp.md#source-handoff)
 
 ## MSME router
 

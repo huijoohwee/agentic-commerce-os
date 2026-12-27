@@ -23,7 +23,7 @@ All tools carry `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint:
 
 Never state an official rate, fee, threshold, or premises figure from model memory without checking admitted snapshots:
 
-1. Call `reference.sources.list` (`{}`) to inspect admitted `sourceId`, `jurisdiction`, `domain`, `licence`, and `asOf` metadata without opening snapshot bytes.
+1. Call `reference.sources.list` (`{}`) to inspect admitted `sourceId`, `jurisdiction`, `domain`, `licence`, and `asOf` metadata without opening snapshot bytes. An empty list means no reference file is installed: say so, give no figure, and continue with the loan and offer checks, which do not need one.
 2. Call `reference.source.describe` (`{"sourceId": "<id>"}`) to confirm field names, exact units, condition limits, and licence attribution.
 3. Call `reference.records.find` with exact `key` or bounded `conditions` (`equals`, `at-least`, `at-most`).
 4. When `state === "KNOWN"`, cite `source.publisher.name`, `source.licence`, `asOf`, exact string-preserved decimals, and `answerDigest`. If `demonstration.synthetic === true`, label the figure explicitly as synthetic demonstration data.
