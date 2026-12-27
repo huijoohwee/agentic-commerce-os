@@ -95,7 +95,7 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.22.0",
-    "@cloudflare/workers-types": "5.20260829.1",
+    "@cloudflare/workers-types": "5.20260907.1",
     "@playwright/test": "1.62.1",
     "@types/node": "26.3.0",
     "agentic-design-system": "github:huijoohwee/agentic-design-system#d55d78fc71c9d7e918b6fd3836f312eee683c761",
@@ -104,7 +104,7 @@
     "rolldown": "1.2.5",
     "typescript": "5.9.3",
     "vitest": "4.1.11",
-    "wrangler": "4.127.1"
+    "wrangler": "4.129.1"
   },
   "exports": {
     "./admission/worker-extension": "./src/admission/worker-extension.js",

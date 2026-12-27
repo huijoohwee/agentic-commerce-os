@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 
 const BUILD_VALUE_FLAGS = new Set(['-t', '--tag', '--platform', '--build-arg', '--network', '-f', '--file'])
 
-// Wrangler 4.127.1 emits a BuildKit flag that Podman does not implement.
+// Wrangler 4.129.1 emits a BuildKit flag that Podman does not implement.
 // Remove only this disabled option; retain all other argv and native exit status.
 export function podmanArguments(args: readonly string[]): string[] {
   if (args[0] !== 'build') return [...args]

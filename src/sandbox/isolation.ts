@@ -75,7 +75,7 @@ export type IsolatedExecutor = Readonly<{
 }>
 export type RunIsolatedOptions = Readonly<{ executor?: IsolatedExecutor; now?: () => number }>
 
-// Wrangler 4.127.1 defines the configured `lite` container as 256 MiB.
+// Wrangler 4.129.1 defines the configured `lite` container as 256 MiB.
 export const SANDBOX_CONTAINER_MEMORY_MEGABYTES = 256
 const MAXIMUM_WALL_CLOCK_SECONDS = 300
 const MAXIMUM_PAYLOAD_BYTES = 512_000
