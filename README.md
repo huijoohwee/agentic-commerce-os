@@ -164,6 +164,12 @@ curl -fsS --json '{"tool":"reference.records.find","arguments":{"sourceId":"XA/f
 
 Both commands return the same answer digest. For an MCP client, use `serve --demo` in place of `read --demo` in the packed command. The package guide covers listing sources, inspecting a descriptor and selecting a local pack. [Package guide](packages/agentic-msme-mcp/README.md) · [PRD and release status](docs/prd-tad-adr-mvp-gtm-agentic-msme-mcp.md#source-handoff)
 
+## MSME router
+
+[`msme-router`](skills/msme-router/SKILL.md) takes an owner's plain question, such as "will I have enough cash next month?", and recommends one job. It states the job's limit, asks before starting and says so when a job is not covered. It runs nothing itself.
+
+[The capability list](skills/msme-router/references/capabilities.json) holds each job's status, limits and targets in Commerce, MSME Launch and Agentic Gateway. Update it in the same change that alters a job. `node --test test/domain/msme-router.test.mjs` checks the Commerce and Gateway targets. MSME Launch targets are checked by hand, because that repository is not a dependency.
+
 ## Repository lifecycle
 
 Follow the pinned `node_modules/agentic-os/docs/START-WORKFLOW.md` and

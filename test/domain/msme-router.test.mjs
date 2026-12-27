@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict'
+import { readFileSync, statSync } from 'node:fs'
+import { test } from 'node:test'
+import { createGatewayMcpServer } from 'agentic-gateway/mcp/server'
+import { FINANCE_TOOL_NAME } from '../../packages/agentic-msme-mcp/finance.mjs'
+import { parseLedgerImport, PLANNING_TOOLS } from '../../public/local-first/planning-catalog.js'
+import { WORKSPACE_TOOLS } from '../../public/local-first/workspace-capabilities.js'
+import { SME_PACK_TOOLS } from '../../src/local-first/sme-reference-tools.ts'
+
+const at = path => new URL(`../../${path}`, import.meta.url)
+const read = path => readFileSync(at(path), 'utf8')
+const skillPath = 'skills/msme-router/SKILL.md'
+const list = JSON.parse(read('skills/msme-router/references/capabilities.json'))
+const runnable = list.jobs.filter(job => job.status !== 'not-built')
+const targetsOf = (provider, kinds) => runnable.flatMap(job => job.targets)
+  .filter(target => target.provider === provider && kinds.includes(target.kind)).map(target => target.name)
+
+test('the router skill stays portable and is registered in every plugin manifest', () => {
+  const text = read(skillPath)
+  assert.ok(statSync(at(skillPath)).size < 8_192)
+  assert.ok(text.split('\n').length <= 120)
+  assert.doesNotMatch(text, /\.\.\//u)
+  const frontmatter = text.match(/^---\n([\s\S]*?)\n---\n/u)?.[1] ?? ''
+  assert.deepEqual(frontmatter.split('\n').map(line => line.split(':')[0]), ['name', 'description'])
+  assert.match(frontmatter, /^name: msme-router$/mu)
+
+  assert.ok(JSON.parse(read('plugins/agentic-msme-mcp/plugin.json')).skills.includes('../../skills/msme-router'))
+  assert.ok(JSON.parse(read('.cursor-plugin/plugin.json')).skills.includes('skills/msme-router'))
+  assert.equal(JSON.parse(read('.claude-plugin/plugin.json')).skills, './skills/')
+})
+
+test('every job is complete, and a job that is not built never names a target', () => {
+  assert.equal(list.schema, 'commerce/msme-capabilities/v1')
+  assert.equal(list.authority, false)
+  const ids = list.jobs.map(job => job.id)
+  assert.equal(new Set(ids).size, ids.length)
+  const phrases = list.jobs.flatMap(job => job.ask).map(phrase => phrase.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ''))
+  assert.equal(new Set(phrases).size, phrases.length, 'one phrase must not lead to two jobs')
+
+  for (const job of list.jobs) {
+    assert.ok(Object.hasOwn(list.buckets, job.bucket), job.id)
+    assert.ok(job.ask.length > 0, job.id)
+    if (job.status === 'not-built') {
+      assert.deepEqual(Object.keys(job).filter(key => key !== 'nearest'), ['id', 'bucket', 'status', 'ask'], job.id)
+      if (job.nearest) assert.ok(runnable.some(other => other.id === job.nearest), `${job.id} points to ${job.nearest}`)
+      continue
+    }
+    assert.ok(['built', 'partial'].includes(job.status), job.id)
+    for (const key of ['does', 'limits', 'bring']) assert.ok(job[key]?.trim(), `${job.id}.${key}`)
+    assert.ok(job.targets.length > 0, job.id)
+    for (const target of job.targets) {
+      assert.deepEqual(Object.keys(target), ['provider', 'kind', 'name'], job.id)
+      assert.ok(['agentic-commerce-os', 'msme-launch', 'agentic-gateway'].includes(target.provider), job.id)
+      assert.ok(['page', 'mcp-tool', 'webmcp-tool', 'command'].includes(target.kind), job.id)
+    }
+  }
+})
+
+test('Commerce and Gateway targets exist', () => {
+  const html = read('public/local-first/index.html')
+  for (const page of targetsOf('agentic-commerce-os', ['page'])) assert.ok(html.includes(`href="${page}"`), page)
+
+  const browserTools = new Set([...PLANNING_TOOLS, ...WORKSPACE_TOOLS].map(tool => tool.name))
+  for (const name of targetsOf('agentic-commerce-os', ['webmcp-tool'])) assert.ok(browserTools.has(name), name)
+  const serverTools = new Set([...SME_PACK_TOOLS.map(tool => tool.name), FINANCE_TOOL_NAME])
+  for (const name of targetsOf('agentic-commerce-os', ['mcp-tool'])) assert.ok(serverTools.has(name), name)
+
+  const gateway = new Set(createGatewayMcpServer({ enableOpenData: true }).listTools().map(tool => tool.name))
+  const gatewayTargets = targetsOf('agentic-gateway', ['mcp-tool'])
+  assert.ok(gatewayTargets.length > 0)
+  for (const name of gatewayTargets) assert.ok(gateway.has(name), name)
+})
+
+test('stated limits still match the product', () => {
+  const job = id => list.jobs.find(entry => entry.id === id)
+  // When the journal can feed the plan, this fails: update the cash-plan and daily-close rows with that change.
+  assert.match(job('cash-plan').limits, /does not read the daily journal/u)
+  const journalExport = { schema: 'commerce/merchant-journal/v1', entries: [
+    { id: '11111111-1111-4111-8111-111111111111', kind: 'sale', currency: 'SGD', amountMinor: 2550, businessDate: '2026-12-20', description: 'lunch sets' }] }
+  assert.throws(() => parseLedgerImport(JSON.stringify(journalExport), 'SGD'), /ledger date/u)
+  // When the plugin stops starting with the synthetic pack, update the official-figure row.
+  assert.match(job('official-figure').limits, /fictional demonstration records/u)
+  assert.ok(JSON.parse(read('.mcp.json')).mcpServers['agentic-msme-mcp'].args.includes('--demo'))
+})

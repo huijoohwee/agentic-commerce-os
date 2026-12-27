@@ -6,7 +6,8 @@
   "license": "MIT",
   "repository": "https://github.com/huijoohwee/agentic-commerce-os",
   "skills": [
-    "../../skills/msme-readiness"
+    "../../skills/msme-readiness",
+    "../../skills/msme-router"
   ],
   "mcpConfig": "./mcp_config.json"
 }

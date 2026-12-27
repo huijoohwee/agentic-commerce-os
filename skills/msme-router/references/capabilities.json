@@ -1,0 +1,322 @@
+{
+  "schema": "commerce/msme-capabilities/v1",
+  "asOf": "2026-12-27",
+  "authority": false,
+  "buckets": {"money": "Your money", "growth": "Your growth", "customers": "Your customers", "operations": "Running the business", "buying": "Buying a business", "places": "Places and premises"},
+  "jobs": [
+    {
+      "id": "cash-plan",
+      "bucket": "money",
+      "status": "partial",
+      "ask": ["Will I have enough cash next month?", "Can I cover wages?", "How long will our money last?"],
+      "does": "Projects cash month by month from prices, costs, staff and late payments, and compares scenarios.",
+      "limits": "Uses the figures entered, including opening cash. It has no pay dates and does not read the daily journal or a bank account.",
+      "bring": "Typed figures, or up to 250 dated ledger rows as CSV or JSON.",
+      "usualSource": "ledger",
+      "targets": [
+        {"provider": "agentic-commerce-os", "kind": "page", "name": "#vendor-planning"},
+        {"provider": "agentic-commerce-os", "kind": "webmcp-tool", "name": "planning.simulate.whatif"},
+        {"provider": "agentic-commerce-os", "kind": "webmcp-tool", "name": "planning.query.series"},
+        {"provider": "agentic-commerce-os", "kind": "webmcp-tool", "name": "planning.compare.scenarios"},
+        {"provider": "agentic-commerce-os", "kind": "webmcp-tool", "name": "planning.explain.actuals"}
+      ]
+    },
+    {
+      "id": "daily-close",
+      "bucket": "money",
+      "status": "built",
+      "ask": ["Record today's takings", "What did I make today?", "Close the till for the day"],
+      "does": "Records confirmed sales and expenses, reverses mistakes and saves a close for one business day.",
+      "limits": "One day at a time, kept in this browser. It has no month-end and is not matched to a bank account.",
+      "bring": "One line per item, such as: sale SGD 8.50 x 3 lunch sets.",
+      "targets": [
+        {"provider": "agentic-commerce-os", "kind": "page", "name": "#vendor-merchant-close"}
+      ]
+    },
+    {
+      "id": "price-check",
+      "bucket": "money",
+      "status": "built",
+      "ask": ["Should I raise my price?", "What do I keep from each sale?", "How many must I sell to break even?"],
+      "does": "Shows what is left from each sale of an offer after costs, and how changes to price or cost affect it.",
+      "limits": "Works on one saved offer at a time. It does not read past sales, and demand is untested.",
+      "bring": "The price and the costs of one offer.",
+      "targets": [
+        {"provider": "agentic-commerce-os", "kind": "page", "name": "#vendor-editor"},
+        {"provider": "agentic-commerce-os", "kind": "webmcp-tool", "name": "commerce.workspace.offer.simulate"},
+        {"provider": "agentic-commerce-os", "kind": "webmcp-tool", "name": "commerce.workspace.offer.review"}
+      ]
+    },
+    {
+      "id": "loan-check",
+      "bucket": "money",
+      "status": "built",
+      "ask": ["Can the business handle this loan?", "What if interest rates go up?", "What would the repayments be?"],
+      "does": "Works out repayments, total interest and monthly headroom, then repeats them at higher rates.",
+      "limits": "Fixed monthly repayments in one currency. It is not a credit decision.",
+      "bring": "Loan amount, yearly rate and number of months. Monthly cash from operations is optional.",
+      "targets": [
+        {"provider": "agentic-commerce-os", "kind": "mcp-tool", "name": "finance.repayment.scenario"}
+      ]
+    },
+    {
+      "id": "official-figure",
+      "bucket": "money",
+      "status": "partial",
+      "ask": ["What is the official rate for this?", "Is this fee still current?"],
+      "does": "Reads a dated record with its publisher and licence, or says the figure is unknown.",
+      "limits": "No official source has been added yet. The default install holds fictional demonstration records. Never use them as facts.",
+      "bring": "A reviewed reference file supplied by the operator.",
+      "targets": [
+        {"provider": "agentic-commerce-os", "kind": "mcp-tool", "name": "reference.sources.list"},
+        {"provider": "agentic-commerce-os", "kind": "mcp-tool", "name": "reference.source.describe"},
+        {"provider": "agentic-commerce-os", "kind": "mcp-tool", "name": "reference.records.find"}
+      ]
+    },
+    {
+      "id": "payment-request",
+      "bucket": "money",
+      "status": "partial",
+      "ask": ["Send a customer a link to pay", "Take a deposit for a booking"],
+      "does": "Prepares a test payment link or a sandbox payment request.",
+      "limits": "Test mode only. It sends nothing and cannot collect money.",
+      "bring": "The amount, currency and what the payment is for.",
+      "targets": [
+        {"provider": "agentic-gateway", "kind": "mcp-tool", "name": "gateway.stripe.build_test_payment_link"},
+        {"provider": "agentic-gateway", "kind": "mcp-tool", "name": "gateway.hitpay.build_sandbox_request"}
+      ]
+    },
+    {
+      "id": "business-plan",
+      "bucket": "growth",
+      "status": "built",
+      "ask": ["Help me write a business plan", "Compare these two plans"],
+      "does": "Turns your answers into a plan outline, a pitch outline and one month of arithmetic, and sets up to three plans side by side.",
+      "limits": "An outline from what you enter. It is not a forecast and picks no winner.",
+      "bring": "What you sell, to whom, and any prices and costs you know.",
+      "targets": [
+        {"provider": "agentic-commerce-os", "kind": "page", "name": "#sme-workflow"},
+        {"provider": "agentic-commerce-os", "kind": "mcp-tool", "name": "business.plan.build"},
+        {"provider": "agentic-commerce-os", "kind": "mcp-tool", "name": "business.plan.compare"}
+      ]
+    },
+    {
+      "id": "announce-opening",
+      "bucket": "growth",
+      "status": "built",
+      "ask": ["Tell people my shop is opening", "Get my new business listed"],
+      "does": "Prepares a launch brief to download and pass to a curator.",
+      "limits": "Nothing is published automatically. A curator reviews each Singapore launch and needs recorded consent.",
+      "bring": "Business name, area and a short description.",
+      "targets": [
+        {"provider": "msme-launch", "kind": "page", "name": "#opening-pack"}
+      ]
+    },
+    {
+      "id": "market-figures",
+      "bucket": "growth",
+      "status": "partial",
+      "ask": ["How is retail doing in Singapore?", "Are wages going up in my trade?"],
+      "does": "Reads official Singapore statistics with their period and source.",
+      "limits": "National figures only, nothing about competitors. The host must turn on live open-data reads.",
+      "bring": "The topic and the years to compare.",
+      "targets": [
+        {"provider": "agentic-gateway", "kind": "mcp-tool", "name": "gateway.open_data.singstat_query"}
+      ]
+    },
+    {
+      "id": "company-check",
+      "bucket": "operations",
+      "status": "partial",
+      "ask": ["Is this supplier a real company?", "Look up this company number"],
+      "does": "Finds a Singapore company by name or registration number in the public register.",
+      "limits": "Shows registration only, not whether the company is solvent, licensed or trading. The host must turn on live open-data reads.",
+      "bring": "The company name or its UEN.",
+      "targets": [
+        {"provider": "agentic-gateway", "kind": "mcp-tool", "name": "gateway.open_data.corporate_lookup"}
+      ]
+    },
+    {
+      "id": "buy-a-business",
+      "bucket": "buying",
+      "status": "built",
+      "ask": ["Should I take over this shop?", "What must I check before buying this business?", "Is the seller asking too much?"],
+      "does": "Tests the asking price, records evidence and shows which conditions are still open.",
+      "limits": "Runs on one computer. It is not a valuation or legal advice, and it withholds a price ceiling until key facts are settled.",
+      "bring": "Asking price, sales by channel, fixed costs, lease term and any evidence you hold.",
+      "targets": [
+        {"provider": "msme-launch", "kind": "command", "name": "npm run deal-review"},
+        {"provider": "msme-launch", "kind": "mcp-tool", "name": "assess_business_deal"},
+        {"provider": "msme-launch", "kind": "mcp-tool", "name": "review_business_evidence"},
+        {"provider": "msme-launch", "kind": "mcp-tool", "name": "compare_acquisition_options"},
+        {"provider": "msme-launch", "kind": "mcp-tool", "name": "model_business_economics"}
+      ]
+    },
+    {
+      "id": "takeover-cash",
+      "bucket": "buying",
+      "status": "built",
+      "ask": ["How much cash do I need to complete the purchase?", "Can I afford to close this deal and run it?"],
+      "does": "Adds up the cash needed to complete a purchase and run the business for the months you choose, and shows any shortfall.",
+      "limits": "Arithmetic on the figures entered. It does not check the seller's claims.",
+      "bring": "Purchase price, setup and professional costs, rent, monthly costs and available cash.",
+      "targets": [
+        {"provider": "agentic-commerce-os", "kind": "page", "name": "#sme-workflow"},
+        {"provider": "agentic-commerce-os", "kind": "mcp-tool", "name": "business.plan.build"}
+      ]
+    },
+    {
+      "id": "find-a-place",
+      "bucket": "places",
+      "status": "partial",
+      "ask": ["What food places are near this station?", "Compare these two locations", "What shops are around this spot?"],
+      "does": "Finds, opens and compares places, with the source and date of each fact.",
+      "limits": "Covers reviewed Singapore hawker centres and unverified Malaysian map places. Opening hours, trading and footfall are not checked. It needs the private place data on this computer.",
+      "bring": "An area, a category or a point on the map.",
+      "targets": [
+        {"provider": "msme-launch", "kind": "mcp-tool", "name": "search_pois"},
+        {"provider": "msme-launch", "kind": "mcp-tool", "name": "get_poi"},
+        {"provider": "msme-launch", "kind": "mcp-tool", "name": "compare_pois"},
+        {"provider": "msme-launch", "kind": "mcp-tool", "name": "inspect_coverage"}
+      ]
+    },
+    {
+      "id": "unpaid-invoices",
+      "bucket": "money",
+      "status": "not-built",
+      "ask": ["Who still owes me money?", "Chase my late payers"]
+    },
+    {
+      "id": "pay-suppliers",
+      "bucket": "money",
+      "status": "not-built",
+      "ask": ["Pay my bills", "Which supplier bills are due?"],
+      "nearest": "cash-plan"
+    },
+    {
+      "id": "run-payroll",
+      "bucket": "money",
+      "status": "not-built",
+      "ask": ["Pay my staff", "Work out CPF for this month"],
+      "nearest": "cash-plan"
+    },
+    {
+      "id": "month-end",
+      "bucket": "money",
+      "status": "not-built",
+      "ask": ["Close the month", "Match my books to the bank"],
+      "nearest": "daily-close"
+    },
+    {
+      "id": "tax-and-gst",
+      "bucket": "money",
+      "status": "not-built",
+      "ask": ["How much tax do I set aside?", "Prepare my GST return"]
+    },
+    {
+      "id": "business-overview",
+      "bucket": "money",
+      "status": "not-built",
+      "ask": ["How is the business doing?", "Give me a Monday summary", "Send me the same report every month"],
+      "nearest": "daily-close"
+    },
+    {
+      "id": "find-customers",
+      "bucket": "growth",
+      "status": "not-built",
+      "ask": ["Get me more customers", "Build a list of prospects"]
+    },
+    {
+      "id": "follow-up-leads",
+      "bucket": "growth",
+      "status": "not-built",
+      "ask": ["Which enquiries should I call first?", "Write to people who asked for a quote"]
+    },
+    {
+      "id": "win-back-customers",
+      "bucket": "growth",
+      "status": "not-built",
+      "ask": ["Bring back customers who stopped buying"]
+    },
+    {
+      "id": "write-a-proposal",
+      "bucket": "growth",
+      "status": "not-built",
+      "ask": ["Quote for this job", "Write a tender response"],
+      "nearest": "price-check"
+    },
+    {
+      "id": "marketing-results",
+      "bucket": "growth",
+      "status": "not-built",
+      "ask": ["Is my advertising paying off?", "Which campaign worked?"]
+    },
+    {
+      "id": "social-posts",
+      "bucket": "growth",
+      "status": "not-built",
+      "ask": ["Plan my posts for this month", "Make a poster"]
+    },
+    {
+      "id": "search-visibility",
+      "bucket": "growth",
+      "status": "not-built",
+      "ask": ["Why can't people find us online?"]
+    },
+    {
+      "id": "grants",
+      "bucket": "growth",
+      "status": "not-built",
+      "ask": ["Which grants can I apply for?"]
+    },
+    {
+      "id": "customer-reviews",
+      "bucket": "customers",
+      "status": "not-built",
+      "ask": ["What do our reviews say?"]
+    },
+    {
+      "id": "upset-customer",
+      "bucket": "customers",
+      "status": "not-built",
+      "ask": ["A customer is angry, what do I say?", "Sort out this refund complaint"]
+    },
+    {
+      "id": "customer-records",
+      "bucket": "customers",
+      "status": "not-built",
+      "ask": ["Tidy up my customer list", "Log this phone call"]
+    },
+    {
+      "id": "email-triage",
+      "bucket": "operations",
+      "status": "not-built",
+      "ask": ["Sort through my inbox"]
+    },
+    {
+      "id": "stock",
+      "bucket": "operations",
+      "status": "not-built",
+      "ask": ["What do I need to reorder?", "Are we running out of anything?"]
+    },
+    {
+      "id": "hiring",
+      "bucket": "operations",
+      "status": "not-built",
+      "ask": ["I need to hire a cook", "Go through these job applications"]
+    },
+    {
+      "id": "contract-check",
+      "bucket": "operations",
+      "status": "not-built",
+      "ask": ["Is it safe to sign this lease?", "Explain this supplier agreement"],
+      "nearest": "buy-a-business"
+    },
+    {
+      "id": "connect-a-tool",
+      "bucket": "operations",
+      "status": "not-built",
+      "ask": ["Link my accounting software"]
+    }
+  ]
+}
