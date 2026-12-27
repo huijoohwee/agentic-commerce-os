@@ -296,6 +296,14 @@ function resolveLedgerMetric(metricRaw, accountRaw) {
   return /rev|sales|sub|settle|receipt|income|bill|^4\d{3}\b/i.test(`${accountRaw ?? ''} ${m}`) ? 'receipts' : 'opex';
 }
 
+export const LEDGER_LIMIT = 250;
+/** Add rows without dropping any. Rows from the same source replace its earlier ones. */
+export function mergeLedgerRows(existing, incoming, source = '') {
+  const kept = (existing ?? []).filter(row => !source || !String(row.id).startsWith(source));
+  if (kept.length + incoming.length > LEDGER_LIMIT) throw Error(`This plan holds up to ${LEDGER_LIMIT} ledger rows and already has ${kept.length}. Nothing was added.`);
+  return [...kept, ...incoming];
+}
+
 export function parseLedgerImport(rawText, currency = 'USD') {
   if (currency && !/^[A-Z]{3}$/.test(currency)) throw Error('Invalid currency code');
   const text = String(rawText ?? '').trim();
@@ -303,6 +311,7 @@ export function parseLedgerImport(rawText, currency = 'USD') {
   let rawRows;
   if (text.startsWith('[') || text.startsWith('{')) {
     const parsed = JSON.parse(text);
+    if (parsed?.schema === 'commerce/merchant-journal/v1') throw Error('This is a merchant journal backup. Choose "Add journal totals" and select the file.');
     rawRows = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.entries) ? parsed.entries : null);
     if (!rawRows) throw Error('Expected a JSON array of ledger objects');
   } else {
@@ -315,7 +324,7 @@ export function parseLedgerImport(rawText, currency = 'USD') {
       return { date: get('date', 0), account: get('account', 1), metric: get('metric', 2), description: get('description', 3), amount: get('amount', 4), segmentId: get('segmentid', 5) ?? cols[5] };
     });
   }
-  if (!rawRows.length || rawRows.length > 250) throw Error('Ledger import requires 1 to 250 rows');
+  if (!rawRows.length || rawRows.length > LEDGER_LIMIT) throw Error('Ledger import requires 1 to 250 rows');
   const usedIds = new Set();
   return rawRows.map((row, idx) => {
     const date = String(row?.date ?? '').trim(), ms = Date.parse(date + 'T00:00:00Z');

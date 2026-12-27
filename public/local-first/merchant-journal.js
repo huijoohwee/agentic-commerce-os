@@ -1,6 +1,6 @@
 import { prepareViewStylesheet } from './workspace-view-styles.js';
-import { CURRENCY_SCALE, JOURNAL_LIMITS, amountToMinor, cancelDraft, commitReversal, confirmDraft, createDraft,
-  exportJournal, getTodaySnapshot, prepareConfirmation, prepareReversal, saveDailyClose, saveSettings, updateDraft } from './merchant-journal-core.mjs';
+import { CURRENCY_SCALE, JOURNAL_LIMITS, JOURNAL_SUMMARY_TOOL, amountToMinor, cancelDraft, commitReversal, confirmDraft, createDraft,
+  exportJournal, getTodaySnapshot, prepareConfirmation, prepareReversal, readJournalSummary, saveDailyClose, saveSettings, updateDraft } from './merchant-journal-core.mjs';
 
 const styles = prepareViewStylesheet(new URL('./merchant-journal.css', import.meta.url).href);
 const currencies = Object.keys(CURRENCY_SCALE);
@@ -93,6 +93,20 @@ function receiptLine(receipt) {
   return row;
 }
 
+// Browser agents get totals only, only after the owner allows it, and only while this page is open.
+let agentAccess = null;
+function setAgentAccess(allowed) {
+  if (agentAccess) { agentAccess.abort(); agentAccess = null; document.modelContext?.unregisterTool?.(JOURNAL_SUMMARY_TOOL.name); }
+  if (!allowed || !document.modelContext?.registerTool) return Promise.resolve();
+  const access = agentAccess = new AbortController();
+  return Promise.resolve(document.modelContext.registerTool({ ...JOURNAL_SUMMARY_TOOL,
+    annotations: { readOnlyHint: true, untrustedContentHint: false, consequentialHint: false },
+    execute: async args => readJournalSummary(await exportJournal(), args ?? {}),
+  }, { signal: access.signal })).catch(error => { if (agentAccess === access) agentAccess = null; throw error; });
+}
+window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#vendor-merchant-close')) void setAgentAccess(false); });
+window.addEventListener('pagehide', () => { void setAgentAccess(false); });
+
 export async function openMerchantJournal(host) {
   if (!(host instanceof HTMLElement)) throw Error('merchant_journal_mount_missing');
   await styles();
@@ -160,7 +174,20 @@ export async function openMerchantJournal(host) {
     today.append(element('p', 'Recorded transactions only. Inventory costs, fees, taxes and unrecorded items may be missing. This device has no cross-device sync.', 'merchant-journal-footnote'));
     const savedCloses = snapshot.closes.filter(close => close.businessDate === summary.businessDate).sort((a, b) => b.journalRevision - a.journalRevision);
     if (savedCloses.length) today.append(element('p', 'Latest saved close · revision ' + savedCloses[0].journalRevision + (savedCloses[0].amended ? ' · amended' : ''), 'merchant-journal-receipt'));
+    const compare = element('a', 'Compare with the plan'); compare.href = '#vendor-planning?page=actuals'; today.append(compare);
     page.append(today);
+
+    const agents = element('details', '', 'merchant-journal-settings'), allow = element('input'), supported = Boolean(document.modelContext?.registerTool);
+    agents.append(element('summary', 'Browser agents'));
+    allow.type = 'checkbox'; allow.checked = Boolean(agentAccess); allow.disabled = !supported; agents.open = allow.checked;
+    allow.addEventListener('change', async () => {
+      try { await setAgentAccess(allow.checked); statusText = allow.checked ? 'Browser agents can read daily totals while this page is open.' : 'Browser agents can no longer read this journal.'; statusError = false; }
+      catch { statusText = 'This browser refused the agent tool. Nothing was shared.'; statusError = true; }
+      await render();
+    });
+    agents.append(field('Let browser agents read daily totals while this page is open', allow),
+      element('p', supported ? 'They get totals by date and currency, never your notes or descriptions. The agent’s provider may receive them. Monthly totals you add to a plan are shared with agents on the planning page.' : 'This browser does not support agent tools.', 'merchant-journal-footnote'));
+    page.append(agents);
 
     const notePanel = element('section', '', 'merchant-journal-note panel');
     notePanel.append(element('h2', 'Record a note'));

@@ -4,9 +4,9 @@ import { createRecordRelation } from './record-links.js';
 import {
   METRICS, OFFER_INPUTS, COMPANY_INPUTS, CHANNELS, REGIONS,
   PLANNING_TOOLS, linkedPagesForMetric, formatValue,
-  buildDriverDag, parseLedgerImport, matchesPeriodBucket,
+  buildDriverDag, parseLedgerImport, mergeLedgerRows, matchesPeriodBucket,
 } from './planning-catalog.js';
-export { buildDriverDag, parseLedgerImport };
+export { buildDriverDag, parseLedgerImport, mergeLedgerRows };
 
 export const SUM_KEYS = Object.freeze(['opening', 'leads', 'added', 'lost', 'active', 'recurring', 'runRate', 'service', 'acquisition', 'margin', 'original']);
 export const RATIOS = Object.freeze({
@@ -329,6 +329,9 @@ export function ledgerEntriesForCell(plan, metricKey, periodLabel, segmentId = n
   if (plan?.settlements && !segmentId && (effectiveKey === 'receipts' || effectiveKey === 'recurring') && /^\d{4}-(0[1-9]|1[0-2])$/.test(plan?.start ?? '')) {
     for (let i = 0; i < 24; i++) {
       const p = monthAt(plan.start, i), settled = matchesPeriodBucket(p, periodLabel) ? actualAt(plan.settlements, p) : null, sid = `settlement:${p}`;
+      // Settled sales can also be typed into the journal. Count the settlement once and leave that month's journal sales out.
+      const typed = settled > 0 ? candidates.findIndex(c => c.id === `journal:${p}:sale`) : -1;
+      if (typed >= 0) candidates.splice(typed, 1);
       if (settled !== null && !seen.has(sid)) { seen.add(sid); candidates.push({ id: sid, date: `${p}-01`, period: p, account: 'Commerce settlements', metric: effectiveKey, segmentId: null, description: `Settled revenue period (${p})`, amount: settled }); }
     }
   }

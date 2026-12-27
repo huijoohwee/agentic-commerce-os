@@ -37,7 +37,7 @@ Look at the job's `status` and at the tools the host has now.
 
 Answer in two to four short sentences in the owner's words: the job, why it fits, the limit that matters here, and what to bring. End by asking whether to start.
 
-> You want to know if you can cover wages next month. The cash plan projects your cash month by month from your prices, costs and staff. It has no pay dates and does not read your daily sales journal, so you would enter the figures. Shall I open it?
+> You want to know if you can cover wages next month. The cash plan projects your cash month by month from your prices, costs and staff. It has no pay dates and does not read your bank account, so you would enter the figures. Shall I open it?
 
 Start only after a yes. Then follow the target's own instructions and approval steps. For a loan or reference question, continue with the `msme-readiness` skill.
 

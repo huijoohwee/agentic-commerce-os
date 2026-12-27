@@ -2,7 +2,7 @@ import { mountSourceExplorer, createVarianceBar } from './source-explorer.js';
 import { listDrafts } from './drafts.js';
 import { PAGES, METRICS, PAGE_METRICS, COMPANY_INPUTS, OFFER_INPUTS, DEFAULT_TABLE_SETTINGS, DIMENSION_AXES, CHANNELS, REGIONS, BLOCK_TYPES, createCanvasBlock, interpolateMetricTokens, PLANNING_TOOLS, formatValue } from './planning-catalog.js';
 import { loadPlans, savePlan, newSegment } from './planning-scenarios.js';
-import { projectPlan, bucketPeriods, periodValue, sensitivity, previewFormulaOverride, effectiveCloseMonth, compareScenarioGroups, executePlanningCommand } from './planning-model.js';
+import { projectPlan, bucketPeriods, periodValue, sensitivity, previewFormulaOverride, effectiveCloseMonth, compareScenarioGroups, executePlanningCommand, mergeLedgerRows } from './planning-model.js';
 import { node, button, select, labelled, renderGrid, describeCell, renderFormulaBar, renderTableSetup, renderSelectionSummary } from './planning-grid.js';
 import { download, brief, exportPeriods, recordRows, showRecords, sourceDetail, actualsPage, cohortTable, extraPage, renderDownloadPanel, mountPlanningChart, mountPlanningPivot, renderActualsInspector, renderKpiSummary } from './planning-sources.js';
 import { prepareViewStylesheet } from './workspace-view-styles.js';
@@ -394,7 +394,7 @@ function createWorkspace(host, initial) {
       renderActualsInspector(content, {
         plan: p, selection, groups,
         onImportLedger: entries => {
-          p.ledger = [...(p.ledger ?? []), ...entries].slice(0, 250);
+          p.ledger = mergeLedgerRows(p.ledger, entries);
           mark(); say(`Imported ${entries.length} ledger ${entries.length === 1 ? 'entry' : 'entries'}.`); render();
         },
         onClose: () => { actualsOpen = false; render(); },
