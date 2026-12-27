@@ -21,12 +21,12 @@ Every tool is strictly read-only (`readOnlyHint: true, destructiveHint: false, i
 - `reference.records.find` (`{"sourceId":"XA/financial-reference","key":"F1"}`) — read dated rows with provenance and `answerDigest`
 - `finance.repayment.scenario` (`{"principal":120000,"annualRatePercent":4.5,"termMonths":60,"monthlyNetOperatingCashflow":4500}`) — compute deterministic fixed-payment amortisation, `+100/+200/+300 bps` rate-stress deltas, DSCR, cashflow headroom, and an explicit non-advice caveat
 
-Use `--demo` to admit the synthetic pack. For operator-reviewed local snapshots, pass `--pack FILE` once per file and set `REFERENCE_REVIEW_AGE_MS` to the approved licence review age limit in milliseconds. The executable rejects combining `--demo` and `--pack`.
+Without either option the catalog is empty and a lookup returns `UNKNOWN`; the repayment tool still works. Use `--demo` to try the synthetic pack. Its records are fictional, so never leave it on in a host that answers real questions. For operator-reviewed local snapshots, pass `--pack FILE` once per file and set `REFERENCE_REVIEW_AGE_MS` to the approved licence review age limit in milliseconds. The executable rejects combining `--demo` and `--pack`.
 
 ## Serve over MCP `stdio` or loopback Streamable HTTP
 
-- **Stdio (default):** `agentic-msme-mcp serve --demo [--profile all|reference|finance]`
-- **Loopback Streamable HTTP:** `agentic-msme-mcp serve --demo --http --host 127.0.0.1 --port 3000`
+- **Stdio (default):** `agentic-msme-mcp serve [--demo | --pack FILE] [--profile all|reference|finance]`
+- **Loopback Streamable HTTP:** `agentic-msme-mcp serve --http --host 127.0.0.1 --port 3000`, with the same options
   - `POST /mcp`: stateless JSON-RPC 2.0 (`2026-07-28` `_meta` + `2025-11-25` `initialize`, `<= 256 KiB` body cap, `Origin`/Host rebinding guard, strict security headers)
   - `GET /mcp` and `DELETE /mcp`: `405 Method Not Allowed` (`Allow: POST, OPTIONS`)
   - `GET /healthz`: `200 OK` server health, version, profile, and tool/resource/prompt counts

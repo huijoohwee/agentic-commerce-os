@@ -88,7 +88,6 @@ test('stated limits still match the product', () => {
   { currency: plan.currency, from: '2027-01-01', through: '2027-12-31' })
   assert.equal(rows[0].amount, 25.5)
   assert.equal(JSON.stringify(projectPlan({ ...plan, ledger: rows }).map(month => month.data)), forecast)
-  // When the plugin stops starting with the synthetic pack, update the official-figure row.
-  assert.match(job('official-figure').limits, /fictional demonstration records/u)
-  assert.ok(JSON.parse(read('.mcp.json')).mcpServers['agentic-msme-mcp'].args.includes('--demo'))
+  // When a reviewed source ships with the plugin, update the official-figure row.
+  assert.match(job('official-figure').limits, /a default install has no figures/u)
 })

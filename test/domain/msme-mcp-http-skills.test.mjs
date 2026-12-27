@@ -306,6 +306,26 @@ test('Streamable HTTP serves /mcp and /healthz with security headers, Origin/Hos
   }
 })
 
+test('a default plugin install holds no fictional records and still checks loans', async () => {
+  const pluginRoot = join(root, 'plugins/agentic-msme-mcp')
+  for (const [file, name] of [['.mcp.json', 'agentic-msme-mcp'], ['plugins/agentic-msme-mcp/mcp_config.json', 'agentic-msme-mcp_server']]) {
+    // Start the server exactly as the shipped configuration does.
+    const { command, args, env } = JSON.parse(readFileSync(join(root, file), 'utf8')).mcpServers[name]
+    const client = new Client({ name: 'default-install-check', version: '1.0.0' })
+    try {
+      await client.connect(new StdioClientTransport({ command: command === 'node' ? process.execPath : command,
+        args: args.map(arg => arg.replace('${PLUGIN_ROOT}', pluginRoot)), env, cwd: root }))
+      const call = (tool, input = {}) => client.callTool({ name: tool, arguments: input }).then(result => result.structuredContent)
+      assert.deepEqual(await call('reference.sources.list'), { sources: [] }, file)
+      const answer = await call('reference.records.find', { sourceId: 'XA/financial-reference', key: 'F1' })
+      assert.deepEqual([answer.state, answer.reason, answer.rows], ['UNKNOWN', 'source-unknown', []], file)
+      assert.equal(answer.demonstration, undefined, file)
+      const loan = await call(FINANCE_TOOL_NAME, { principal: 10_000, annualRatePercent: 5, termMonths: 24 })
+      assert.equal(loan.baseline.monthlyPayment, 438.7139, file)
+    } finally { await client.close() }
+  }
+})
+
 test('portable skill and MCP/plugin manifests satisfy customization, size, and schema invariants', () => {
   const skillPath = join(root, 'skills/msme-readiness/SKILL.md')
   const skillStat = statSync(skillPath)
