@@ -260,6 +260,15 @@ test('a noncooperative host and backward wall-clock step cannot extend the remai
   assert.equal(evidence.at(-1).status, 'failed');
 });
 
+test('a probe timeout consuming the remaining budget cannot start another request', async () => {
+  let time = 0, calls = 0;
+  await assert.rejects(waitForFulfillmentHost({ pins: config.pins, previousPins, bearer, timeoutMs: 25,
+    now: () => time, sleep: async ms => { time += ms; },
+    send: () => { calls++; return new Promise(() => {}); } }), /host_rendezvous_deadline/);
+  assert.equal(calls, 1);
+  assert.equal(time, 25);
+});
+
 test('only changed sandbox predecessor pins select rendezvous; normal verification stays single-shot', async () => {
   const input = { checkout: 'sandbox', mode: 'steady-state', predecessor: { fulfillmentPins: previousPins }, fulfillment: config };
   assert.deepEqual(selectFailureRecovery(input).previousPins, previousPins);

@@ -87,7 +87,7 @@ async function probeHost(pins, { bearer, send, signal, budgetMs }) {
   const controller = new AbortController();
   const cancel = () => controller.abort();
   signal?.addEventListener('abort', cancel, { once: true });
-  const timer = setTimeout(cancel, budgetMs);
+  const timer = setTimeout(cancel, Math.ceil(budgetMs));
   let onAbort;
   try {
     if (signal?.aborted) cancel();
@@ -132,7 +132,13 @@ export async function waitForFulfillmentHost({ pins: inputPins, previousPins: in
   };
   const probe = async (target, selected, attempt) => {
     checkpoint();
-    const result = await probeHost(selected, { bearer, send, signal, budgetMs: Math.min(15000, deadline - now()) });
+    const budgetMs = Math.min(15000, deadline - now());
+    const result = await probeHost(selected, { bearer, send, signal, budgetMs });
+    // Timers can fire before the monotonic deadline due to millisecond rounding.
+    // A probe that consumed the remaining budget must not start another request.
+    if (result.transportCode === 'PROBE_TIMEOUT' && budgetMs < 15000) {
+      while (!signal?.aborted && now() < deadline) await sleep(Math.ceil(deadline - now()), signal);
+    }
     const { host, fatal, ...observation } = result;
     evidence.observations.push({ attempt, target, ...observation, observedAt: new Date(now()).toISOString() });
     observe(structuredClone(evidence)); checkpoint();
