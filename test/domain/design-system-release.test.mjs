@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -51,4 +51,23 @@ test('the readback refuses a route that keeps failing repeat visits', () => {
   const result = readbackWithStaleServers(Number.MAX_SAFE_INTEGER);
   assert.equal(result.status, 1);
   assert.match(result.stderr, /revisit_readback_failed:.*status=502/u);
+});
+
+test('the offline worker admits only the complete UsageNotes pair and still requires pinned bytes', t => {
+  const root = mkdtempSync(join(tmpdir(), 'registry-notes-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const run = command => spawnSync(process.execPath, ['scripts/design-system-release.mjs', command, root],
+    { encoding: 'utf8', cwd: new URL('../../', import.meta.url) });
+  assert.equal(run('build').status, 0);
+  const worker = join(root, 'sw.js');
+  const base = readFileSync(worker, 'utf8').replace(/"\.\/usage-notes\.(?:css|js)",?/gu, '');
+  const add = assets => writeFileSync(worker, base.replace('const CORE_FILES = [',
+    'const CORE_FILES = [' + assets.map(path => JSON.stringify('./' + path) + ',').join('')));
+  add(['usage-notes.js']);
+  assert.match(run('verify').stderr, /usage_notes_incomplete/u);
+  add(['usage-notes.js', 'usage-notes.css']);
+  for (const file of ['usage-notes.js', 'usage-notes.css']) writeFileSync(join(root, file), 'unverified');
+  assert.match(run('verify').stderr, /payload_hash_mismatch/u);
+  add(['usage-notes.js', 'usage-notes.css', 'usage-notes-copy.js']);
+  assert.match(run('verify').stderr, /page_files_unadmitted/u);
 });
