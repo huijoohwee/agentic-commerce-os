@@ -1,0 +1,28 @@
+@import "./popover-surface.css";
+
+.agentic-usage-notes-icon { transform: rotate(90deg); }
+.agentic-usage-notes-trigger .agentic-usage-notes-icon { color: light-dark(var(--agentic-dashboard-warning), var(--agentic-intent-warning-border)); }
+.agentic-usage-notes-trigger:is(:hover, [aria-expanded="true"]) { background: color-mix(in srgb, currentColor 10%, transparent); }
+.agentic-usage-notes {
+  position: fixed; inset: auto; margin: 0; padding: 0; border: 0; overflow: visible; background: transparent;
+  min-inline-size: min(20rem, calc(100vw - 2 * var(--agentic-menu-edge-gap)));
+  filter: drop-shadow(0 8px 12px color-mix(in srgb, var(--agentic-hover-panel-background) 32%, transparent))
+    drop-shadow(0 2px 3px color-mix(in srgb, var(--agentic-hover-panel-background) 20%, transparent));
+}
+.agentic-usage-notes-card {
+  clip-path: inset(0 round 0.875rem);
+  background: light-dark(var(--agentic-panel-background), color-mix(in srgb, var(--agentic-hover-text-color) 19%, var(--agentic-hover-panel-background)));
+  border: 0; padding: 0; font: 0.8125rem/1.43 var(--agentic-font-sans);
+}
+.agentic-usage-notes-card header {
+  display: flex; align-items: center; gap: 0.5rem; font-weight: 500;
+  padding: var(--agentic-control-padding-block) var(--agentic-control-padding-block) 0 0.75rem;
+  min-block-size: var(--agentic-control-height);
+}
+.agentic-usage-notes-card .agentic-usage-notes-icon { opacity: .6; }
+.agentic-usage-notes-card header button[data-icon-only] { margin-inline-start: auto; color: inherit; }
+@media (pointer: fine) {
+  .agentic-usage-notes-card header button[data-icon-only] { inline-size: 1.5rem; min-block-size: 0; block-size: 1.5rem; }
+}
+.agentic-usage-notes-card p { margin: 0; overflow-wrap: anywhere; padding: 2px 0.75rem 0.75rem; }
+.agentic-usage-notes-card code { font: 0.75rem var(--agentic-font-mono); display: inline-block; max-inline-size: 100%; box-sizing: border-box; padding-inline: var(--agentic-control-padding-block); background: light-dark(var(--agentic-control-selected-background), var(--agentic-hover-panel-background)); }
