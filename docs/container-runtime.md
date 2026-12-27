@@ -22,7 +22,7 @@ name a local Unix socket. Windows named pipes are not validated by this adapter.
 The adapter binds Podman CLI and Miniflare to that same socket. `DOCKER_HOST` and
 `WRANGLER_DOCKER_BIN` are Cloudflare compatibility settings, not Docker dependencies.
 
-Wrangler 4.127.1 emits `--provenance=false`, which Podman rejects. The small executable
+Wrangler 4.129.1 emits `--provenance=false`, which Podman rejects. The small executable
 adapter removes only that disabled build option; other arguments and native failures
 remain intact. No SDK source is patched. Remove this translation when the pinned
 Wrangler supports Podman builds directly. See
@@ -35,10 +35,14 @@ not supply independent evaluator context or authorize a production deployment.
 
 ## Runtime compatibility
 
-The workerd installed by Wrangler 4.127.1 emits an unset memory-swappiness value,
+The workerd installed by Wrangler 4.127.1 emitted an unset memory-swappiness value,
 which Podman/crun rejects under cgroup v2 before the Sandbox proxy starts. The
 source fix in [workerd#7270](https://github.com/cloudflare/workerd/pull/7270) omits
-an unset value while preserving explicit values.
+an unset value while preserving explicit values. It was closed without merging, so
+the override below stays in place with Wrangler 4.129.1.
+
+Use Wrangler 4.129.1 or later. Earlier versions can stop `wrangler dev` when a request
+arrives after about five idle seconds, and every later browser check then fails to connect.
 
 CI uses the Linux binary from
 [fork source `649aa72a91e4`](https://github.com/huijoohwee/workerd/releases/tag/podman-649aa72a91e4),
