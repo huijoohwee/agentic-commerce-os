@@ -2,7 +2,7 @@
   "schema": "agentic-commerce-design-system-static-release/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-design-system",
-    "revision": "8386896df96bb0dd6c7384f7c086d9b9f5984315"
+    "revision": "a7cdec57984141869ec060159c8749f7768bacd9"
   },
   "route": "https://airvio.co/agentic-design-system/",
   "files": [
@@ -38,8 +38,8 @@
     },
     {
       "path": "collection-layout.css",
-      "bytes": 11098,
-      "sha256": "1ae2d25f770eef5dcdbf323ad41de14d140f55a2ad0d18a429f5e0ac6c01255a"
+      "bytes": 11268,
+      "sha256": "367784c7a522e70f3c0496c5d413d1d1e4b09050637a4423db720f752a6262b0"
     },
     {
       "path": "collection-layout.js",
@@ -234,7 +234,7 @@
     {
       "path": "sw.js",
       "bytes": 2745,
-      "sha256": "a8d7ede576499aa030df404d1ece50a1846550a2c93c0817589072c0d5c74c75"
+      "sha256": "843a24388bd17b3cfdf07e9f581688b60a491ade837822e3fc064b2bc5413fae"
     },
     {
       "path": "theme.js",
@@ -361,8 +361,8 @@
       "sha256": "17a749f7c055a10d1794ec1035d5d9a2d3d50bc8c312bbe5fc1eea8426b6bef1"
     }
   ],
-  "totalBytes": 570068,
-  "payloadDigest": "56adab39371fa9218100f9c00550d398ffaa3540668755235b6d021a58138be6",
+  "totalBytes": 570238,
+  "payloadDigest": "1a3a3e158d307d7ed402db175ec24530e89d1f2a19c1d06d1a2e4bd3830318f3",
   "excluded": [
     "registry/",
     "site/review-inventory.json",

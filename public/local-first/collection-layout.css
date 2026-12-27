@@ -176,8 +176,9 @@ table[data-agentic-table-fit="container"] {
 /* Plain and grid cells line up with their column headings. A cell or row with a host class keeps its own layout. */
 :where(table[data-agentic-table-fit]) { border-collapse: collapse; }
 :where(table[data-agentic-table-fit] > tbody > tr > :is(td, th):is(:not([class]), [class="agentic-grid-cell"])) {
-  block-size: var(--agentic-row-height); padding-block: 0; padding-inline: var(--agentic-control-padding-inline);
-  text-align: start; border-block-end: var(--agentic-panel-border);
+  /* Padding gives the shared row height, so a dense table that sets its own padding stays dense. */
+  padding-block: calc((var(--agentic-row-height) - var(--agentic-line-height-body) - var(--agentic-control-border-width)) / 2);
+  padding-inline: var(--agentic-control-padding-inline); text-align: start; border-block-end: var(--agentic-panel-border);
 }
 :where(table[data-agentic-table-fit] > tbody > tr:not([class]):hover) { background: var(--agentic-control-hover-background); }
 /* Data views align their control strip and column headings with the main toolbar. */
