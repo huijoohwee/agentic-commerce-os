@@ -12,7 +12,7 @@ const PREFIX = '/agentic-design-system';
 const LOCAL_CONTROLS = ['calendar.mjs', 'calendar.css', 'popover-surface.css', 'map-panel.css', 'graph-theme.css'];
 // Commerce already keeps one registered copy of these owner files. The release packages that copy, so there is no second one.
 const SHARED = new Set(['calendar.mjs', 'calendar.css', 'popover-surface.css']);
-const FILES = Object.freeze([
+const BASE_FILES = Object.freeze([
   ['LICENSE', 'LICENSE'],
   ...['THIRD-PARTY-NOTICES.txt', 'app.js', 'map-panel.js', 'map-panel.css', 'catalog.json', 'catalog.schema.json', 'dashboard-columns.js', 'favicon.svg', 'graph-theme.css', 'floating-panel.js', 'inline-editor.js', 'skills-commands.js', 'skills-commands.css', 'collection-layout.js', 'collection-layout.css', 'panels.css', 'floating-panel.css', 'icons.json', 'index.html', 'registry-query.js', 'registry.css', 'sw.js', 'tokens/base-profile.json', 'tokens/commerce-profile.json', 'tokens/graph-profile.json', 'tokens/shared-ui-profile.json', 'toolbar-icons.js', 'toolbar.css', 'key-type-value.js', 'markdown.js', 'markdown-parser.js', 'color.js', 'rich-text.css', 'viewer-surface.js', 'viewer-surface.css', 'panel-section.js', 'panel-section.css', 'hover.js', 'hover-text.js', 'hover.css', 'vendor/base-profile.css', 'vendor/commerce-theme.css', 'vendor/graph-profile.css', 'vendor/shared-ui-profile.css', 'vendor/typography.css',
     'theme.js', 'registry-previews.js', 'token-catalog.js', 'source-explorer.js', 'source-explorer.css', 'dialog-shell.css', 'popover-surface.css', 'calendar.mjs', 'calendar.css', 'transit-control.mjs', 'transit-control.css', 'dashboard-range.mjs', 'dashboard-range.css', 'dashboard.mjs', 'dropdown-menu.js', 'native-select.js', 'bottom-sheet.js', 'inline-chip.css'].map(path => ['site/' + path, path]),
@@ -49,8 +49,20 @@ function pathsUnder(root) {
   return found.sort();
 }
 const stored = (root, path) => join(root === PUBLIC && SHARED.has(path) ? join(ROOT, 'public/local-first') : root, path);
+// Older pinned payloads omit the component. New payloads must carry both owner assets.
+function registryFiles(worker) {
+  const offline = /const CORE_FILES = (\[[\s\S]*?\]);/u.exec(worker)?.[1];
+  const loaded = offline ? [...offline.matchAll(/"\.\/([^"]+)"/gu)].map(([, path]) => path) : [];
+  const notes = ['usage-notes.js', 'usage-notes.css'];
+  const included = notes.filter(path => loaded.includes(path));
+  if (included.length && included.length !== notes.length) fail('usage_notes_incomplete');
+  const files = [...BASE_FILES, ...included.map(path => ['site/' + path, path])];
+  const missing = loaded.filter(path => !files.some(([, target]) => target === path));
+  if (!loaded.length || missing.length) fail(`page_files_unadmitted:${missing.join(',')}`);
+  return files;
+}
 function entriesAt(root) {
-  const paths = FILES.map(([, target]) => target).sort();
+  const paths = registryFiles(read(join(root, 'sw.js')).toString('utf8')).map(([, target]) => target).sort();
   const expected = root === PUBLIC ? paths.filter(path => !SHARED.has(path)) : paths;
   if (JSON.stringify(pathsUnder(root)) !== JSON.stringify(expected)) fail('file_allowlist_mismatch');
   return paths.map((path) => {
@@ -89,19 +101,17 @@ function syncSource(sourceRoot, expectedRevision) {
   // Read only immutable Git blobs. Untracked plans and another writer's working
   // bytes cannot enter the projection or force a second checkout.
   const localControls = LOCAL_CONTROLS.map(file => ['site/' + file, file]);
-  const blobs = new Map([...FILES, ...localControls, ['site/dashboard.mjs', 'dashboard.js']].map(([file]) => {
+  const readSource = file => {
     const mode = execFileSync('git', ['-C', source, 'ls-tree', expectedRevision, '--', file], { encoding: 'utf8' });
     if (!mode.startsWith('100644 blob ')) fail('source_file_invalid');
-    const bytes = execFileSync('git', ['-C', source, 'show', `${expectedRevision}:${file}`], { maxBuffer: 500000 });
-    return [file, bytes];
-  }));
+    return execFileSync('git', ['-C', source, 'show', `${expectedRevision}:${file}`], { maxBuffer: 500000 });
+  };
+  const worker = readSource('site/sw.js');
+  const files = registryFiles(worker.toString('utf8'));
+  const blobs = new Map([...files, ...localControls, ['site/dashboard.mjs', 'dashboard.js']].map(([file]) =>
+    [file, file === 'site/sw.js' ? worker : readSource(file)]));
   const sourceBytes = file => { const bytes = blobs.get(file); if (!bytes) fail('source_file_unadmitted'); return bytes; };
-  // The page's own offline list names every file it loads. A release without one of them serves a page that never starts.
-  const offline = /const CORE_FILES = (\[[\s\S]*?\]);/u.exec(sourceBytes('site/sw.js').toString('utf8'))?.[1];
-  const loaded = offline ? [...offline.matchAll(/"\.\/([^"]+)"/gu)].map(([, path]) => path) : [];
-  const missing = loaded.filter(path => !FILES.some(([, target]) => target === path));
-  if (!loaded.length || missing.length) fail(`page_files_unadmitted:${missing.join(',')}`);
-  const records = FILES.map(([from, to]) => {
+  const records = files.map(([from, to]) => {
     const bytes = sourceBytes(from);
     return { path: to, bytes: bytes.length, sha256: hash(bytes) };
   }).sort((a, b) => a.path.localeCompare(b.path));
@@ -130,8 +140,8 @@ function syncSource(sourceRoot, expectedRevision) {
   };
   if (!/^[0-9a-f]{40}$/u.test(sharedUiPin.registryRevision)) fail('shared_ui_registry_revision_invalid');
   const current = pathsUnder(PUBLIC);
-  if (current.some((path) => !FILES.some(([, target]) => target === path))) fail('destination_has_unapproved_files');
-  for (const [from, to] of FILES) {
+  if (current.some((path) => !files.some(([, target]) => target === path))) fail('destination_has_unapproved_files');
+  for (const [from, to] of files) {
     const target = stored(PUBLIC, to);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, sourceBytes(from));
@@ -204,7 +214,7 @@ function build(directory) {
   mkdirSync(output, { recursive: true });
   if (pathsUnder(output).length !== 0) fail('output_not_empty');
   const { config } = verifyDirectory(PUBLIC);
-  for (const [, path] of FILES) {
+  for (const { path } of config.files) {
     const target = join(output, path);
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(stored(PUBLIC, path), target);
