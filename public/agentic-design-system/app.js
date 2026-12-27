@@ -274,8 +274,8 @@ function renderComponents() {
     const rows = components.map(component => {
       const preview = target(el("section", { className: "registry-preview", ariaLabel: `${component.name} preview` }), "component", component.name);
       const node = row([component.name, el("p", {}, component.note), el("code", {}, component.entry),
-        ...component.react ? [el("p", {}, `React: ${component.react.join(", ")}`)] : []], [preview],
-        `${component.name} ${component.note} ${component.entry} ${component.react?.join(" ") ?? ""}`);
+        ...component.react ? [el("p", {}, `React: ${component.react.join(", ")}`)] : [], guidance(component.guide)], [preview],
+        `${component.name} ${component.note} ${component.entry} ${component.react?.join(" ") ?? ""} ${Object.values(component.guide).join(" ")}`);
       node.preview = [preview, component];
       return node;
     });
@@ -294,6 +294,9 @@ function renderAssets(library) {
   $("#asset-library").append(
     group("assets", "Logos", table("Logos", ["Name", "Preview", "Type"], [
       asset("favicon.svg", el("img", { src: "./favicon.svg", alt: "Agentic Design System logo", width: 32, height: 32 }), "SVG logo", "logo", "favicon")])),
+    group("assets", "Fixed icon roles", table("Fixed icon roles", ["Name", "Preview", "Label"],
+      [library.panelControls, library.canvasTools, library.webAppActions].flatMap(roles => Object.entries(roles)).map(([role, { icon, label, hotkey }]) =>
+        asset(role, createDesignIcon(icon), hotkey ? `${label} (${hotkey})` : label, "icon-role", role)))),
     group("assets", "Icons", table("Icons", ["Name", "Preview", "Type"],
       icons.map(name => asset(name, createDesignIcon(name), "SVG, Lucide", "icon", name)))));
 }
@@ -301,6 +304,12 @@ function renderAssets(library) {
 function evidence(summary, fields) {
   return el("details", {}, el("summary", {}, summary),
     el("dl", {}, ...fields.flatMap(([term, value]) => [el("dt", {}, term), el("dd", {}, String(value ?? ""))])));
+}
+
+function guidance({ provide, prefer, avoid }) {
+  const node = evidence("How to use", [["You provide", provide], ["Do", prefer], ["Avoid", avoid]]);
+  node.className = "registry-guide";
+  return node;
 }
 
 function renderOwners({ owners, profiles }, loaded) {

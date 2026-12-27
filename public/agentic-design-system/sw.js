@@ -1,4 +1,4 @@
-const CACHE_NAME = "agentic-design-system-registry-r60";
+const CACHE_NAME = "agentic-design-system-registry-r64";
 // Every file the page loads, once. scripts/single-owner.test.mjs compares this list with the page's real imports.
 const CORE_FILES = [
   "./", "./favicon.svg", "./THIRD-PARTY-NOTICES.txt",
@@ -8,10 +8,10 @@ const CORE_FILES = [
   "./vendor/commerce-theme.css", "./vendor/graph-profile.css", "./vendor/shared-ui-profile.css",
   "./registry.css", "./graph-theme.css", "./toolbar.css", "./floating-panel.css", "./panel-section.css", "./collection-layout.css",
   "./skills-commands.css", "./hover.css", "./source-explorer.css", "./rich-text.css", "./viewer-surface.css", "./dialog-shell.css",
-  "./popover-surface.css", "./calendar.css", "./transit-control.css", "./dashboard-range.css",
+  "./popover-surface.css", "./calendar.css", "./transit-control.css", "./dashboard-range.css", "./map-panel.css", "./inline-chip.css",
   "./toolbar-icons.js", "./floating-panel.js", "./panel-section.js", "./collection-layout.js", "./skills-commands.js",
   "./hover.js", "./hover-text.js", "./key-type-value.js", "./dropdown-menu.js", "./native-select.js", "./inline-editor.js",
-  "./source-explorer.js", "./markdown.js", "./color.js", "./viewer-surface.js",
+  "./source-explorer.js", "./bottom-sheet.js", "./map-panel.js", "./markdown.js", "./color.js", "./viewer-surface.js",
   "./calendar.mjs", "./transit-control.mjs", "./dashboard-range.mjs", "./dashboard.mjs",
 ];
 

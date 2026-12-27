@@ -1,7 +1,7 @@
 {
   "schema": "agentic-design-system/commerce-profile/v1",
   "id": "commerce",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "candidate",
   "scope": {
     "repository": "github.com/huijoohwee/agentic-commerce-os",
@@ -26,6 +26,7 @@
   "tokens": [
     {"key": "color.accent-soft", "cssVar": "--commerce-accent-soft", "type": "color", "value": "#eaf0ff"},
     {"key": "color.action", "cssVar": "--commerce-action", "type": "color", "value": "#2f63f5", "deriveRgb": true},
+    {"key": "color.action-strong", "cssVar": "--commerce-action-strong", "type": "color", "value": "#2454db"},
     {"key": "color.active-nav", "cssVar": "--commerce-active-nav", "type": "color", "value": "#e4edff"},
     {"key": "color.border", "cssVar": "--commerce-border", "type": "color", "value": "#dce4f0"},
     {"key": "color.border-strong", "cssVar": "--commerce-border-strong", "type": "color", "value": "#cbd6e8"},
@@ -44,6 +45,7 @@
     {"key": "color.surface", "cssVar": "--commerce-surface", "type": "color", "value": "#ffffff"},
     {"key": "color.surface-subtle", "cssVar": "--commerce-surface-subtle", "type": "color", "value": "#eef3fb"},
     {"key": "color.text-muted", "cssVar": "--commerce-text-muted", "type": "color", "value": "#627391"},
+    {"key": "color.text-muted-strong", "cssVar": "--commerce-text-muted-strong", "type": "color", "value": "#596987"},
     {"key": "color.x402-challenge", "cssVar": "--commerce-x402-challenge", "type": "color", "value": "#7a4d0b", "deriveRgb": true},
     {"key": "color.x402-challenge-border", "cssVar": "--commerce-x402-challenge-border", "type": "color", "value": "#e6cf99"},
     {"key": "color.x402-challenge-soft", "cssVar": "--commerce-x402-challenge-soft", "type": "color", "value": "#fff8eb"},

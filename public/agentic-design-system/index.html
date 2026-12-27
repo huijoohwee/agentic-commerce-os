@@ -25,6 +25,8 @@
   <link rel="stylesheet" href="./calendar.css">
   <link rel="stylesheet" href="./transit-control.css">
   <link rel="stylesheet" href="./dashboard-range.css">
+  <link rel="stylesheet" href="./map-panel.css">
+  <link rel="stylesheet" href="./inline-chip.css">
   <link rel="stylesheet" href="./registry.css">
 </head>
 <body class="agentic-form-controls">
@@ -69,7 +71,9 @@
           <h2>Content fundamentals</h2>
           <ul>
             <li>Write plain, short, sentence-case labels: “Open file”, “Export”, “Reset”, “Minimize panel”.</li>
-            <li>Name what a thing is or does.</li>
+            <li>Name what a thing is or does. A button repeats the verb of its question: “Clear this draft?”, “Clear draft”.</li>
+            <li>Tell people how to finish and how to leave: “Enter saves. Escape restores.”</li>
+            <li>Say when a number is an estimate.</li>
             <li>State status honestly. These are candidate profiles, and public records stay empty while the release is in draft.</li>
             <li>Keep emoji out of the interface.</li>
           </ul>
@@ -83,17 +87,38 @@
             <dt>Selection and focus</dt><dd>A selected card gets a 1px outline in the selection color. Keyboard focus uses a solid ring.</dd>
             <dt>Motion</dt><dd>Use the shared durations with standard easing. Drop to zero under reduced motion.</dd>
           </dl>
+          <h2>Which color to use</h2>
+          <dl>
+            <dt>Body text and headings</dt><dd><code>kg-text-primary</code> on any surface.</dd>
+            <dt>Supporting text</dt><dd><code>kg-text-secondary</code> on any surface.</dd>
+            <dt>Captions, placeholders and column headings</dt><dd><code>agentic-text-subtle</code> on any surface.</dd>
+            <dt>Links and selected items</dt><dd><code>agentic-control-selected-foreground</code>, with <code>agentic-control-selected-background</code> behind a selected item.</dd>
+            <dt>Primary button</dt><dd><code>agentic-on-action-solid</code> on <code>agentic-action-solid</code>.</dd>
+            <dt>Destructive action</dt><dd><code>agentic-theme-danger</code> on a panel.</dd>
+            <dt>Status</dt><dd>One <code>agentic-intent-</code> set, always with a word. Success and danger are close in lightness.</dd>
+            <dt>Control outline and focus</dt><dd><code>agentic-theme-control-border</code> and <code>agentic-control-focus</code>. <code>kg-border</code> is a decorative hairline.</dd>
+          </dl>
+          <h2>One variant for each role</h2>
+          <p>This site and its repository are the only editable source. The release check rejects each of these:</p>
+          <ul>
+            <li>A second value for a token, in a declaration or in a CSS fallback.</li>
+            <li>A color written into a stylesheet instead of a token.</li>
+            <li>A focus ring in any color but the shared one.</li>
+            <li>A shared variable that is read but never set.</li>
+            <li>A component without guidance, or with two entries.</li>
+          </ul>
           <h2>Iconography</h2>
-          <p>Use the shared Lucide-based library through <code>DesignIcon</code>, <code>CanvasToolIcon</code> or <code>WebAppActionIcon</code>. Icons are 16px, or 12px in compact places, with a 1.5 stroke.</p>
+          <p>Use the shared Lucide-based library through <code>DesignIcon</code>, <code>CanvasToolIcon</code> or <code>WebAppActionIcon</code>. Icons are 16px, or 12px in compact places, with a 1.5 stroke. There is no wordmark, so set the name in plain type.</p>
           <h2>Using the components</h2>
           <p>Load <code>agentic-design-system/profile.css</code> once, then import from the entry shown beside each component. React hosts use the matching <code>/react/</code> entry.</p>
           <h2>Contrast to watch</h2>
-          <p>Source values stay exact. These pairs fall below 4.5:1.</p>
+          <p>Source values stay exact. These fall short, so use the role beside each one for anything that must be read.</p>
           <ul>
-            <li><code>kg-text-tertiary</code> and <code>agentic-base-text-tertiary</code> on their dark surfaces, about 4.0:1.</li>
-            <li><code>commerce-text-muted</code> on <code>commerce-canvas</code>, 4.4:1.</li>
-            <li><code>kg-accent</code> on the light <code>kg-panel-bg</code>, 3.7:1. Do not use it for small text.</li>
-            <li>Dashboard cards with a neutral, warning or no accent draw the eyebrow in the border color. Do not put essential text there.</li>
+            <li><code>kg-text-tertiary</code> and <code>agentic-base-text-tertiary</code> are about 4.0:1 on dark surfaces. Use <code>agentic-text-subtle</code>.</li>
+            <li><code>kg-accent</code> is 3.7:1 on the light <code>kg-panel-bg</code>. Use <code>agentic-control-selected-foreground</code> for text, and <code>agentic-action-solid</code> with <code>agentic-on-action-solid</code> for a labelled button.</li>
+            <li><code>commerce-text-muted</code> is 4.1 to 4.4:1 off white. Use <code>commerce-text-muted-strong</code>.</li>
+            <li><code>commerce-action</code> is 4.2 to 4.5:1 on blue tints. Use <code>commerce-action-strong</code>.</li>
+            <li><code>kg-canvas-edge-stroke</code> is 2.3 to 2.7:1. Use <code>kg-canvas-edge-stroke-strong</code> when the edge carries meaning.</li>
           </ul>
           <h2>Accessibility</h2>
           <p>Search, navigation, disclosures and every preview work from the keyboard. Keep the focus ring, and give icon-only controls an accessible name.</p>
@@ -113,7 +138,7 @@
       <article class="agentic-panel-card registry-sheet" id="assets" tabindex="-1" data-selection-target="section.assets" aria-labelledby="assets-heading">
         <header class="registry-sheet-header">
           <h2 id="assets-heading">Assets</h2>
-          <p>One logo and one Lucide-based icon library. Select a name to copy it.</p>
+          <p>One logo and one Lucide-based icon library. Some actions always use the same icon and label. Select a name to copy it.</p>
         </header>
         <div id="asset-library"></div>
       </article>

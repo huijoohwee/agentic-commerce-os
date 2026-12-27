@@ -78,7 +78,7 @@
 }
 .agentic-map-source-target:focus-visible::before,
 .agentic-map-source-target[aria-pressed="true"]::before {
-  box-shadow: 0 0 0 2px var(--kg-accent);
+  box-shadow: 0 0 0 var(--agentic-control-focus-width) var(--kg-accent);
 }
 .agentic-map-feature-edge {
   fill: none; stroke: var(--kg-source-feature-color, var(--kg-accent)); stroke-width: 3;
@@ -129,7 +129,7 @@
 .agentic-map-group[data-agentic-preview="true"] { z-index: 2; }
 .agentic-map-marker[aria-pressed="true"] .agentic-map-marker-glyph {
   border-color: var(--kg-surface-bg); background: var(--kg-accent); color: var(--kg-accent-contrast);
-  box-shadow: 0 0 0 2px var(--kg-accent);
+  box-shadow: 0 0 0 var(--agentic-control-focus-width) var(--kg-accent);
 }
 :is(.agentic-map-marker:is(:hover, :focus-visible, [aria-pressed="true"], [data-agentic-preview="true"]),
   .agentic-map-group[data-agentic-preview="true"] > .agentic-map-marker) .agentic-map-marker-glyph {
@@ -193,14 +193,14 @@
   height: var(--agentic-control-height-touch);
 }
 .agentic-map-group { position: relative; display: inline-block; }
-.agentic-map-marker--group { min-inline-size: 48px; min-block-size: 48px; }
+.agentic-map-marker--group { min-inline-size: var(--agentic-control-height-touch); min-block-size: var(--agentic-control-height-touch); }
 .agentic-map-group-list {
   position: absolute; inset-block-start: 100%; inset-inline-start: 50%; translate: -50% 0; z-index: 3;
   min-inline-size: max-content; margin: 0; padding: var(--agentic-control-padding-block) 0; list-style: none;
   border: var(--agentic-panel-border); border-radius: var(--agentic-control-radius); background: var(--agentic-map-area);
 }
 .agentic-map-group-list button {
-  display: block; inline-size: 100%; min-block-size: 48px; padding: 0 var(--agentic-control-padding-inline);
+  display: block; inline-size: 100%; min-block-size: var(--agentic-control-height-touch); padding: 0 var(--agentic-control-padding-inline);
   border: 0; background: transparent; color: var(--kg-text-primary); font: inherit; text-align: start; cursor: pointer;
 }
 .agentic-map-routes { min-inline-size: 0; }
@@ -209,7 +209,7 @@
 .agentic-map-routes :is(ul, p)[hidden] { display: none; }
 .agentic-map-routes button {
   display: grid; grid-template-columns: minmax(0, 1fr) max-content; column-gap: var(--agentic-panel-gap); align-items: center;
-  inline-size: 100%; min-block-size: 48px; padding: var(--agentic-control-padding-block) var(--agentic-control-padding-inline);
+  inline-size: 100%; min-block-size: var(--agentic-control-height-touch); padding: var(--agentic-control-padding-block) var(--agentic-control-padding-inline);
   border: 0; border-inline-start: 3px solid transparent; background: transparent; color: var(--kg-text-primary);
   font: inherit; text-align: start; cursor: pointer;
 }
