@@ -41,7 +41,7 @@
   background: color-mix(in srgb, currentColor 8%, transparent);
   border-block-end: var(--agentic-control-focus-width) solid currentColor;
 }
-.agentic-range-interval:focus-visible { outline: var(--agentic-control-focus-width) solid Highlight; outline-offset: -2px; }
+.agentic-range-interval:focus-visible { outline: var(--agentic-control-focus-width) solid var(--agentic-control-focus); outline-offset: calc(-1 * var(--agentic-control-focus-width)); }
 .agentic-range-interval svg { width: min(100%, 4rem); height: 100%; }
 .agentic-range-interval :is(rect, line) { vector-effect: non-scaling-stroke; stroke: currentColor; stroke-width: 1.5; }
 .agentic-range-interval rect { fill: var(--agentic-panel-background); }

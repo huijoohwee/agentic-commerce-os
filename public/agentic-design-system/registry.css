@@ -15,7 +15,7 @@ input:not([type='range'], [type='color'], [type='checkbox']), textarea { backgro
 a, summary { color: var(--agentic-control-selected-foreground); }
 code { font-family: var(--agentic-font-mono); font-size: var(--kg-text-xs); overflow-wrap: anywhere; }
 :where(a, summary, button, [tabindex]):focus-visible {
-  outline: var(--agentic-control-focus-width) solid var(--agentic-control-active-border-color);
+  outline: var(--agentic-control-focus-width) solid var(--agentic-control-focus);
   outline-offset: calc(-1 * var(--agentic-control-focus-width));
 }
 .registry-skip { position: fixed; z-index: 1; inset-block-start: 0; inset-inline-start: 0; padding: var(--commerce-space-sm); background: var(--kg-panel-bg); }
@@ -80,7 +80,8 @@ code { font-family: var(--agentic-font-mono); font-size: var(--kg-text-xs); over
 .registry-prose { box-sizing: border-box; max-inline-size: 52rem; padding: var(--commerce-space-3xl); font-size: var(--kg-text-base); line-height: var(--kg-text-base-line); }
 .registry-prose > h2 { margin-block: var(--commerce-space-3xl) var(--commerce-space-xs); color: var(--kg-text-primary); font: var(--agentic-heading-weight) var(--kg-text-lg)/var(--kg-text-lg-line) var(--agentic-font-sans); }
 .registry-prose > p + p { margin-block-start: var(--commerce-space-sm); }
-.registry-prose > ul { margin: 0; padding-inline-start: var(--commerce-space-xl); }
+.registry-prose > ul { margin-block: 0; padding-inline-start: var(--commerce-space-xl); }
+.registry-prose > p + ul { margin-block-start: var(--commerce-space-xs); }
 .registry-prose li + li { margin-block-start: var(--commerce-space-xs); }
 .registry-prose dt { margin-block-start: var(--commerce-space-sm); color: var(--kg-text-primary); font: inherit; font-weight: var(--agentic-heading-weight); }
 
@@ -97,7 +98,8 @@ code { font-family: var(--agentic-font-mono); font-size: var(--kg-text-xs); over
 .registry-table details { min-inline-size: 12rem; }
 .registry-table dl { margin-block-start: var(--commerce-space-xs); }
 .registry-table dt { margin-block-start: var(--commerce-space-xs); color: var(--kg-text-secondary); }
-.registry-table dd { font: var(--kg-text-xs)/var(--kg-text-xs-line) var(--agentic-font-mono); overflow-wrap: anywhere; }
+.registry-table .registry-guide { min-inline-size: 0; margin-block-start: var(--commerce-space-xs); font-size: var(--kg-text-xs); line-height: var(--kg-text-xs-line); }
+.registry-table details:not(.registry-guide) dd { font: var(--kg-text-xs)/var(--kg-text-xs-line) var(--agentic-font-mono); overflow-wrap: anywhere; }
 summary { cursor: pointer; }
 .registry-copy { padding: 0; border: 0; background: none; color: inherit; font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-mono); text-align: start; cursor: copy; overflow-wrap: anywhere; }
 .registry-copy:hover { color: var(--agentic-control-selected-foreground); }
@@ -127,6 +129,10 @@ summary { cursor: pointer; }
 .registry-preview > button { background: var(--kg-panel-bg); color: inherit; cursor: pointer; }
 .registry-preview > button:hover { background: var(--agentic-control-hover-background); }
 .registry-preview > button, .registry-preview > [role='toolbar'] { align-self: flex-start; }
+/* Stages hold a preview that is fixed to the viewport or drawn by a host engine. */
+.registry-dock-stage { position: relative; contain: layout; block-size: 20rem; }
+.registry-map-stage { display: flex; align-items: center; justify-content: space-evenly; block-size: 10rem; }
+.registry-map-stage > * { position: static; transform: none; }
 .registry-tile { display: inline-flex; align-items: center; justify-content: center; inline-size: 3rem; block-size: 3rem; padding: 0; }
 #assets .registry-table > * > tr > :first-child { inline-size: 50%; }
 #assets .registry-table > tbody > tr > td:last-child { color: var(--kg-text-secondary); }
@@ -155,6 +161,8 @@ summary { cursor: pointer; }
   :root { scroll-padding-block-start: calc(var(--agentic-control-height-touch) + var(--commerce-space-md)); }
   .registry-sheet-header, .registry-prose { padding: var(--commerce-space-lg) var(--commerce-space-md); }
   .registry-cover { padding: var(--commerce-space-md); }
+  /* Room for the half position. The full position covers the page, as it does in a product. */
+  .registry-dock-stage { block-size: 50dvh; }
   .registry-group > h3 { padding-inline: var(--commerce-space-md); }
   .registry-table > * > tr > :first-child { inline-size: 11rem; padding-inline-start: var(--commerce-space-md); }
   .registry-table > * > tr > :last-child { padding-inline-end: var(--commerce-space-md); }

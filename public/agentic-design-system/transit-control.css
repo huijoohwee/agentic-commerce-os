@@ -8,3 +8,4 @@
 .agentic-transit > .agentic-transit-options:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr); gap:.25rem; max-height:10rem; overflow:auto }
 .agentic-transit > .agentic-transit-options[hidden] { display:none }
 .agentic-transit-options button { text-align:left; overflow-wrap:anywhere; cursor:pointer }
+.agentic-transit :is(input:not([type="range"]), select) { border:var(--agentic-control-border) }

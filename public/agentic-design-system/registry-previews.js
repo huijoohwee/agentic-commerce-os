@@ -5,10 +5,12 @@ import { createDashboardRange } from "./dashboard-range.mjs";
 import { createNativeDashboard } from "./dashboard.mjs";
 import { createHoverPanel } from "./hover.js";
 import { buildSettingsKeyTooltip, buildSettingsValueTooltip } from "./hover-text.js";
+import { mountBottomSheet } from "./bottom-sheet.js";
 import { mountInlineEditor } from "./inline-editor.js";
 import { createFieldTypeIcon, createKeyTypeValueRow, createKeyTypeValueRows } from "./key-type-value.js";
 import { createColorPalette } from "./color.js";
 import { createTabList } from "./floating-panel.js";
+import { createMapMarker, createMapPanel, createMapRouteList } from "./map-panel.js";
 import { attachMarkdownEditor } from "./markdown.js";
 import { enhanceSelect } from "./native-select.js";
 import { createPanelSectionSummary, createPanelSectionsAction, setPanelSectionExpanded } from "./panel-section.js";
@@ -242,46 +244,227 @@ function dataTable() {
   return el("div", { className: "agentic-table-frame", role: "region", tabIndex: 0, ariaLabel: "Example data table" }, grid);
 }
 
+function statusTags() {
+  const tag = (intent, icon, label) => {
+    const node = el("span", { className: "agentic-status" }, createDesignIcon(icon), label);
+    node.dataset.intent = intent;
+    return node;
+  };
+  return el("div", { className: "agentic-dashboard-actions" }, tag("neutral", "FileText", "Draft"), tag("info", "Search", "In review"),
+    tag("success", "Check", "Verified"), tag("warning", "History", "Behind"), tag("danger", "X", "Failed"), tag("example", "Bot", "Example"));
+}
+
 const webAppToolbar = () => el("div", { className: "agentic-toolbar", role: "toolbar", ariaLabel: "Web app actions" },
   ...Object.keys(webAppActions).map(action => createWebAppActionButton(action)));
 
-/** `entry` is the package export a consumer imports, and `react` names its React bindings. A mount returns nodes, or appends to its host. */
+function bottomSheet() {
+  const dock = el("section", { className: "agentic-panel-surface agentic-panel-bottom-dock", ariaLabel: "Bottom sheet preview" },
+    el("div", { className: "agentic-panel-body" }, el("p", {}, "Three places within 20 minutes.")));
+  // The three positions exist on phones only. Wider screens show the same dock as a BottomPanel.
+  if (matchMedia("(max-width: 768px)").matches) mountBottomSheet(dock, { label: "Resize places", position: "half" });
+  return el("div", { className: "registry-dock-stage" }, dock);
+}
+
+function formControls() {
+  const field = (id, label, control) => { control.id = id; return el("div", {}, el("label", { htmlFor: id }, label), control); };
+  const toggle = el("div", { className: "agentic-toggle-group", role: "group", ariaLabel: "Density" }, ...["Compact", "Default"].map((label, index) => {
+    const button = el("button", { type: "button", onclick: () => { for (const item of toggle.children) item.ariaPressed = String(item === button); } }, label);
+    button.ariaPressed = String(index === 1);
+    return button;
+  }));
+  const layers = el("fieldset", { className: "agentic-checkbox-group", ariaLabel: "Layers" }, ...["Nodes", "Edges", "Labels"].map((label, index) =>
+    el("label", {}, el("input", { type: "checkbox", checked: index < 2, disabled: index === 2 }), label)));
+  return [field("form-preview-name", "Name", el("input", { type: "text", value: "Project brief" })),
+    field("form-preview-stop", "Stop", el("input", { type: "search", placeholder: "Find stop" })),
+    field("form-preview-locked", "Locked", el("input", { type: "text", value: "Read only", disabled: true })),
+    el("div", { className: "agentic-dashboard-actions" }, toggle, layers)];
+}
+
+function codeBlock() {
+  return el("figure", { className: "agentic-code-frame" },
+    el("header", { className: "agentic-code-header" }, el("span", { className: "agentic-code-language" }, "css")),
+    el("pre", { className: "agentic-code-text" }, el("code", {}, ".card {\n  background: var(--kg-panel-bg);\n  border: var(--agentic-panel-border);\n}")));
+}
+
+function mapPanel() {
+  const map = createMapPanel(document, { title: "Places nearby", fitLabel: "Fit map", onFit() { map.status.textContent = "3 places."; }, credit: "Example data, no map tiles" });
+  map.status.textContent = "3 places.";
+  map.viewport.classList.add("registry-map-stage");
+  for (const [label, glyph] of [["North Hill", "1"], ["Harbour", "2"], ["Garden Square", "3"]]) {
+    map.viewport.append(createMapMarker(document, { label, glyph, onSelect() { map.status.textContent = `Selected ${label}.`; } }));
+  }
+  const routes = createMapRouteList(document, { label: "Journeys", emptyText: "No journeys yet.", onSelect() {} });
+  routes.setRoutes([{ id: "harbour", label: "Harbour", detail: "12 min", basisLabel: "Street route", estimated: false },
+    { id: "garden", label: "Garden Square", detail: "about 18 min", basisLabel: "Straight-line estimate", estimated: true }]);
+  return [map.element, routes.element];
+}
+
+function selectionMarks() {
+  const cell = (label, reference, active = false) => {
+    const node = el("td", { className: "agentic-grid-cell", role: "gridcell", ariaSelected: String(active), tabIndex: active ? 0 : -1 }, label);
+    if (reference) node.dataset.agenticReference = reference;
+    return node;
+  };
+  const label = (reference, text) => {
+    const node = el("span", { className: "agentic-reference-label" }, text);
+    node.dataset.agenticReference = reference;
+    return node;
+  };
+  const grid = el("table", { role: "grid", ariaLabel: "Example cells" }, el("tbody", {},
+    el("tr", {}, cell("128", "", true), cell("16", "1"), cell("24", "2"), cell("8", "3"))));
+  grid.dataset.agenticTableFit = "container";
+  return [el("div", { className: "agentic-panel-card agentic-selection-outline" }, "Selected card"),
+    el("div", { className: "agentic-panel-card agentic-control-selected" }, "Selected item"),
+    el("div", { className: "agentic-table-frame" }, grid),
+    el("div", { className: "agentic-reference-list" }, label("1", "B1 Tax"), label("2", "C1 Freight"), label("3", "D1 Fee"))];
+}
+
+const inlineChip = () => el("p", {}, "See ", el("a", { className: "agentic-inline-chip", href: "#components" },
+  el("span", { className: "agentic-inline-chip-label" }, "Project brief")), " or ",
+  el("span", { className: "agentic-inline-chip" }, el("span", { className: "agentic-inline-chip-label" }, "A reference that is long")), ".");
+
+/**
+ * `entry` is the package export a consumer imports, and `react` names its React bindings. A mount returns nodes, or appends to its host.
+ * `guide` is the only usage guidance for a component: what the host provides, what to do, and what to avoid.
+ */
 export const COMPONENT_GROUPS = Object.freeze([
   { label: "Panels and dialogs", components: [
-    { name: "FloatingPanel", entry: "floating-panel", note: "Tabs, controls and focus in one shell.", react: ["FloatingPanelShell", "FloatingPanelCloseButton"], mount: openPanel },
-    { name: "Tabs", entry: "floating-panel", note: "One selected tab, with arrow keys.", react: ["FloatingPanelTabs"], mount: tabs },
-    { name: "Panel controls", entry: "toolbar.css", note: "Reset, minimize, restore and close.", react: ["PanelControlGroup", "PanelControlButton"], mount: panelControls },
-    { name: "Editor workspace", entry: "panels.css", note: "MainPanel and BottomPanel around one stage.", mount: editorWorkspace },
-    { name: "Panel sections", entry: "sections", note: "Sticky, collapsible groups that keep their inputs.", react: ["PanelTabHeader", "HeadingActions", "SettingsSectionHeader", "CollapsibleSection", "PanelDisclosure", "PanelScrollRegion", "ExpandCollapseAllButton"], mount: panelSections },
-    { name: "Dialog", entry: "react/panels", note: "Modal confirmation with icon and text actions.", react: ["DialogShell", "DialogActionButton"], mount: dialog },
-    { name: "Toolbar", entry: "toolbar.css", note: "Compact actions with accessible names.", react: ["CanvasToolIcon", "DesignIcon"], mount: toolbar },
+    { name: "FloatingPanel", entry: "floating-panel", note: "Tabs, controls and focus in one shell.",
+      guide: { provide: "A header, usually tabs, the body content, an accessible name and the close and minimize callbacks.",
+        prefer: "Keep the header one row high and let the body scroll.", avoid: "Restyling the shell, or building a second panel frame in a product." },
+      react: ["FloatingPanelShell", "FloatingPanelCloseButton"], mount: openPanel },
+    { name: "Tabs", entry: "floating-panel", note: "One selected tab, with arrow keys.",
+      guide: { provide: "A label, the active key, a select callback and one tab per view.",
+        prefer: "Use one or two words for each tab.", avoid: "Tabs for steps that must happen in order." },
+      react: ["FloatingPanelTabs"], mount: tabs },
+    { name: "Panel controls", entry: "toolbar.css", note: "Reset, minimize, restore and close.",
+      guide: { provide: "One callback for each control you want shown, plus the minimized and pinned state.",
+        prefer: "Keep to the seven shared names and their order.", avoid: "The restore icon for history." },
+      react: ["PanelControlGroup", "PanelControlButton"], mount: panelControls },
+    { name: "Editor workspace", entry: "panels.css", note: "MainPanel and BottomPanel around one stage.",
+      guide: { provide: "One stage, one MainPanel and one BottomPanel inside the workspace class.",
+        prefer: "Let each panel scroll on its own.", avoid: "Shrinking one panel to make room for another." },
+      mount: editorWorkspace },
+    { name: "Panel sections", entry: "sections", note: "Sticky, collapsible groups that keep their inputs.",
+      guide: { provide: "A title, the content, and either a starting state or a controlled one.",
+        prefer: "Name the group with a noun, and put row actions outside the toggle.", avoid: "Nesting more than two levels." },
+      react: ["PanelTabHeader", "HeadingActions", "SettingsSectionHeader", "CollapsibleSection", "PanelDisclosure", "PanelScrollRegion", "ExpandCollapseAllButton"], mount: panelSections },
+    { name: "Dialog", entry: "react/panels", note: "Modal confirmation with icon and text actions.",
+      guide: { provide: "The open state, a title, a close callback, the content and the action buttons.",
+        prefer: "Ask a question in the title and repeat its verb on the button.", avoid: "A dialog that only reports success." },
+      react: ["DialogShell", "DialogActionButton"], mount: dialog },
+    { name: "Toolbar", entry: "toolbar.css", note: "Compact actions with accessible names.",
+      guide: { provide: "A named toolbar with links or buttons, and an accessible name for each icon-only action.",
+        prefer: "Mark the current place, and keep one toolbar on a page.", avoid: "A second row of actions." },
+      react: ["CanvasToolIcon", "DesignIcon"], mount: toolbar },
+    { name: "Bottom sheet", entry: "bottom-sheet", note: "Collapsed, half and full positions on a phone.",
+      guide: { provide: "A bottom dock element, a handle label and a change callback.",
+        prefer: "Keep the most useful line visible at half height.", avoid: "A sheet on top of a dialog." },
+      mount: bottomSheet },
   ] },
   { label: "Forms and menus", components: [
-    { name: "Key, type, value rows", entry: "ktv", note: "One row for each value that can be edited alone.", react: ["KeyTypeValueRow", "KeyTypeValueRows"],
+    { name: "Form controls", entry: "profile.css", note: "Fields, toggles and checkboxes with one geometry.",
+      guide: { provide: "Native fields inside a form-controls region, each with a visible label.",
+        prefer: "Use a toggle group for two to four exclusive choices.", avoid: "Placeholder text as the only label." },
+      mount: formControls },
+    { name: "Key, type, value rows", entry: "ktv", note: "One row for each value that can be edited alone.",
+      guide: { provide: "A stable ID, a label, a type glyph and one control for each row.",
+        prefer: "Give a minimum and a maximum their own rows.", avoid: "Two independent values in one row." },
+      react: ["KeyTypeValueRow", "KeyTypeValueRows"],
       mount: () => createKeyTypeValueRows({ rows: [numberRow("ktv-preview-minimum", "Capacity minimum"), numberRow("ktv-preview-maximum", "Capacity maximum")] }) },
-    { name: "Dropdown", entry: "dropdown/native", note: "A native select with the shared menu.", react: ["SemanticSelect", "DropdownMenuSurface", "PanelMenuItem"], mount: dropdown },
-    { name: "Hover help", entry: "hover", note: "The same help on hover and focus.", react: ["NativeTitleTooltip"], mount: hoverHelp },
-    { name: "Inline editor", entry: "inline-editor", note: "One draft field; the host decides what to save.", mount: inlineEditor },
-    { name: "Calendar", entry: "calendar", note: "Date choice within a limit.", mount: calendar },
-    { name: "Transit control", entry: "transit-control", note: "Starting stop and time budget.", mount: transit },
-    { name: "Color palette", entry: "color", note: "Swatches and channels for one hex value.", react: ["ColorPalette", "ColorPicker"], mount: colorPalette },
-    { name: "Markdown editor", entry: "markdown", note: "Formatting commands on a plain text field.", react: ["MarkdownEditor", "MarkdownToolbar"], mount: markdown },
+    { name: "Dropdown", entry: "dropdown/native", note: "A native select with the shared menu.",
+      guide: { provide: "A value, a change callback and native options.",
+        prefer: "Use it for four or more options.", avoid: "A dropdown for two choices. Use a toggle group." },
+      react: ["SemanticSelect", "DropdownMenuSurface", "PanelMenuItem"], mount: dropdown },
+    { name: "Hover help", entry: "hover", note: "The same help on hover and focus.",
+      guide: { provide: "An anchor and short text.",
+        prefer: "Say what changes when the value changes.", avoid: "Actions or required information inside the help." },
+      react: ["NativeTitleTooltip"], mount: hoverHelp },
+    { name: "Inline editor", entry: "inline-editor", note: "One draft field; the host decides what to save.",
+      guide: { provide: "A host element, the starting value, a label, and input, commit and cancel callbacks.",
+        prefer: "Say how to save and how to leave.", avoid: "Saving on every keystroke." },
+      mount: inlineEditor },
+    { name: "Calendar", entry: "calendar", note: "Date choice within a limit.",
+      guide: { provide: "A label, a date, optional limits and a select callback.",
+        prefer: "Set a limit when some dates can’t be used.", avoid: "A picker for a distant year. Let people type it." },
+      mount: calendar },
+    { name: "Transit control", entry: "transit-control", note: "Starting stop and time budget.",
+      guide: { provide: "The stops, the current choice and a change callback.",
+        prefer: "List stops by the name on the sign.", avoid: "This control for general ranges." },
+      mount: transit },
+    { name: "Color palette", entry: "color", note: "Swatches and channels for one hex value.",
+      guide: { provide: "A hex value and a change callback, with optional swatches.",
+        prefer: "Offer the product’s own swatches first.", avoid: "Choosing token values with it." },
+      react: ["ColorPalette", "ColorPicker"], mount: colorPalette },
+    { name: "Markdown editor", entry: "markdown", note: "Formatting commands on a plain text field.",
+      guide: { provide: "The source text and a change callback.",
+        prefer: "Keep the source as the saved form.", avoid: "Rendering untrusted HTML from it." },
+      react: ["MarkdownEditor", "MarkdownToolbar"], mount: markdown },
   ] },
   { label: "Dashboard", components: [
-    { name: "Card grid", entry: "dashboard", note: "Accent, title, copy and columns.", react: ["DashboardCanvasLayout", "DashboardCardGrid"], mount: () => dashboard().DashboardCardGrid({ ariaLabel: "Example cards", columns: 3, headingLevel: 4, cards: [
+    { name: "Card grid", entry: "dashboard", note: "Accent, title, copy and columns.",
+      guide: { provide: "Cards with an ID and a title, a column count and an accessible name.",
+        prefer: "Name the state in the eyebrow, since color only supports it.", avoid: "A different accent on every card." },
+      react: ["DashboardCanvasLayout", "DashboardCardGrid"], mount: () => dashboard().DashboardCardGrid({ ariaLabel: "Example cards", columns: 3, headingLevel: 4, cards: [
       { id: "one", accent: "primary", eyebrow: "Primary", title: "Coverage", description: "Four pinned profiles." },
       { id: "two", accent: "secondary", eyebrow: "Secondary", title: "Consumers", description: "Read-only projections." },
       { id: "three", accent: "success", eyebrow: "Success", title: "Checks", description: "One owner for each key." }] }) },
-    { name: "Primitives", entry: "dashboard", note: "Heading, text, divider, container and disclosure.", react: ["DashboardPrimitive"], mount: dashboardPrimitives },
-    { name: "Range", entry: "dashboard/range", note: "Open, high, low and close on one scale.", mount: range },
+    { name: "Primitives", entry: "dashboard", note: "Heading, text, divider, container and disclosure.",
+      guide: { provide: "A kind and its content, and a title for a disclosure.",
+        prefer: "Pick the heading level from the page outline.", avoid: "Restyling a primitive in a product." },
+      react: ["DashboardPrimitive"], mount: dashboardPrimitives },
+    { name: "Range", entry: "dashboard/range", note: "Open, high, low and close on one scale.",
+      guide: { provide: "A label and points with open, high, low and close values.",
+        prefer: "Name the period and the unit nearby.", avoid: "This chart for a single series." },
+      mount: range },
   ] },
   { label: "Content and navigation", components: [
-    { name: "Tree", entry: "source-explorer", note: "Folders and files with ancestor guides.", react: ["TreeScope", "TreeSectionHeader"], mount: tree },
-    { name: "Collection", entry: "collection-layout", note: "List, card and grid from one item.", react: ["CollectionCardPreview"], mount: collection },
-    { name: "Data table", entry: "collection-layout.css", note: "Headers and cells that fill or scroll their frame.", react: ["TableToolbar"], mount: dataTable },
-    { name: "Web app actions", entry: "toolbar.css", note: "Share, export and open file.", react: ["WebAppActionIcon"], mount: webAppToolbar },
-    { name: "Viewer", entry: "viewer", note: "Read and edit on the same surface.", react: ["ViewerSurface", "CodeBlock"], mount: viewer },
-    { name: "Skills and commands", entry: "skills-commands", note: "A searchable command reference.", mount: skills },
+    { name: "Tree", entry: "source-explorer", note: "Folders and files with ancestor guides.",
+      guide: { provide: "Items with an ID and a path, the selected ID and an open callback.",
+        prefer: "Keep file names as they are on disk.", avoid: "Hiding the file extension." },
+      react: ["TreeScope", "TreeSectionHeader"], mount: tree },
+    { name: "Collection", entry: "collection-layout", note: "List, card and grid from one item.",
+      guide: { provide: "A collection, its items, and the same layout name on both.",
+        prefer: "Remember the layout a person chose.", avoid: "A fourth layout." },
+      react: ["CollectionCardPreview"], mount: collection },
+    { name: "Data table", entry: "collection-layout.css", note: "Headers and cells that fill or scroll their frame.",
+      guide: { provide: "A named frame, a native table and one heading for each column.",
+        prefer: "Set numbers in the mono stack.", avoid: "Centered text columns." },
+      react: ["TableToolbar"], mount: dataTable },
+    { name: "Web app actions", entry: "toolbar.css", note: "Share, export and open file.",
+      guide: { provide: "A click handler for each action.",
+        prefer: "Keep the names “Share”, “Export” and “Open file”.", avoid: "Another icon for these actions." },
+      react: ["WebAppActionIcon"], mount: webAppToolbar },
+    { name: "Viewer", entry: "viewer", note: "Read and edit on the same surface.",
+      guide: { provide: "The rendered content and, for editing, commit and cancel callbacks.",
+        prefer: "Keep the person’s formatting.", avoid: "A separate edit screen for the same text." },
+      react: ["ViewerSurface"], mount: viewer },
+    { name: "Code block", entry: "viewer.css", note: "Code with its language and actions.",
+      guide: { provide: "The language and the code, with optional actions.",
+        prefer: "Offer Copy.", avoid: "Prose in a code block." },
+      react: ["CodeBlock"], mount: codeBlock },
+    { name: "Map panel", entry: "map-panel", note: "Frame, markers and journeys around a map.",
+      guide: { provide: "The map engine, the data, a fit callback and a visible credit.",
+        prefer: "Name every marker after its place.", avoid: "An estimate drawn like a measured route." },
+      mount: mapPanel },
+    { name: "Skills and commands", entry: "skills-commands", note: "A searchable command reference.",
+      guide: { provide: "Entries with a token, a summary, and a subject, verb and object.",
+        prefer: "Start each summary with a verb.", avoid: "Commands the person can’t use." },
+      mount: skills },
+  ] },
+  { label: "State and references", components: [
+    { name: "Status tag", entry: "profile.css", note: "One state, named in words with an icon.",
+      guide: { provide: "An intent and one or two words, with an optional icon.",
+        prefer: "Say the state plainly, such as “Draft” or “Verified”.", avoid: "A tag that works as a button, or color without a word." },
+      mount: statusTags },
+    { name: "Selection marks", entry: "profile.css", note: "Selected cards, active cells and paired references.",
+      guide: { provide: "The selected or active state. The host turns each mark on and off.",
+        prefer: "Use one mark on a surface.", avoid: "A second outline, offset or glow." },
+      mount: selectionMarks },
+    { name: "Inline chip", entry: "inline-chip.css", note: "A short reference inside a line of text.",
+      guide: { provide: "A link or label with a short name.",
+        prefer: "Link the chip to the thing it names.", avoid: "A chip for status. Use a status tag." },
+      mount: inlineChip },
   ] },
 ]);
 

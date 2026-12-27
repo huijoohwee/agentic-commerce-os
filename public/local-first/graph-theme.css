@@ -3,7 +3,6 @@
   --agentic-theme-accent: var(--kg-accent);
   --agentic-theme-accent-soft-bg: var(--kg-accent-soft-bg);
   --agentic-theme-border: var(--kg-border);
-  --agentic-theme-control-border: var(--commerce-control-border, var(--agentic-theme-border));
   --agentic-theme-panel-bg: var(--kg-panel-bg);
   --agentic-theme-shadow-overlay: var(--kg-shadow-overlay);
   --agentic-theme-text-3xl: var(--kg-text-3xl);

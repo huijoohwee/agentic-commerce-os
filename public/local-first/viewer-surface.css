@@ -1,7 +1,8 @@
-.agentic-viewer-surface:focus-visible{outline:var(--agentic-focus-ring-width,2px) solid var(--agentic-focus-ring-color,currentColor);outline-offset:2px}
+.agentic-viewer-surface:focus-visible{outline:var(--agentic-control-focus-width) solid var(--agentic-control-focus);outline-offset:var(--agentic-control-focus-offset)}
 .agentic-viewer-surface[contenteditable="true"]{caret-color:inherit}
 
 .agentic-code-frame {
+  margin: 0;
   min-inline-size: 0;
   overflow: hidden;
   border: var(--agentic-panel-border);
@@ -22,7 +23,7 @@
 }
 .agentic-code-actions { margin: 0; padding: 0; list-style: none; }
 .agentic-code-language, .agentic-code-text, .agentic-code-text code, .agentic-code-editor {
-  font-family: var(--agentic-font-mono, monospace);
+  font-family: var(--agentic-font-mono);
 }
 .agentic-code-language {
   min-inline-size: 4ch;
@@ -33,8 +34,9 @@
 }
 .agentic-code-text {
   margin: 0;
-  padding: 0;
-  background: transparent;
+  padding: var(--agentic-control-padding-inline);
+  color: var(--kg-code-text, inherit);
+  background: var(--kg-code-bg, transparent);
   white-space: pre;
   overflow-x: auto;
   line-height: 1.5;

@@ -2,14 +2,19 @@
   "schema": "agentic-commerce-design-system-static-release/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-design-system",
-    "revision": "635022f7545b0e21ba409dce457a8bab629a800b"
+    "revision": "8386896df96bb0dd6c7384f7c086d9b9f5984315"
   },
   "route": "https://airvio.co/agentic-design-system/",
   "files": [
     {
       "path": "app.js",
-      "bytes": 27930,
-      "sha256": "b0b86a6f6c4988dbeed07054f1c1fe208586b0ff1f5f9ecf87de28c1a411aeef"
+      "bytes": 28564,
+      "sha256": "2231a1448d78337791b894e0ba735afd1ac48347a9bcea45f573d5b8d973cede"
+    },
+    {
+      "path": "bottom-sheet.js",
+      "bytes": 6359,
+      "sha256": "f7e0fcce7ffc6a54dc588881b0e08d18cd8ad20934b98a3f2d5d4f67ba29377b"
     },
     {
       "path": "calendar.css",
@@ -24,7 +29,7 @@
     {
       "path": "catalog.json",
       "bytes": 15251,
-      "sha256": "91f35f8f08c414cdbff22643778eb6d0985ebc037daef3151b540b7baefd949e"
+      "sha256": "4487c79799faeaeb19bf526649969217e4d795a2df6e459b89ac0119c3a85b11"
     },
     {
       "path": "catalog.schema.json",
@@ -33,8 +38,8 @@
     },
     {
       "path": "collection-layout.css",
-      "bytes": 10456,
-      "sha256": "b8569d65768e5c288bb2b1e8784d2a304ada4d16f5354ad35ff7a762a59d891a"
+      "bytes": 11098,
+      "sha256": "1ae2d25f770eef5dcdbf323ad41de14d140f55a2ad0d18a429f5e0ac6c01255a"
     },
     {
       "path": "collection-layout.js",
@@ -53,8 +58,8 @@
     },
     {
       "path": "dashboard-range.css",
-      "bytes": 2659,
-      "sha256": "4c521a77d3a123b607d23a1f1b694b209c7c143041ae92d273e6a9669f6ae830"
+      "bytes": 2719,
+      "sha256": "5371705384ad32d436e1849716cd0d7c408fff18d52df6d1a0726c64e0f0fe3a"
     },
     {
       "path": "dashboard-range.mjs",
@@ -68,8 +73,8 @@
     },
     {
       "path": "dialog-shell.css",
-      "bytes": 2179,
-      "sha256": "1eab146e46549b1bf95ecacdda89b144a4f7d2c950bcca662a99361a0ee5b80d"
+      "bytes": 2332,
+      "sha256": "18e2e6abd3688dbbdbcacd297b746a24ff9de346dc0d015a8fa4e1f418185ae1"
     },
     {
       "path": "dropdown-menu.js",
@@ -83,8 +88,8 @@
     },
     {
       "path": "floating-panel.css",
-      "bytes": 23895,
-      "sha256": "b4582dae30cc5914627667f3535659ddeb35e7f5db94621ea79378ab985c9c03"
+      "bytes": 24240,
+      "sha256": "9a0a385c599e7c151d323ca847e574dd85b1257fa83ce5c1da740222120e8c35"
     },
     {
       "path": "floating-panel.js",
@@ -93,8 +98,8 @@
     },
     {
       "path": "graph-theme.css",
-      "bytes": 1058,
-      "sha256": "60931ffc6b3a51b9512f86b272d434236fd17d56316c84ad1895eb0ed9370a79"
+      "bytes": 963,
+      "sha256": "17a749f7c055a10d1794ec1035d5d9a2d3d50bc8c312bbe5fc1eea8426b6bef1"
     },
     {
       "path": "hover-text.js",
@@ -118,8 +123,13 @@
     },
     {
       "path": "index.html",
-      "bytes": 10906,
-      "sha256": "6592996b0c52c0e61a977e9392fcec201ac95b159c8655171ea7c3f8c11772fc"
+      "bytes": 13394,
+      "sha256": "342abbf77f3d68a7fcca0c11f48ef68dac4566ca177cf82d195e9093c1c23fa0"
+    },
+    {
+      "path": "inline-chip.css",
+      "bytes": 852,
+      "sha256": "67c3b1481f09559910df113e33fa27ff69316d579d9f67646575f1a7c7443600"
     },
     {
       "path": "inline-editor.js",
@@ -138,8 +148,8 @@
     },
     {
       "path": "map-panel.css",
-      "bytes": 14411,
-      "sha256": "c1cc0659cb3ef807c22b97cedfc1b009c7fb6733ff338faad477c25dd456c7a5"
+      "bytes": 14597,
+      "sha256": "2f5769f45ee292b8fe9dec7eb3ab3286d194a122451b475b1c324c3701db393c"
     },
     {
       "path": "map-panel.js",
@@ -163,8 +173,8 @@
     },
     {
       "path": "panel-section.css",
-      "bytes": 8295,
-      "sha256": "1083f50db1d66ef3b02f9a316f002d07cd466eae596a92ba786b992c1abb00f3"
+      "bytes": 8302,
+      "sha256": "4b7893bbd2589545632cb73569e0275733a4b04310300fb28ca912d2f15d1c81"
     },
     {
       "path": "panel-section.js",
@@ -178,13 +188,13 @@
     },
     {
       "path": "popover-surface.css",
-      "bytes": 511,
-      "sha256": "a3a637c32ecdd661b80d5150c335db0e605a25e834737e85717a71153326875a"
+      "bytes": 482,
+      "sha256": "314206203702c1e9355d6dba221fc171be86626bf2f4bcd3f939235ca590e592"
     },
     {
       "path": "registry-previews.js",
-      "bytes": 19005,
-      "sha256": "82da7715e281772fd44a85abb0fdb0c92fdc00081d750d14d4b9dd17e3395455"
+      "bytes": 31500,
+      "sha256": "f7486b74d866fb2d76b0b94edd362df238ac8ebebb885d6d6606afc922806901"
     },
     {
       "path": "registry-query.js",
@@ -193,13 +203,13 @@
     },
     {
       "path": "registry.css",
-      "bytes": 14066,
-      "sha256": "7a6c2ca54f328bbfc2c78de089e0dc592cf6c1e1eea8beb90cb284c260b1a993"
+      "bytes": 14812,
+      "sha256": "ce8e548ff37f0212514f6f8576f5264c66b7c27c90a0df3b3bde72fde13453cb"
     },
     {
       "path": "rich-text.css",
-      "bytes": 2713,
-      "sha256": "6f60024f4ad235d05824310ac52b7275f34e7d09305c059ad61cbc50b159ff22"
+      "bytes": 3070,
+      "sha256": "d7ed2cd71190de706f2b67b7d2ee88dae8a41c715da0a2c569306bfcc4a3f0a0"
     },
     {
       "path": "skills-commands.css",
@@ -213,8 +223,8 @@
     },
     {
       "path": "source-explorer.css",
-      "bytes": 8129,
-      "sha256": "a0a03656918f3c68355d06725c17d0c9b4afb18a5f93152c0dba271357e7a259"
+      "bytes": 8088,
+      "sha256": "161ac61e9dfd8533c5d0d49014867fc8a025daf7b48898c4eef28c308427d013"
     },
     {
       "path": "source-explorer.js",
@@ -223,8 +233,8 @@
     },
     {
       "path": "sw.js",
-      "bytes": 2666,
-      "sha256": "e6c01b889889e2bf5bc17ea41b10583f01133fd833aa6ab85d647a1b1d39dce4"
+      "bytes": 2745,
+      "sha256": "a8d7ede576499aa030df404d1ece50a1846550a2c93c0817589072c0d5c74c75"
     },
     {
       "path": "theme.js",
@@ -248,18 +258,18 @@
     },
     {
       "path": "tokens/commerce-profile.json",
-      "bytes": 7075,
-      "sha256": "08de867b117435b42e9ebc81a86bfb2953a70a59f1aa95f864d6df2d84f04dd5"
+      "bytes": 7305,
+      "sha256": "dce84243c085d85e708e0afc804766e974cc57e44145177b72fb3e71e0cb6f9b"
     },
     {
       "path": "tokens/graph-profile.json",
-      "bytes": 26432,
-      "sha256": "c3d425ae650d22d2cf34612c816c4a34f28f6c3c7b88a001e3e65a1526f849cf"
+      "bytes": 26594,
+      "sha256": "6ee8a528c69d1f299a5b1a6dc5695bb81efa7770dd96c58dab4ace8de14daca6"
     },
     {
       "path": "tokens/shared-ui-profile.json",
-      "bytes": 12981,
-      "sha256": "cb818624eed42372c71186bffd3155826fd627dff8f8f495e16edba206bc8553"
+      "bytes": 20540,
+      "sha256": "293b6e4b4ae5d6b190f637478a22473c63ab0e112b99efe4c442ed984aeaab15"
     },
     {
       "path": "toolbar-icons.js",
@@ -268,13 +278,13 @@
     },
     {
       "path": "toolbar.css",
-      "bytes": 8546,
-      "sha256": "ed6d0c1d81f3e988e617f24cf9b7d5bdb4c677f5769c7520760c394d05cc7ce7"
+      "bytes": 8537,
+      "sha256": "67fd916f3044066aa67beeb60012b32efb5f91b541fc8acc8640ce53d52108fb"
     },
     {
       "path": "transit-control.css",
-      "bytes": 1368,
-      "sha256": "17bffb724dda9af41df1958cb84ced2c8db8d9ef14cc8ba8d94a76a031b2ae15"
+      "bytes": 1465,
+      "sha256": "4b09db7a602c36b196037440c42f99eab77ac5c8a1e09ed5db697311ba9305a2"
     },
     {
       "path": "transit-control.mjs",
@@ -288,18 +298,18 @@
     },
     {
       "path": "vendor/commerce-theme.css",
-      "bytes": 2668,
-      "sha256": "d637df8fd071bfc796fa83d6dafb8ff813b89ca803be14c6a878d1ab6abbac5d"
+      "bytes": 2746,
+      "sha256": "f2fe9ecc15527f1347dfe5ae691787afdb7daf3af32a1c52fc8493e70471d2fe"
     },
     {
       "path": "vendor/graph-profile.css",
-      "bytes": 9171,
-      "sha256": "7bfeaead61c8eda1f2fad3e5867854c90227473817127b4928d572e82305c3d3"
+      "bytes": 9300,
+      "sha256": "aae109309fecc28767e845bad7ad22638c88de39fc324a9ff5d01ccfa3c633bf"
     },
     {
       "path": "vendor/shared-ui-profile.css",
-      "bytes": 28923,
-      "sha256": "81d6c35cfd9bfaffc10c31abf63c7fa6be4b822ce983f3f7b671f7d39639da3d"
+      "bytes": 35337,
+      "sha256": "944ad15b8516dcc9930075d6813da031fc7c77208f8208020f5c1e92c9cb0ffc"
     },
     {
       "path": "vendor/typography.css",
@@ -308,8 +318,8 @@
     },
     {
       "path": "viewer-surface.css",
-      "bytes": 1428,
-      "sha256": "266d45c1e95e15a49258f8b0e9c06bacb2f20b6f5b880ca102bf6eea3cee216f"
+      "bytes": 1539,
+      "sha256": "fd9fb819afcf058dd4b0837d50384266617f5e547c272dd9b16dddda7e6a28d1"
     },
     {
       "path": "viewer-surface.js",
@@ -321,12 +331,12 @@
     "sharedUi": {
       "id": "shared-ui",
       "owner": "github.com/huijoohwee/agentic-design-system",
-      "sourceRevision": "36bc1cd7e39112dedc8fb9c19c6159abc2de9d24",
-      "registryRevision": "407438f9e42d32dae6c7f21e873828bbf2a89909",
+      "sourceRevision": "da697a9377649e7b35f98fb2136daf5a1f139ee2",
+      "registryRevision": "8386896df96bb0dd6c7384f7c086d9b9f5984315",
       "sourcePath": "site/tokens/shared-ui-profile.json",
-      "sourceSha256": "sha256:cb818624eed42372c71186bffd3155826fd627dff8f8f495e16edba206bc8553",
+      "sourceSha256": "sha256:293b6e4b4ae5d6b190f637478a22473c63ab0e112b99efe4c442ed984aeaab15",
       "projectionPath": "site/vendor/shared-ui-profile.css",
-      "projectionSha256": "sha256:81d6c35cfd9bfaffc10c31abf63c7fa6be4b822ce983f3f7b671f7d39639da3d"
+      "projectionSha256": "sha256:944ad15b8516dcc9930075d6813da031fc7c77208f8208020f5c1e92c9cb0ffc"
     }
   },
   "localControls": [
@@ -340,19 +350,19 @@
     },
     {
       "path": "popover-surface.css",
-      "sha256": "a3a637c32ecdd661b80d5150c335db0e605a25e834737e85717a71153326875a"
+      "sha256": "314206203702c1e9355d6dba221fc171be86626bf2f4bcd3f939235ca590e592"
     },
     {
       "path": "map-panel.css",
-      "sha256": "c1cc0659cb3ef807c22b97cedfc1b009c7fb6733ff338faad477c25dd456c7a5"
+      "sha256": "2f5769f45ee292b8fe9dec7eb3ab3286d194a122451b475b1c324c3701db393c"
     },
     {
       "path": "graph-theme.css",
-      "sha256": "60931ffc6b3a51b9512f86b272d434236fd17d56316c84ad1895eb0ed9370a79"
+      "sha256": "17a749f7c055a10d1794ec1035d5d9a2d3d50bc8c312bbe5fc1eea8426b6bef1"
     }
   ],
-  "totalBytes": 530059,
-  "payloadDigest": "397265deac274f395ce252a1f02fb0c692ef3b8728c5902c3098e05fb5f240fb",
+  "totalBytes": 570068,
+  "payloadDigest": "56adab39371fa9218100f9c00550d398ffaa3540668755235b6d021a58138be6",
   "excluded": [
     "registry/",
     "site/review-inventory.json",
