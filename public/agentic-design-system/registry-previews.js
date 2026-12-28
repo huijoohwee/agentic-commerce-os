@@ -1,6 +1,6 @@
 // The one list of live component previews. Each entry mounts the owner's native runtime; none restyles it.
 import { createCalendarNavigator } from "./calendar.mjs";
-import { mountCollectionLayoutPicker } from "./collection-layout.js";
+import { createColumnResizeHandle, createFrozenPanes, mountCollectionLayoutPicker } from "./collection-layout.js";
 import { createDashboardRange } from "./dashboard-range.mjs";
 import { createNativeDashboard } from "./dashboard.mjs";
 import { createHoverPanel } from "./hover.js";
@@ -241,7 +241,13 @@ function dataTable() {
     el("tbody", {}, ...[["Shared UI", "Candidate", "Cleared"], ["Graph", "Candidate", "Scoped"], ["Base", "Candidate", "Cleared"]]
       .map(cells => el("tr", {}, ...cells.map(cell => el("td", {}, cell))))));
   grid.dataset.agenticTableFit = "container";
-  return el("div", { className: "agentic-table-frame", role: "region", tabIndex: 0, ariaLabel: "Example data table" }, grid);
+  for (const head of grid.tHead.rows[0].cells) {
+    const name = head.textContent, resize = width => { head.style.inlineSize = width ? width + "px" : ""; };
+    head.append(createColumnResizeHandle(document, { label: "Resize " + name, width: 120, onPreview: resize, onCommit: resize, onReset: () => resize(0) }).element);
+  }
+  const frame = el("div", { className: "agentic-table-frame", role: "region", tabIndex: 0, ariaLabel: "Example data table" }, grid);
+  createFrozenPanes(grid).update({ columns: 1 });
+  return frame;
 }
 
 function statusTags() {
@@ -427,9 +433,9 @@ export const COMPONENT_GROUPS = Object.freeze([
       guide: { provide: "A collection, its items, and the same layout name on both.",
         prefer: "Remember the layout a person chose.", avoid: "A fourth layout." },
       react: ["CollectionCardPreview"], mount: collection },
-    { name: "Data table", entry: "collection-layout.css", note: "Headers and cells that fill or scroll their frame.",
-      guide: { provide: "A named frame, a native table and one heading for each column.",
-        prefer: "Set numbers in the mono stack.", avoid: "Centered text columns." },
+    { name: "Data table", entry: "collection-layout", note: "Cells that fill or scroll their frame, with pinned panes and column widths.",
+      guide: { provide: "A named frame, a native table, one heading for each column, and a width callback if columns resize.",
+        prefer: "Pin the column that names each row.", avoid: "Centered text columns." },
       react: ["TableToolbar"], mount: dataTable },
     { name: "Web app actions", entry: "toolbar.css", note: "Share, export and open file.",
       guide: { provide: "A click handler for each action.",
