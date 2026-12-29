@@ -1,94 +1,94 @@
 {
-  "agentic-design-system": "9d5bdbda7feeb7ef71a0dbc832852acc5d1d54fc",
-  "agentic-sheets": "4231c2a5e2667e8910bd9dd224ef2dad987b0976",
+  "agentic-design-system": "f608ccd718a804e52e505884cf7e7e19d03a5dff",
+  "agentic-sheets": "cb085c8aad81e3df5d840f5307b827255ec52714",
   "pins": [
     {
       "owner": "agentic-design-system",
-      "revision": "9d5bdbda7feeb7ef71a0dbc832852acc5d1d54fc",
+      "revision": "f608ccd718a804e52e505884cf7e7e19d03a5dff",
       "path": "site/source-explorer.js",
       "asset": "source-explorer.js",
       "sha256": "0bf682e8d3bc710a584c8357ba155b7e9a0a0b97f8dce9786788a5f63e45f4e9"
     },
     {
       "owner": "agentic-design-system",
-      "revision": "9d5bdbda7feeb7ef71a0dbc832852acc5d1d54fc",
+      "revision": "f608ccd718a804e52e505884cf7e7e19d03a5dff",
       "path": "site/source-explorer.css",
       "asset": "planning-explorer.css",
       "sha256": "161ac61e9dfd8533c5d0d49014867fc8a025daf7b48898c4eef28c308427d013"
     },
     {
       "owner": "agentic-design-system",
-      "revision": "9d5bdbda7feeb7ef71a0dbc832852acc5d1d54fc",
+      "revision": "f608ccd718a804e52e505884cf7e7e19d03a5dff",
       "path": "site/dropdown-menu.js",
       "asset": "dropdown-menu.js",
       "sha256": "025edcec5920ae68ec914fb512a407db36d4e292322a6a42d7d7a43189137b3c"
     },
     {
       "owner": "agentic-sheets",
-      "revision": "4231c2a5e2667e8910bd9dd224ef2dad987b0976",
+      "revision": "cb085c8aad81e3df5d840f5307b827255ec52714",
       "path": "sheets/schema.mjs",
       "asset": "schema.mjs",
       "sha256": "8e2605a7e175480f60533ee1d6d00f5d2d287d91e67913b67e5305a16cd6c3f7"
     },
     {
       "owner": "agentic-sheets",
-      "revision": "4231c2a5e2667e8910bd9dd224ef2dad987b0976",
+      "revision": "cb085c8aad81e3df5d840f5307b827255ec52714",
       "path": "sheets/formula.mjs",
       "asset": "formula.mjs",
       "sha256": "ace84fcce5dda80d4e40fa0d7510e4aa07f0667287d879ebf7c8d9a16d88a221"
     },
     {
       "owner": "agentic-sheets",
-      "revision": "4231c2a5e2667e8910bd9dd224ef2dad987b0976",
+      "revision": "cb085c8aad81e3df5d840f5307b827255ec52714",
       "path": "sheets/formula-v1.mjs",
       "asset": "formula-v1.mjs",
       "sha256": "a00fd7813baf8369efb0d01b258861c663cf35d74d7e0c0bbf6fcba866e00774"
     },
     {
       "owner": "agentic-sheets",
-      "revision": "4231c2a5e2667e8910bd9dd224ef2dad987b0976",
+      "revision": "cb085c8aad81e3df5d840f5307b827255ec52714",
       "path": "sheets/formula-engine.mjs",
       "asset": "formula-engine.mjs",
       "sha256": "7cb658336a139a8ea390fbdf568ad88786cfc0b546f6387625539b84c9ba3862"
     },
     {
       "owner": "agentic-sheets",
-      "revision": "4231c2a5e2667e8910bd9dd224ef2dad987b0976",
+      "revision": "cb085c8aad81e3df5d840f5307b827255ec52714",
       "path": "sheets/formula-catalog.mjs",
       "asset": "formula-catalog.mjs",
       "sha256": "976fd8dfc16d323bbf0b99f1e130716f8855dd0f7d065e2e43e6be7b9a186951"
     },
     {
       "owner": "agentic-sheets",
-      "revision": "4231c2a5e2667e8910bd9dd224ef2dad987b0976",
+      "revision": "cb085c8aad81e3df5d840f5307b827255ec52714",
       "path": "sheets/formula-parser.mjs",
       "asset": "formula-parser.mjs",
       "sha256": "bb48498e5215c8d52d1b1592cb0571340ae5ddbc71b5299f4159769fbe4ec468"
     },
     {
       "owner": "agentic-sheets",
-      "revision": "4231c2a5e2667e8910bd9dd224ef2dad987b0976",
+      "revision": "cb085c8aad81e3df5d840f5307b827255ec52714",
       "path": "sheets/formula-stats.mjs",
       "asset": "formula-stats.mjs",
       "sha256": "7010801fa9e981ca0e45f6ace7ec7e6426eff5ac73446729d6f263993b6892d2"
     },
     {
       "owner": "agentic-sheets",
-      "revision": "4231c2a5e2667e8910bd9dd224ef2dad987b0976",
+      "revision": "cb085c8aad81e3df5d840f5307b827255ec52714",
       "path": "sheets/workbook-model.mjs",
       "asset": "workbook-model.mjs",
       "sha256": "44d7d77dd80615c179f86554c72bfb51013e74f948a58fb6beea0a0d42a1840c"
     },
     {
       "owner": "agentic-sheets",
-      "revision": "4231c2a5e2667e8910bd9dd224ef2dad987b0976",
+      "revision": "cb085c8aad81e3df5d840f5307b827255ec52714",
       "path": "sheets/facade.mjs",
       "asset": "facade.mjs",
       "sha256": "47f858b469e2d278b501de9aa048cdc0d44942e8b5f31e81dffebb9611d286a0"
     },
     {
       "owner": "agentic-sheets",
-      "revision": "4231c2a5e2667e8910bd9dd224ef2dad987b0976",
+      "revision": "cb085c8aad81e3df5d840f5307b827255ec52714",
       "path": "sheets/exchange.mjs",
       "asset": "exchange.mjs",
       "sha256": "2c104e353611813039d868238b4ffdf2167af5119540a70e9ae07ba2ed1c8ebc"

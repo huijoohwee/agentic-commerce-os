@@ -1,7 +1,7 @@
 {
   "schema": "commerce/agentic-geo-core-projection/v1",
   "owner": "github.com/huijoohwee/agentic-geo",
-  "revision": "f270e70f74b730b9c1f0f918b9e3fdd3bf065e0e",
+  "revision": "008a0d9703b70a25094d7bf222402ef9436c483a",
   "export": "agentic-geo/core",
   "path": "src/core.mjs",
   "bytes": 6439,
