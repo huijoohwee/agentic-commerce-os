@@ -1,6 +1,9 @@
 /** Local-first merchant journal. Confirmation and close records are owned by Commerce. */
+import { CURRENCIES } from './schema.mjs';
 export const JOURNAL_SCHEMA = 'commerce/merchant-journal/v1';
-export const CURRENCY_SCALE = Object.freeze({ SGD: 2, USD: 2, EUR: 2, GBP: 2, AUD: 2, NZD: 2, JPY: 0 });
+/** The currencies this journal accepts. Their decimal places come from the shared Sheets table. */
+const ACCEPTED = ['SGD', 'MYR', 'USD', 'EUR', 'GBP', 'AUD', 'NZD', 'JPY'];
+export const CURRENCY_SCALE = Object.freeze(Object.fromEntries(ACCEPTED.map(code => [code, CURRENCIES[code].decimals])));
 export const JOURNAL_LIMITS = Object.freeze({ noteBytes: 4000, lines: 25, description: 120, quantity: 10000, amountMinor: 100_000_000_000 });
 const DATABASE = 'commerce-merchant-journal-v1';
 const DATABASE_VERSION = 1;

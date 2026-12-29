@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { JOURNAL_SCHEMA, JOURNAL_SUMMARY_DAYS, JOURNAL_SUMMARY_TOOL, journalLedgerRows, readJournalSummary } from '../../public/local-first/merchant-journal-core.mjs';
+import { CURRENCY_SCALE, JOURNAL_SCHEMA, JOURNAL_SUMMARY_DAYS, JOURNAL_SUMMARY_TOOL, amountToMinor, journalLedgerRows, readJournalSummary } from '../../public/local-first/merchant-journal-core.mjs';
 import { LEDGER_LIMIT, mergeLedgerRows, parseLedgerImport } from '../../public/local-first/planning-catalog.js';
 import { executePlanningCommand, ledgerEntriesForCell, projectPlan } from '../../public/local-first/planning-model.js';
 import { createPlan } from '../../public/local-first/planning-scenarios.js';
@@ -106,4 +106,15 @@ test('the agent summary returns totals only, for a bounded range in the business
   assert.throws(() => readJournalSummary(data, { from: '2026-12-01' }, NOW), new RegExp(`1 to ${JOURNAL_SUMMARY_DAYS} days`, 'u'));
   assert.throws(() => readJournalSummary(data, { from: '2027-03-15', through: '2027-03-14' }, NOW));
   assert.equal(JOURNAL_SUMMARY_TOOL.inputSchema.additionalProperties, false);
+});
+
+test('the journal takes ringgit, and its decimal places come from the shared currency table', () => {
+  assert.deepEqual(CURRENCY_SCALE, { SGD: 2, MYR: 2, USD: 2, EUR: 2, GBP: 2, AUD: 2, NZD: 2, JPY: 0 });
+  assert.equal(amountToMinor('12.50', 'MYR'), 1250); assert.throws(() => amountToMinor('12.505', 'MYR'), /at most 2 decimal places/u);
+  assert.throws(() => amountToMinor('1.5', 'JPY'), /at most 0 decimal places/u);
+  // Sheets' table also has these. The journal accepts only the currencies it lists.
+  for (const code of ['CAD', 'HKD']) assert.throws(() => amountToMinor('1', code), /supported currency/u);
+  const ringgit = entry('2027-01-05', 'sale', 1250, 'MYR');
+  assert.deepEqual(journalLedgerRows(journal([ringgit]), { ...range, currency: 'MYR' }).rows.map(row => row.amount), [12.5]);
+  assert.throws(() => journalLedgerRows(journal([ringgit]), range), /never converted/u);
 });
