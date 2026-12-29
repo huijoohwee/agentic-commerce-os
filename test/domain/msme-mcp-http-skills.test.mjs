@@ -342,7 +342,8 @@ test('portable skill and MCP/plugin manifests satisfy customization, size, and s
 
   const serverManifest = JSON.parse(readFileSync(join(root, 'packages/agentic-msme-mcp/server.json'), 'utf8'))
   assert.equal(serverManifest.name, 'io.github.huijoohwee/agentic-msme-mcp')
-  assert.equal(serverManifest.packages[0].transport.type, 'stdio')
+  // The package is private and its registry name is undecided (MRD-Q9); a host runs whatever a named package resolves to.
+  assert.equal(serverManifest.packages, undefined, 'declare a registry package only under a name this project controls')
   assert.equal(serverManifest.remotes[0].type, 'streamable-http')
   assert.equal(serverManifest.remotes[0].url, 'http://127.0.0.1:3000/mcp')
 
