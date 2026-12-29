@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { earthRadiusMeters, mapPositions, nearbyPlaces, readPlaces } from '../../public/local-first/housing-places.js'
 import { sphericalDistanceMeters } from '../../public/local-first/agentic-geo-core.mjs'
 
@@ -39,7 +40,7 @@ test('local GeoJSON accepts caller categories and rejects ambiguous IDs, invalid
 
 test('attributed transit stop collections fit a single search and survive local point-only storage', async () => {
   const { searchPoints } = await import('../../public/local-first/housing-nearby-storage.js')
-  const packet = { type:'FeatureCollection', transit:{schema:'transit-stops/v1',kind:'model'},
+  const packet = { type:'FeatureCollection', transit:{schema:'transit-stops/v1',kind:'model',routes:[{id:'L',name:'Line',mode:'MRT',stops:['0','1']}]},
     attribution:{source:'Test',licence:'Fixture',accessedOn:'2026-01-01',inputSha256:'a'.repeat(64)},
     features:Array.from({length:184},(_,i)=>({...feature(String(i)),properties:{name:'Stop '+i,category:'Transit'}})) }
   const read = () => readPlaces(JSON.stringify(packet))
@@ -50,5 +51,24 @@ test('attributed transit stop collections fit a single search and survive local 
   assert.throws(read)
   packet.features[0].properties.category='Transit'
   packet.attribution.licence=''
-  assert.throws(read)
+  assert.throws(read, /source credit/)
+  packet.attribution.licence='Fixture'
+  packet.features[2].properties.name='x'.repeat(101)
+  assert.throws(read, /Shorten/)
+  packet.features[2].properties.name='Stop 2'
+  delete packet.transit.routes
+  assert.throws(read, /routes/)
+  packet.transit.kind='points'
+  assert.equal(read().length,184)
+  packet.features.push(...Array.from({length:67},(_,i)=>({...packet.features[0],id:'extra-'+i})))
+  assert.throws(read, /number of stops/)
+})
+
+test("Geo's Singapore rail stations load as attributed nearby places", () => {
+  const text = readFileSync(new URL(import.meta.resolve('agentic-geo/data/sg/rail.geojson')), 'utf8')
+  const rows = readPlaces(text)
+  assert.equal(rows.length, 184)
+  assert.equal(rows.stopCredit.source, 'LTA MRT Station Exit')
+  const bedok = rows.find(row => row.name === 'Bedok')
+  assert.equal(nearbyPlaces(rows, bedok.point, 'Transit', 500)[0].id, bedok.id)
 })

@@ -90,7 +90,7 @@
     "@cloudflare/sandbox": "0.12.9",
     "@modelcontextprotocol/sdk": "1.32.1",
     "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/d6ddb5c2fde1038a5d66a5d962447c1739c08ccd",
-    "agentic-geo": "github:huijoohwee/agentic-geo#e1c929811a374078f52de059472f2d273845caa6",
+    "agentic-geo": "github:huijoohwee/agentic-geo#f270e70f74b730b9c1f0f918b9e3fdd3bf065e0e",
     "zod": "4.4.3"
   },
   "devDependencies": {
