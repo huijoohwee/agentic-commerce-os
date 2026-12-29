@@ -179,6 +179,18 @@ function collection(host) {
     onChange(layout) { show(layout); picker.setLayout(layout); } });
 }
 
+function mediaGrid() {
+  const list = el("ul", { className: "agentic-collection", ariaLabel: "Example pictures" }, ...[["358.3K", "strong"], ["153.1K", "strong"], ["70.3K", "soft"], ["694", "soft"]].map(([count, emphasis], index) => {
+    const tile = el("button", { type: "button", className: "agentic-collection-item", ariaLabel: `Picture ${index + 1}, ${count} views` },
+      el("span", { className: "agentic-collection-preview" }, el("img", { src: "./favicon.svg", alt: "" })),
+      el("span", { className: "agentic-collection-trailing" }, count));
+    Object.assign(tile.dataset, { content: "media", emphasis });
+    return el("li", {}, tile);
+  }));
+  Object.assign(list.dataset, { layout: "grid", content: "media" });
+  return list;
+}
+
 function viewer() {
   const surface = el("article", { className: "agentic-viewer-surface", ariaLabel: "Viewer view and edit surface" },
     el("p", {}, "Select this rendered content to edit it in place. ", el("strong", {}, "Bold text"), " and ", el("em", {}, "inline styling"), " keep their layout."),
@@ -433,6 +445,10 @@ export const COMPONENT_GROUPS = Object.freeze([
       guide: { provide: "A collection, its items, and the same layout name on both.",
         prefer: "Remember the layout a person chose.", avoid: "A fourth layout." },
       react: ["CollectionCardPreview"], mount: collection },
+    { name: "Media grid", entry: "collection-layout", note: "The same grid, holding pictures and clips that preview by themselves.",
+      guide: { provide: "Upright tiles with a number, a control that pauses the previews, and a still picture under each clip.",
+        prefer: "Color for the entries that stand out.", avoid: "A second grid in a host stylesheet." },
+      mount: mediaGrid },
     { name: "Data table", entry: "collection-layout", note: "Cells that fill or scroll their frame, with pinned panes and column widths.",
       guide: { provide: "A named frame, a native table, one heading for each column, and a width callback if columns resize.",
         prefer: "Pin the column that names each row.", avoid: "Centered text columns." },
