@@ -122,12 +122,7 @@
   "public/local-first/agentic-geo-core.mjs": {
     "owner": "agentic-geo",
     "source": "src/core.mjs",
-    "pin": "f270e70f74b730b9c1f0f918b9e3fdd3bf065e0e"
-  },
-  "public/local-first/geo-transit-stops.mjs": {
-    "owner": "agentic-geo",
-    "source": "src/transit-stops.mjs",
-    "pin": "f270e70f74b730b9c1f0f918b9e3fdd3bf065e0e"
+    "pin": "e1c929811a374078f52de059472f2d273845caa6"
   },
   "public/local-first/calendar.css": {
     "owner": "agentic-design-system",
