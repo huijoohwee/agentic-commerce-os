@@ -1,7 +1,7 @@
 {
   "schema": "commerce/agentic-geo-core-projection/v1",
   "owner": "github.com/huijoohwee/agentic-geo",
-  "revision": "e1c929811a374078f52de059472f2d273845caa6",
+  "revision": "f270e70f74b730b9c1f0f918b9e3fdd3bf065e0e",
   "export": "agentic-geo/core",
   "path": "src/core.mjs",
   "bytes": 6439,
@@ -11,5 +11,10 @@
     "path": "src/svg-view.mjs",
     "sourceSha256": "7063d4c41ef32e104387eb7c375b1decb24cae8db6d5762852497e63ab1be60f",
     "sha256": "6b08c87c0026a7bd59179e951fcbb69bd6621fa9014be978eb139121928d1a40"
+  },
+  "transitStops": {
+    "export": "agentic-geo/transit-stops",
+    "path": "src/transit-stops.mjs",
+    "sha256": "b950960ee8063a0aae6f03e74717fa9ccbf2561582a88e0daa0f247a9b24264a"
   }
 }
