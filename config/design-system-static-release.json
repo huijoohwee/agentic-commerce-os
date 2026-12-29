@@ -2,7 +2,7 @@
   "schema": "agentic-commerce-design-system-static-release/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-design-system",
-    "revision": "f608ccd718a804e52e505884cf7e7e19d03a5dff"
+    "revision": "709707d08c116282a1add024edc5e3bd569fb8be"
   },
   "route": "https://airvio.co/agentic-design-system/",
   "files": [
@@ -38,8 +38,8 @@
     },
     {
       "path": "collection-layout.css",
-      "bytes": 16170,
-      "sha256": "488e4b3497c3fb1ebb9d6dacf8e30fa1b2c86414941c0c1fc42a4fbacc2986c5"
+      "bytes": 19055,
+      "sha256": "075b09e4be4d821fc978fec2c9e9ab4e242311cdda7241dad84af413ce56e07b"
     },
     {
       "path": "collection-layout.js",
@@ -68,8 +68,8 @@
     },
     {
       "path": "dashboard.mjs",
-      "bytes": 8663,
-      "sha256": "d13e798785bad3eefa4ce9d557da87050de214deb106660cf260affa7a174487"
+      "bytes": 12288,
+      "sha256": "357e6985ad563f568e4d7a19b6c393c5603ffb9465e7b98bdb324c84a9bfab6a"
     },
     {
       "path": "dialog-shell.css",
@@ -193,8 +193,8 @@
     },
     {
       "path": "registry-previews.js",
-      "bytes": 33146,
-      "sha256": "d6a19a0662d2f4ad600690d112e1db296e45b6cb7ed709ce06eae677c35bb9cc"
+      "bytes": 34177,
+      "sha256": "967ada0219167ef39e5d00e1db04c78403a89cda98e2d9aa11ef79179c5ee30f"
     },
     {
       "path": "registry-query.js",
@@ -234,7 +234,7 @@
     {
       "path": "sw.js",
       "bytes": 2786,
-      "sha256": "3d55dc33aa5e1cd1f6b627dc0a6ebe1475accede488e46af8f55fb10b7bcef6d"
+      "sha256": "1daf17698c1468bf80081dba67c0190789f260b9357c5ae27b66387a61e31792"
     },
     {
       "path": "theme.js",
@@ -371,8 +371,8 @@
       "sha256": "17a749f7c055a10d1794ec1035d5d9a2d3d50bc8c312bbe5fc1eea8426b6bef1"
     }
   ],
-  "totalBytes": 591253,
-  "payloadDigest": "07a9002de4d34c237c31decc269084d126261b172d57b6f87ad16925a594d57f",
+  "totalBytes": 598794,
+  "payloadDigest": "bbbc2d9778f1ef3dabbaa02f19a0ff62156d91c4087b23f257649f01b8899270",
   "excluded": [
     "registry/",
     "site/review-inventory.json",
