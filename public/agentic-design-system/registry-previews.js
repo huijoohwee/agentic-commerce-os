@@ -159,6 +159,18 @@ function range() {
     points: values.map(([open, high, low, close], index) => ({ label: `Day ${index + 1}`, tickLabel: `${index + 1}`, open, high, low, close })) });
 }
 
+function dashboardEvidence() {
+  const { DashboardPrimitive } = dashboard();
+  const source = "Example data · five days";
+  return [
+    DashboardPrimitive({ kind: "metric", title: "Latest close", value: 22, unit: "points", detail: "Up from 12 on day 1" }),
+    DashboardPrimitive({ kind: "figure", title: "Daily range", axes: { x: "Day", y: "Value (points)" }, source, children: range() }),
+    DashboardPrimitive({ kind: "table", title: "Closing values", headers: ["Day", "Close (points)"], source,
+      rows: [["1", 15], ["2", 19], ["3", null]] }),
+    DashboardPrimitive({ kind: "note", title: "One value is missing", accent: "warning", children: "Day 3 has no recorded close." }),
+  ];
+}
+
 function tree(host) {
   const target = el("div"), status = el("p", { role: "status" }, "Select a file, or use the arrow keys.");
   host.append(target, status);
@@ -431,6 +443,10 @@ export const COMPONENT_GROUPS = Object.freeze([
       guide: { provide: "A kind and its content, and a title for a disclosure.",
         prefer: "Pick the heading level from the page outline.", avoid: "Restyling a primitive in a product." },
       react: ["DashboardPrimitive"], mount: dashboardPrimitives },
+    { name: "Evidence", entry: "dashboard", note: "Metric, labeled figure, table and note.",
+      guide: { provide: "A title, the data and its source. A figure also names both axes.",
+        prefer: "Put the unit in the axis label or column heading.", avoid: "Filling a missing value with zero." },
+      mount: dashboardEvidence },
     { name: "Range", entry: "dashboard/range", note: "Open, high, low and close on one scale.",
       guide: { provide: "A label and points with open, high, low and close values.",
         prefer: "Name the period and the unit nearby.", avoid: "This chart for a single series." },

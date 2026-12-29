@@ -35,7 +35,15 @@ export const DASHBOARD_DISCLOSURE = Object.freeze({
   chevronAttribute: 'data-agentic-disclosure-chevron',
 });
 
-const PRIMITIVE_PROPS = new Set(['kind', 'level', 'columns', 'children', 'title', 'open', 'ariaLabel', 'headingId', 'onToggle']);
+const PRIMITIVE_PROPS = new Set(['kind', 'level', 'columns', 'children', 'title', 'open', 'ariaLabel', 'headingId', 'onToggle',
+  'value', 'unit', 'detail', 'axes', 'source', 'headers', 'rows', 'accent']);
+const ACCENTS = new Set(['primary', 'secondary', 'success', 'warning', 'danger', 'neutral', 'orange', 'pink']);
+const present = value => value != null && value !== '' && value !== false && !(Array.isArray(value) && !value.length);
+const required = (value, message) => { if (!present(value)) throw new TypeError(message); return value; };
+const accentOf = accent => {
+  if (accent != null && !ACCENTS.has(accent)) throw new TypeError('Unknown dashboard accent: ' + accent);
+  return accent;
+};
 
 function disclosureHeadingId(title, headingId) {
   if (typeof headingId === 'string' && /^[A-Za-z][\w-]*$/u.test(headingId)) return headingId;
@@ -100,7 +108,17 @@ export function createDashboardRenderer(element) {
 
   function DashboardPrimitive(props) {
     rejectPrimitiveOverrides(props);
-    const { kind, level = 2, columns, children, title, open, ariaLabel, headingId, onToggle } = props;
+    const { kind, level = 2, columns, children, title, open, ariaLabel, headingId, onToggle,
+      value, unit, detail, axes, source, headers, rows, accent } = props;
+    const part = (tag, name, content, attributes) => present(content)
+      ? element(tag, { 'data-dashboard-part': name, ...attributes }, content) : null;
+    // A figure or table names what it shows and where the data came from.
+    const evidence = (content, extra) => {
+      required(title, `Dashboard ${kind} requires a title`);
+      required(source, `Dashboard ${kind} requires a source`);
+      return element('figure', { ...attr, 'aria-label': ariaLabel },
+        part('figcaption', 'title', title), extra, part('div', 'body', content), part('p', 'source', source));
+    };
     const attr = { 'data-dashboard-primitive': kind };
     for (const [key, value] of Object.entries(props)) {
       if (key.startsWith('data-')) attr[key] = value;
@@ -111,6 +129,37 @@ export function createDashboardRenderer(element) {
       case 'divider': return element('hr', attr);
       case 'container': return element('div', { className: 'agentic-dashboard-region' },
         element('div', { ...attr, 'data-columns': columns }, children));
+      case 'metric': {
+        required(title, 'Dashboard metric requires a title');
+        const known = present(value) && !(typeof value === 'number' && !Number.isFinite(value));
+        return element('div', { ...attr, 'aria-label': ariaLabel, role: ariaLabel ? 'group' : undefined, 'data-unknown': known ? undefined : 'true' },
+          part('p', 'label', title),
+          element('p', { 'data-dashboard-part': 'value' }, known ? value : 'Unknown',
+            known && present(unit) ? element('span', { 'data-dashboard-part': 'unit' }, unit) : null),
+          part('p', 'detail', detail));
+      }
+      case 'figure': {
+        if (!present(children)) return null;
+        if (!present(axes?.x) || !present(axes?.y)) throw new TypeError('Dashboard figure requires x and y axis labels');
+        return evidence(children, element('p', { 'data-dashboard-part': 'axes' },
+          element('span', {}, 'Horizontal: ', element('strong', {}, axes.x)), element('span', {}, 'Vertical: ', element('strong', {}, axes.y))));
+      }
+      case 'table': {
+        if (!Array.isArray(headers) || !headers.length || headers.some(header => !present(header))) throw new TypeError('Dashboard table requires named headers');
+        if (!Array.isArray(rows) || rows.some(row => !Array.isArray(row) || row.length !== headers.length)) throw new TypeError('Dashboard table rows must match the headers');
+        if (!rows.length) return null;
+        const table = element('table', { 'data-agentic-table-fit': 'container' },
+          element('thead', { className: 'agentic-table-head' }, element('tr', {},
+            ...headers.map((header, index) => element('th', { key: index, scope: 'col', className: 'agentic-table-column-header' }, header)))),
+          element('tbody', {}, ...rows.map((row, index) => element('tr', { key: index },
+            ...row.map((cell, column) => element('td', { key: column }, present(cell) ? cell : 'Unknown'))))));
+        return evidence(element('div', { className: 'agentic-table-frame', role: 'region', tabIndex: 0,
+          'aria-label': typeof title === 'string' ? title : ariaLabel || 'Dashboard table' }, table));
+      }
+      case 'note':
+        if (!present(children)) return null;
+        return element('aside', { ...attr, role: 'note', 'aria-label': ariaLabel, 'data-accent': accentOf(accent) },
+          part('p', 'title', title), part('div', 'body', children));
       case 'disclosure': {
         if (title == null || title === '') throw new TypeError('Dashboard disclosure requires a title');
         const id = disclosureHeadingId(title, headingId);

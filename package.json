@@ -90,7 +90,7 @@
     "@cloudflare/sandbox": "0.12.9",
     "@modelcontextprotocol/sdk": "1.32.1",
     "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/d6ddb5c2fde1038a5d66a5d962447c1739c08ccd",
-    "agentic-geo": "github:huijoohwee/agentic-geo#008a0d9703b70a25094d7bf222402ef9436c483a",
+    "agentic-geo": "github:huijoohwee/agentic-geo#52e3590e25ad907ee50665fa48ebb583f3d3b5e0",
     "zod": "4.4.3"
   },
   "devDependencies": {
@@ -98,8 +98,8 @@
     "@cloudflare/workers-types": "5.20260907.1",
     "@playwright/test": "1.62.1",
     "@types/node": "26.3.0",
-    "agentic-design-system": "github:huijoohwee/agentic-design-system#f608ccd718a804e52e505884cf7e7e19d03a5dff",
-    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/6abe1d6fc95be6827a72419d42d4645f09b9dac1",
+    "agentic-design-system": "github:huijoohwee/agentic-design-system#709707d08c116282a1add024edc5e3bd569fb8be",
+    "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/bb71395e0b12a5aca2cfebff42bb84e5504bac76",
     "fast-check": "4.9.0",
     "rolldown": "1.2.5",
     "typescript": "5.9.3",
