@@ -41,6 +41,8 @@ const local = !args.length || args[0] === '--local-first' || fixture !== undefin
 const privateRehearsal = localFlags[0] === '--transfer-demo' && localFlags.length === 2 && !localFlags[1]!.startsWith('--')
 if (local && localFlags.length !== Number(Boolean(fixture)) && !privateRehearsal || !local && args.some(arg => demos.has(arg)))
   throw Error('local_first_dev_arguments_invalid')
+const requestedPort = local ? process.env.PORT : undefined
+if (requestedPort !== undefined && (!/^[1-9]\d{0,4}$/u.test(requestedPort) || Number(requestedPort) > 65535)) throw Error('local_dev_port_invalid')
 let demoOptions: string[] = []
 if (fixture) {
   const data = privateRehearsal ? await rehearsalPack(localFlags[1]!) : JSON.parse(await readFile(new URL(fixture, import.meta.url), 'utf8'))
@@ -57,9 +59,10 @@ if (pack) {
     format: 'esm', target: 'node22', packages: 'external', outfile: 'node_modules/.cache/workspace-pack/host.mjs' })
 }
 // A fresh loopback origin prevents a previous offline cache from masking edited assets.
+// The closeout check starts this command itself and names its port in PORT; a taken port fails here.
 const localPort = local ? await new Promise<number>((resolve, reject) => {
   const server = createServer(); server.once('error', reject);
-  server.listen(0, '127.0.0.1', () => {
+  server.listen(Number(requestedPort ?? 0), '127.0.0.1', () => {
     const address = server.address();
     if (!address || typeof address === 'string') { server.close(); reject(Error('local_dev_port_unavailable')); return }
     server.close(error => error ? reject(error) : resolve(address.port));

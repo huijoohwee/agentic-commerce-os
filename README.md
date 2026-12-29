@@ -87,7 +87,8 @@ npm run dev
 `npm run dev` starts the current local-first MVP on a fresh loopback port printed
 by Wrangler. Open `/agentic-commerce-os/` on that origin; the SME workflow is
 `/agentic-commerce-os/#sme-workflow`. A fresh origin prevents an older offline
-cache from masking edited assets. Export JSON to retain drafts between sessions.
+cache from masking edited assets. Set `PORT` to choose the port instead.
+Export JSON to retain drafts between sessions.
 The existing `--local-first` argument selects this same launcher path.
 
 For the explicit edge/core/Sandbox integration topology, use `npm run dev:apex`
