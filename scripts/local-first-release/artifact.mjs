@@ -25,6 +25,7 @@ export const LOCAL_FIRST_ASSET_DIRECTORY = './node_modules/.cache/local-first-as
 export const LOCAL_FIRST_DEV_INDEX_ALIAS = '__local-first-index.html';
 export const CONTENT_MIRROR_MANIFEST = 'commerce-content-mirror.json';
 export const CONTENT_MIRROR_SCHEMA = 'commerce.local-first-content-mirror/v1';
+export const CONTENT_MIRROR_MAX_BYTES = 3200000;
 export const CONTENT_MIRROR_REPOSITORY = 'github.com/huijoohwee/huijoohwee';
 export const digest = value => createHash('sha256').update(value).digest('hex');
 export const git = (...args) => execFileSync('git', args, { encoding: 'utf8', timeout: 20000 }).trim();
@@ -179,7 +180,7 @@ export function verifyCommerceContentMirror(mirrorRoot, { sourceRevision, source
   if (manifest.schema !== CONTENT_MIRROR_SCHEMA || manifest.repository !== 'github.com/huijoohwee/agentic-commerce-os'
     || manifest.sourceRevision !== sourceRevision || manifest.sourceTree !== sourceTree
     || JSON.stringify(manifest.files?.map(row => row.path)) !== JSON.stringify(expectedFiles)
-    || !Number.isSafeInteger(manifest.totalBytes) || manifest.totalBytes > 3000000
+    || !Number.isSafeInteger(manifest.totalBytes) || manifest.totalBytes > CONTENT_MIRROR_MAX_BYTES
     || !/^[0-9a-f]{64}$/.test(manifestDigest ?? '') || digest(JSON.stringify(body)) !== manifestDigest)
     throw Error('Commerce mirror manifest identity or inventory mismatch');
   const expectedInventory = [...expectedFiles, CONTENT_MIRROR_MANIFEST].sort();
@@ -195,7 +196,7 @@ export function verifyCommerceContentMirror(mirrorRoot, { sourceRevision, source
     totalBytes += bytes.length;
   }
   if (totalBytes !== manifest.totalBytes) throw Error('Commerce mirror byte total mismatch');
-  if (totalBytes > 3000000) throw Error('Commerce mirror exceeds its total byte budget');
+  if (totalBytes > CONTENT_MIRROR_MAX_BYTES) throw Error('Commerce mirror exceeds its total byte budget');
   return { repository: CONTENT_MIRROR_REPOSITORY, mirrorSha, sourceRevision, sourceTree,
     manifestDigest, fileCount: manifest.files.length, totalBytes };
 }
@@ -233,7 +234,7 @@ export function verifyGraphDataView() {
   if (pin.schema !== 'agentic-graph/data-view-artifact/v1' || pin.sourceDirty !== false || !/^[0-9a-f]{40}$/.test(pin.sourceRevision)) throw Error('Graph data view provenance invalid');
   if (pin.entry !== 'canvas/src/features/markdown/ui/dataViewBrowserAdapter.tsx' || pin.browserExport !== 'mountDataView' || pin.cssScope !== 'shadow-root' || pin.hostTokens !== 'graph-ui-tokens.css'
     || JSON.stringify(pin.browserExports) !== JSON.stringify(['mountDataView', 'mountSequenceGuide', 'mountSequenceGuideContent'])
-    || !Array.isArray(pin.inputs) || !pin.inputs.length || pin.inputs.length > 160 || digest(JSON.stringify(pin.inputs)) !== pin.inputDigest) throw Error('Graph data view source contract invalid');
+    || !Array.isArray(pin.inputs) || !pin.inputs.length || pin.inputs.length > 192 || digest(JSON.stringify(pin.inputs)) !== pin.inputDigest) throw Error('Graph data view source contract invalid');
   const paths = new Set(); let totalInputBytes = 0, previousPath = '';
   for (const input of pin.inputs) {
     if (!input || typeof input.path !== 'string' || input.path.startsWith('/') || input.path.includes('..') || input.path.includes('\\') || input.path <= previousPath

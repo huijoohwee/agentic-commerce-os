@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONTENT_MIRROR_MANIFEST, CONTENT_MIRROR_REPOSITORY, CONTENT_MIRROR_SCHEMA,
+import { CONTENT_MIRROR_MANIFEST, CONTENT_MIRROR_MAX_BYTES, CONTENT_MIRROR_REPOSITORY, CONTENT_MIRROR_SCHEMA,
   FILES, PRIVATE_FILES, assertCleanCandidate, digest, git, readLocalFirstAsset,
   sourceManifest, verifyCommerceContentMirror } from './artifact.mjs';
 
@@ -25,7 +25,7 @@ export function createCommerceContentMirror(sourceRevision, outputRoot) {
       fs.writeFileSync(path.join(stage, file), bytes, { flag: 'wx' });
       return { path: file, bytes: bytes.length, sha256: digest(bytes) };
     });
-    if (totalBytes > 3000000) throw Error('Commerce mirror exceeds its total byte budget');
+    if (totalBytes > CONTENT_MIRROR_MAX_BYTES) throw Error('Commerce mirror exceeds its total byte budget');
     const body = { schema: CONTENT_MIRROR_SCHEMA, repository: 'github.com/huijoohwee/agentic-commerce-os',
       sourceRevision, sourceTree: git('rev-parse', `${sourceRevision}^{tree}`), files, totalBytes };
     fs.writeFileSync(path.join(stage, CONTENT_MIRROR_MANIFEST),

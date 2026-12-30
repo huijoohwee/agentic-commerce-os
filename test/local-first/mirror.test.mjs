@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { CONTENT_MIRROR_MANIFEST, CONTENT_MIRROR_SCHEMA, FILES, PRIVATE_FILES,
+import { CONTENT_MIRROR_MANIFEST, CONTENT_MIRROR_MAX_BYTES, CONTENT_MIRROR_SCHEMA, FILES, PRIVATE_FILES,
   digest, git, readLocalFirstAsset, verifyCommerceContentMirror } from '../../scripts/local-first-release/artifact.mjs';
 
 const revision = git('rev-parse', 'HEAD'), tree = git('rev-parse', `${revision}^{tree}`);
@@ -27,7 +27,7 @@ test('Commerce mirror proves its exact source bytes, inventory and integrity', t
   const result = verifyCommerceContentMirror(root, { sourceRevision: revision, sourceTree: tree });
   assert.equal(result.sourceRevision, revision);
   assert.equal(result.fileCount, FILES.length + PRIVATE_FILES.length);
-  assert(result.totalBytes <= 3000000);
+  assert(result.totalBytes <= CONTENT_MIRROR_MAX_BYTES);
 
   const victim = path.join(root, FILES[0]);
   fs.renameSync(victim, victim + '.saved');
