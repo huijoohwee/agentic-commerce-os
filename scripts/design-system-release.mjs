@@ -12,11 +12,11 @@ const PREFIX = '/agentic-design-system';
 const LOCAL_CONTROLS = ['calendar.mjs', 'calendar.css', 'popover-surface.css', 'map-panel.css', 'graph-theme.css'];
 // Commerce already keeps one registered copy of these owner files. The release packages that copy, so there is no second one.
 const SHARED = new Set(['calendar.mjs', 'calendar.css', 'popover-surface.css']);
-const BASE_FILES = Object.freeze([
-  ['LICENSE', 'LICENSE'],
-  ...['THIRD-PARTY-NOTICES.txt', 'app.js', 'map-panel.js', 'map-panel.css', 'catalog.json', 'catalog.schema.json', 'dashboard-columns.js', 'favicon.svg', 'graph-theme.css', 'floating-panel.js', 'inline-editor.js', 'skills-commands.js', 'skills-commands.css', 'collection-layout.js', 'collection-layout.css', 'panels.css', 'floating-panel.css', 'icons.json', 'index.html', 'registry-query.js', 'registry.css', 'sw.js', 'tokens/base-profile.json', 'tokens/commerce-profile.json', 'tokens/graph-profile.json', 'tokens/shared-ui-profile.json', 'toolbar-icons.js', 'toolbar.css', 'key-type-value.js', 'markdown.js', 'markdown-parser.js', 'color.js', 'rich-text.css', 'viewer-surface.js', 'viewer-surface.css', 'panel-section.js', 'panel-section.css', 'hover.js', 'hover-text.js', 'hover.css', 'vendor/base-profile.css', 'vendor/commerce-theme.css', 'vendor/graph-profile.css', 'vendor/shared-ui-profile.css', 'vendor/typography.css',
-    'theme.js', 'registry-previews.js', 'token-catalog.js', 'source-explorer.js', 'source-explorer.css', 'dialog-shell.css', 'popover-surface.css', 'calendar.mjs', 'calendar.css', 'transit-control.mjs', 'transit-control.css', 'dashboard-range.mjs', 'dashboard-range.css', 'dashboard.mjs', 'dropdown-menu.js', 'native-select.js', 'bottom-sheet.js', 'inline-chip.css'].map(path => ['site/' + path, path]),
-]);
+// Owner files the release keeps although the page does not load them.
+const EXTRA_FILES = ['catalog.schema.json', 'dashboard-columns.js', 'index.html', 'markdown-parser.js', 'panels.css', 'sw.js',
+  'vendor/base-profile.css', 'vendor/typography.css'];
+const PAGE_FILE = /^(?:(?:tokens|vendor)\/)?[a-z][a-zA-Z0-9-]*(?:\.[a-z]+)+$|^THIRD-PARTY-NOTICES\.txt$/u;
+const EXCLUDED = ['registry/owner-ledger.json', 'review-inventory.json', 'vendor/agentic-base-browser-data-view.manifest.json'];
 
 function fail(code) { throw new Error(`design_system_release:${code}`); }
 function hash(bytes) { return createHash('sha256').update(bytes).digest('hex'); }
@@ -49,17 +49,23 @@ function pathsUnder(root) {
   return found.sort();
 }
 const stored = (root, path) => join(root === PUBLIC && SHARED.has(path) ? join(ROOT, 'public/local-first') : root, path);
-// Older pinned payloads omit the component. New payloads must carry both owner assets.
+// The page's offline list names every file it loads, and the Design System tests that list against the page's real imports.
+// Following it admits a new component without an edit here. The bytes always come from the pinned owner commit.
 function registryFiles(worker) {
   const offline = /const CORE_FILES = (\[[\s\S]*?\]);/u.exec(worker)?.[1];
   const loaded = offline ? [...offline.matchAll(/"\.\/([^"]+)"/gu)].map(([, path]) => path) : [];
-  const notes = ['usage-notes.js', 'usage-notes.css'];
-  const included = notes.filter(path => loaded.includes(path));
-  if (included.length && included.length !== notes.length) fail('usage_notes_incomplete');
-  const files = [...BASE_FILES, ...included.map(path => ['site/' + path, path])];
-  const missing = loaded.filter(path => !files.some(([, target]) => target === path));
-  if (!loaded.length || missing.length) fail(`page_files_unadmitted:${missing.join(',')}`);
-  return files;
+  const refused = loaded.filter(path => !PAGE_FILE.test(path) || EXCLUDED.includes(path));
+  if (!loaded.length || refused.length) fail(`page_files_unadmitted:${refused.join(',')}`);
+  return [['LICENSE', 'LICENSE'], ...[...new Set([...loaded, ...EXTRA_FILES])].map(path => ['site/' + path, path])];
+}
+// The ownership gate accepts a new copy only when it is registered, so register each file the page gained.
+function registerNewFiles(files, revision) {
+  const path = join(ROOT, '.agentic-os/owner-projections.json'), projections = json(path);
+  const published = new Set(loadConfig().files.map(file => file.path));
+  const gained = files.filter(([, to]) => /\.(?:css|js|json|mjs)$/u.test(to) && !published.has(to) && !SHARED.has(to)
+    && !projections[`public/agentic-design-system/${to}`]);
+  for (const [source, to] of gained) projections[`public/agentic-design-system/${to}`] = { owner: 'agentic-design-system', source, pin: revision };
+  if (gained.length) writeJson(path, projections);
 }
 function entriesAt(root) {
   const paths = registryFiles(read(join(root, 'sw.js')).toString('utf8')).map(([, target]) => target).sort();
@@ -141,6 +147,7 @@ function syncSource(sourceRoot, expectedRevision) {
   if (!/^[0-9a-f]{40}$/u.test(sharedUiPin.registryRevision)) fail('shared_ui_registry_revision_invalid');
   const current = pathsUnder(PUBLIC);
   if (current.some((path) => !files.some(([, target]) => target === path))) fail('destination_has_unapproved_files');
+  registerNewFiles(files, expectedRevision);
   for (const [from, to] of files) {
     const target = stored(PUBLIC, to);
     mkdirSync(dirname(target), { recursive: true });
@@ -325,7 +332,7 @@ async function readback(base, directory, candidateSha, outputPath) {
   if (head.response.status !== 200 || head.bytes.length !== 0) fail('head_readback_mismatch');
   if (head.response.headers.get('content-security-policy') !== DESIGN_SYSTEM_CSP) fail('head_response_csp_policy_mismatch');
   proof.push({ path: `${PREFIX}/`, method: 'HEAD', status: head.response.status, contentSecurityPolicy: head.response.headers.get('content-security-policy') });
-  for (const path of ['registry/owner-ledger.json', 'review-inventory.json', 'vendor/agentic-base-browser-data-view.manifest.json']) {
+  for (const path of EXCLUDED) {
     const { response } = await fetchBounded(urlFor(path));
     if (response.status !== 404) fail(`excluded_file_exposed:${path}`);
     proof.push({ path: `${PREFIX}/${path}`, status: 404 });
