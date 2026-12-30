@@ -10,6 +10,16 @@ export function computeTooltipPositionFromAnchor(anchor, offsetPx) {
     const rect = anchor.getBoundingClientRect();
     return { top: Math.round(rect.bottom + offsetPx), left: Math.round(rect.left + rect.width / 2) };
 }
+/** Place a header action's label beside the actions, inside its own row. Null when it does not fit. */
+export function computeTooltipPositionInRow({ tooltipRect, rowRect, actionsRect, rtl, offsetPx }) {
+    if (![tooltipRect.width, tooltipRect.height, rowRect.left, rowRect.right, rowRect.top, rowRect.bottom, actionsRect.left, actionsRect.right, offsetPx].every(Number.isFinite))
+        throw new TypeError('Invalid hover row geometry');
+    const half = tooltipRect.width / 2;
+    const left = Math.round(rtl ? actionsRect.right + offsetPx + half : actionsRect.left - offsetPx - half);
+    const top = Math.round((rowRect.top + rowRect.bottom - tooltipRect.height) / 2);
+    const fits = left - half >= rowRect.left && left + half <= rowRect.right && tooltipRect.height <= rowRect.bottom - rowRect.top;
+    return fits ? { left, top } : null;
+}
 export function computeTooltipMaxWidthPx(anchor, { maxWidthFromPrevSibling, maxWidthPx, defaultMaxWidthPx }) {
     const width = maxWidthPx ?? (maxWidthFromPrevSibling ? anchor.previousElementSibling?.getBoundingClientRect().width : undefined) ?? defaultMaxWidthPx;
     if (!Number.isFinite(width) || width < 0) throw new TypeError('Invalid hover width');

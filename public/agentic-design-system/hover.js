@@ -1,10 +1,12 @@
 import {
   HOVER_PARTS, HOVER_BEHAVIOR, HOVER_DISMISS_EVENT,
-  computeTooltipPositionFromAnchor, computeTooltipMaxWidthPx, constrainTooltipPosition, getTooltipPortalTarget,
+  computeTooltipPositionFromAnchor, computeTooltipPositionInRow, computeTooltipMaxWidthPx, constrainTooltipPosition, getTooltipPortalTarget,
 } from './hover-text.js'
 
 const LABEL_OWNER = Symbol.for('agentic-design-system/hover-label-owner/v1')
 const ID_OWNER = Symbol.for('agentic-design-system/hover-id-owner/v1')
+// The next row's controls sit directly below these headers, so their action labels stay in the header row.
+const HEADER_ACTIONS = ':is(.agentic-panel-tab-header, .agentic-skills-header) > .agentic-panel-section-actions'
 const protectedStyle = /^(?:background|color$|font|lineHeight$|padding|margin|border|boxShadow$|position$|zIndex$|transform$|pointerEvents$|(?:max|min)?(?:Width|Height)$|--agentic-hover)/i
 const unitless = new Set(['opacity', 'zIndex', 'flex', 'flexGrow', 'flexShrink', 'order'])
 const isElement = value => Boolean(value?.ownerDocument?.defaultView?.Element
@@ -70,6 +72,15 @@ export function createHoverPanel(anchor, initial = {}) {
     if (!/^[0-9]+(?:\.[0-9]+)?px$/.test(value)) throw new Error('Missing shared hover CSS token: ' + name)
     return Number.parseFloat(value)
   }
+  const positionInHeader = offsetPx => {
+    const actions = options.widthRole === 'label' && anchor.closest(HEADER_ACTIONS)
+    const first = actions && [...actions.children].find(node => node.getClientRects().length)
+    return first ? computeTooltipPositionInRow({
+      tooltipRect: element.getBoundingClientRect(), rowRect: actions.parentElement.getBoundingClientRect(),
+      actionsRect: first.getBoundingClientRect(),
+      rtl: win.getComputedStyle(actions).direction === 'rtl', offsetPx,
+    }) : null
+  }
   const reposition = () => {
     if (destroyed || !visible || !anchor.isConnected) return
     const style = win.getComputedStyle(element)
@@ -85,7 +96,7 @@ export function createHoverPanel(anchor, initial = {}) {
     const pos = computeTooltipPositionFromAnchor(anchor, gap), offset = options.contentOffset || { x: 0, y: 0 }
     element.style.transform = 'translateX(-50%)'
     element.style.left = pos.left + offset.x + 'px'; element.style.top = pos.top + offset.y + 'px'
-    const next = constrainTooltipPosition({
+    const next = positionInHeader(gap) || constrainTooltipPosition({
       pos: { left: pos.left + offset.x, top: pos.top + offset.y }, tooltipRect: element.getBoundingClientRect(),
       anchorRect: anchor.getBoundingClientRect(), viewportW: Math.max(1, win.innerWidth),
       viewportH: Math.max(1, win.innerHeight), paddingPx: edge, offsetPx: gap,
