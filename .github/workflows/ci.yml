@@ -21,6 +21,10 @@ jobs:
     # Keep rootless teardown stable until actions/runner-images#15182 is deployed.
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     steps:
       - name: Checkout candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -52,10 +56,23 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm rebuild --no-audit --no-fund
 
+      # A merge normally puts on main exactly the content its pull request already tested. Git's tree ID proves
+      # that. A difference, a failed lookup or any doubt runs the gate here as well.
+      - name: Look for this content's passed pull request gate
+        id: tested
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          node node_modules/agentic-os/bin/agentic-os-ci-evidence.mjs tree --workflow=.github/workflows/ci.yml
+          "--job=Integration Gate" "--step=Run protected source Integration Gate" "--output=$RUNNER_TEMP/tested-tree.json"
+
       - name: Set up Commerce verification runtime
+        if: steps.tested.outputs.reused != 'true'
         uses: ./.github/actions/setup-commerce-runtime
 
       # Protected source integration is distinct from external task-verdict and
       # deployment authority. Those remain fail-closed under `npm run check`.
       - name: Run protected source Integration Gate
+        if: steps.tested.outputs.reused != 'true'
         run: npm run check:integration
