@@ -382,7 +382,11 @@ receipt and leaves state for an explicitly authenticated forward recovery.
 
 `.github/workflows/ci.yml` installs the committed lockfile, checks the external
 evidence contract, and runs the bounded source-and-bundle checks for pull
-requests and merge-queue candidates. Repository rules must require its
+requests and merge-queue candidates. On `main` it skips those checks only when
+Git shows the exact tree the merged pull request already tested and GitHub
+records that gate as passed within a day; any doubt runs them again. A release
+never relies on that run, because the release workflows verify their own
+candidate. Repository rules must require its
 `Integration Gate` check and forbid direct pushes to `main`. Terminal task
 verdict evaluation remains separate and fail-closed: no current verdict set is
 checked in. The portable task snapshot now maps task-level evidence-contract
