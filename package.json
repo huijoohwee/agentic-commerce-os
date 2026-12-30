@@ -7,9 +7,11 @@
     "node": ">=22.22.0"
   },
   "overrides": {
-    "qs": "6.16.0",
-    "sharp": "0.35.4",
-    "undici": "7.29.1"
+    "qs": "6.16.3",
+    "sharp": "0.35.6",
+    "undici": "7.30.5",
+    "ws": "8.23.4",
+    "zod": "$zod"
   },
   "scripts": {
     "dev": "node scripts/dev.ts",
@@ -91,7 +93,7 @@
     "@modelcontextprotocol/sdk": "1.32.1",
     "agentic-gateway": "https://codeload.github.com/huijoohwee/agentic-gateway/tar.gz/d6ddb5c2fde1038a5d66a5d962447c1739c08ccd",
     "agentic-geo": "github:huijoohwee/agentic-geo#908034202086c475b19febf5a16092f4a2e860be",
-    "zod": "4.4.3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.22.0",
@@ -103,7 +105,7 @@
     "fast-check": "4.9.0",
     "rolldown": "1.2.5",
     "typescript": "5.9.3",
-    "vitest": "4.1.11",
+    "vitest": "4.1.12",
     "wrangler": "4.129.1"
   },
   "exports": {
