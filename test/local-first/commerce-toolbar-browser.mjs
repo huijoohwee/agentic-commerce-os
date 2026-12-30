@@ -116,6 +116,15 @@ export async function checkCommerceToolbar(browser, url, width) {
       await context.setOffline(false);
       await expect(toolbar.locator('#connection')).toHaveAccessibleName('Local workspace · Online');
       await expect(service).toHaveText('Service ready');
+      // The first request after reconnecting can fail; the page must ask again instead of staying unavailable.
+      await context.setOffline(true);
+      await expect(service).toHaveText('Service unavailable');
+      let requests = 0;
+      await page.route(pack + 'service.json', route => requests++ ? route.continue() : route.abort());
+      await context.setOffline(false);
+      await expect(service).toHaveText('Service ready');
+      expect(requests).toBeGreaterThan(1);
+      await page.unroute(pack + 'service.json');
       await checkDashboardEditor(page, url);
     }
   } finally {
