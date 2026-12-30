@@ -98,8 +98,7 @@ code { font-family: var(--agentic-font-mono); font-size: var(--kg-text-xs); over
 .registry-table details { min-inline-size: 12rem; }
 .registry-table dl { margin-block-start: var(--commerce-space-xs); }
 .registry-table dt { margin-block-start: var(--commerce-space-xs); color: var(--kg-text-secondary); }
-.registry-table .registry-guide { min-inline-size: 0; margin-block-start: var(--commerce-space-xs); font-size: var(--kg-text-xs); line-height: var(--kg-text-xs-line); }
-.registry-table details:not(.registry-guide) dd { font: var(--kg-text-xs)/var(--kg-text-xs-line) var(--agentic-font-mono); overflow-wrap: anywhere; }
+.registry-table details dd { font: var(--kg-text-xs)/var(--kg-text-xs-line) var(--agentic-font-mono); overflow-wrap: anywhere; }
 summary { cursor: pointer; }
 .registry-copy { padding: 0; border: 0; background: none; color: inherit; font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-mono); text-align: start; cursor: copy; overflow-wrap: anywhere; }
 .registry-copy:hover { color: var(--agentic-control-selected-foreground); }
@@ -112,9 +111,9 @@ summary { cursor: pointer; }
 :is(#spacing, #corner-radius) .registry-value { min-inline-size: 9rem; }
 .registry-specimen { display: block; margin-block-end: var(--commerce-space-xs); overflow-wrap: anywhere; }
 /* A narrower name leaves room for values to stay on one line. */
-@media (min-width: 769px) { #token-sections .registry-table > * > tr > :first-child { inline-size: 12rem; } }
+@media (min-width: 769px) { :is(#token-sections, #components) .registry-table > * > tr > :first-child { inline-size: 12rem; } }
 /* The notes column holds one icon, so the values keep the width. */
-#token-sections .registry-table > * > tr > :last-child { box-sizing: border-box; inline-size: 6rem; border-inline-start: 0; text-align: end; }
+:is(#token-sections, #components) .registry-table > * > tr > :last-child { box-sizing: border-box; inline-size: 6rem; border-inline-start: 0; text-align: end; }
 .registry-table > tbody > tr > th > .registry-copy + .registry-copy { display: block; color: var(--kg-text-secondary); }
 .registry-swatch { flex: none; overflow: hidden; inline-size: var(--agentic-icon-size-default); block-size: var(--agentic-icon-size-default); min-block-size: 0; padding: 0; box-sizing: border-box; border-color: var(--kg-border); background: repeating-conic-gradient(var(--kg-border) 0 25%, var(--kg-panel-bg) 0 50%) 0 / .5rem .5rem; }
 .registry-swatch > span { display: block; inline-size: 100%; block-size: 100%; }
@@ -124,7 +123,7 @@ summary { cursor: pointer; }
 .registry-box { display: block; box-sizing: border-box; inline-size: 4rem; block-size: 4rem; border: 1px solid var(--kg-accent); background: var(--kg-accent-soft-bg); }
 
 /* Previews and assets */
-#components tbody > tr > th { vertical-align: top; }
+#components .registry-table > tbody > tr > * { vertical-align: top; }
 .registry-preview { display: flex; flex-direction: column; align-items: stretch; gap: var(--commerce-space-sm); max-inline-size: 52rem; }
 .registry-preview > button { background: var(--kg-panel-bg); color: inherit; cursor: pointer; }
 .registry-preview > button:hover { background: var(--agentic-control-hover-background); }
@@ -171,5 +170,6 @@ summary { cursor: pointer; }
   #components .registry-table, #assets .registry-table { min-inline-size: 0; }
   #components :is(table, tbody, tr) { padding: 0; }
   #components .registry-table > thead { display: none; }
-  #components tbody > tr { border-block-start: var(--agentic-panel-border); }
+  #components tbody > tr { position: relative; border-block-start: var(--agentic-panel-border); }
+  #components .registry-table > tbody > tr > :last-child { position: absolute; inset: 0 0 auto auto; inline-size: auto; }
 }

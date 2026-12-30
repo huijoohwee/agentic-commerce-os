@@ -2,14 +2,14 @@
   "schema": "agentic-commerce-design-system-static-release/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-design-system",
-    "revision": "0602ffaa0acb4b1d44baaa2d4c9b738db8c6a315"
+    "revision": "35940653277c12386dc2fc6cd2e78891c62bc216"
   },
   "route": "https://airvio.co/agentic-design-system/",
   "files": [
     {
       "path": "app.js",
-      "bytes": 28589,
-      "sha256": "95aaa7199a8f48ead245ab8fbceb1b5f6b345ad980b218a758b52ed1d077bcdd"
+      "bytes": 28979,
+      "sha256": "1eab5f2432cdfc5495444fc29b85c7c7cc9d26cd987b9199ff898dcefc3b9b8f"
     },
     {
       "path": "bottom-sheet.js",
@@ -193,8 +193,8 @@
     },
     {
       "path": "registry-previews.js",
-      "bytes": 34177,
-      "sha256": "967ada0219167ef39e5d00e1db04c78403a89cda98e2d9aa11ef79179c5ee30f"
+      "bytes": 46683,
+      "sha256": "fd6f925e6c7b49a888f63ac23f004eaddf14b256296c66418aeb9c13fa38001d"
     },
     {
       "path": "registry-query.js",
@@ -203,8 +203,8 @@
     },
     {
       "path": "registry.css",
-      "bytes": 14812,
-      "sha256": "ce8e548ff37f0212514f6f8576f5264c66b7c27c90a0df3b3bde72fde13453cb"
+      "bytes": 14817,
+      "sha256": "2ad7ab8bff4f64abe4a0ef73556c1f01dac83da7cce2c3c1f91b3c46ee678e82"
     },
     {
       "path": "rich-text.css",
@@ -234,7 +234,7 @@
     {
       "path": "sw.js",
       "bytes": 2786,
-      "sha256": "1daf17698c1468bf80081dba67c0190789f260b9357c5ae27b66387a61e31792"
+      "sha256": "fc5d346165b83e3e778b4a9b374811941938ff68f3dddd6fa3a8996886116ba8"
     },
     {
       "path": "theme.js",
@@ -293,13 +293,13 @@
     },
     {
       "path": "usage-notes.css",
-      "bytes": 2068,
-      "sha256": "2cfd9070edbe4e0465049a654af517097f874f94fbb13e0afe433d6f0feb5fb9"
+      "bytes": 2923,
+      "sha256": "2e972089fa483348823495291adf59416c57e77bc266220fcf5e6d4827712bba"
     },
     {
       "path": "usage-notes.js",
-      "bytes": 4159,
-      "sha256": "f8305d9e1e8a94ffa2426cbf2aca189b086e482ae16d354dea447724bbbf7ddb"
+      "bytes": 6916,
+      "sha256": "1ce5461cb3e57770b0dd9da1703b0d3dd240bf3737d98ed479700199d53cabf1"
     },
     {
       "path": "vendor/base-profile.css",
@@ -371,8 +371,8 @@
       "sha256": "17a749f7c055a10d1794ec1035d5d9a2d3d50bc8c312bbe5fc1eea8426b6bef1"
     }
   ],
-  "totalBytes": 598881,
-  "payloadDigest": "54777745611775fd07dec9ee752d112e024501924030b846db1cd1d9ba5be635",
+  "totalBytes": 615394,
+  "payloadDigest": "e16932b18950d47acf804972e3875cbf49ca5576e93423324951bc297f4c82d7",
   "excluded": [
     "registry/",
     "site/review-inventory.json",
