@@ -108,6 +108,18 @@ export async function qualifyPaymentSubmission(input: Readonly<{
   })
 }
 
+// Workers before compatibility date 2026-12-22 reject `redirect: 'error'`, so redirects are refused here.
+function refuseRedirects(send?: typeof fetch): typeof fetch {
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const response = await (send ?? globalThis.fetch)(input, { ...init, redirect: 'manual' })
+    if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+      response.body?.cancel().catch(() => {})
+      throw Object.assign(new Error('X402_REDIRECT_REFUSED'), { code: 'X402_REDIRECT_REFUSED' })
+    }
+    return response
+  }) as typeof fetch
+}
+
 export function createX402VerifierGateway(
   binding: Readonly<{
     mode?: 'facilitator' | 'json-rpc' | 'xrpl-rpc'
@@ -142,7 +154,7 @@ export function createX402VerifierGateway(
       }
   return gatewayCreateX402VerifierGateway(
     gatewayBinding,
-    options?.fetchImpl !== undefined ? { fetchImpl: options.fetchImpl } : undefined,
+    { fetchImpl: refuseRedirects(options?.fetchImpl) },
   )
 }
 
