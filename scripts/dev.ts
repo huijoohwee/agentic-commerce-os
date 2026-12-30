@@ -68,6 +68,8 @@ const localPort = local ? await new Promise<number>((resolve, reject) => {
     server.close(error => error ? reject(error) : resolve(address.port));
   });
 }) : null
+// Listen before the address is printed: a stop sent as soon as it appears must also reach the server being started.
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => { child.kill(signal) })
 if (local) console.log('Local-first Dev: isolated loopback origin; use JSON export to retain drafts between sessions.')
 if (local) console.log(`Open http://127.0.0.1:${localPort}/agentic-commerce-os/${localFlags[0] === '--transfer-demo' ? '#transfers' : ''}`)
 const child = pack ? spawn(process.execPath, ['node_modules/.cache/workspace-pack/host.mjs'], {
@@ -80,6 +82,5 @@ const child = pack ? spawn(process.execPath, ['node_modules/.cache/workspace-pac
   '-c', 'wrangler.edge.jsonc', '-c', 'wrangler.core.jsonc', '-c', 'wrangler.dev-provider.jsonc',
   '-c', 'wrangler.sandbox.jsonc', '--env', 'dev', ...args],
 { env: podmanRuntimeEnvironment(), stdio: 'inherit' })
-for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => { child.kill(signal) })
 child.once('error', () => { process.exitCode = 1 })
 child.once('close', (code, signal) => { process.exitCode = code ?? (signal ? 128 : 1) })
