@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -53,21 +53,47 @@ test('the readback refuses a route that keeps failing repeat visits', () => {
   assert.match(result.stderr, /revisit_readback_failed:.*status=502/u);
 });
 
-test('the offline worker admits only the complete UsageNotes pair and still requires pinned bytes', t => {
-  const root = mkdtempSync(join(tmpdir(), 'registry-notes-'));
+test('the payload follows the files its page names, inside the page folder and with pinned bytes', t => {
+  const root = mkdtempSync(join(tmpdir(), 'registry-page-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const run = command => spawnSync(process.execPath, ['scripts/design-system-release.mjs', command, root],
     { encoding: 'utf8', cwd: new URL('../../', import.meta.url) });
   assert.equal(run('build').status, 0);
-  const worker = join(root, 'sw.js');
-  const base = readFileSync(worker, 'utf8').replace(/"\.\/usage-notes\.(?:css|js)",?/gu, '');
-  const add = assets => writeFileSync(worker, base.replace('const CORE_FILES = [',
-    'const CORE_FILES = [' + assets.map(path => JSON.stringify('./' + path) + ',').join('')));
-  add(['usage-notes.js']);
-  assert.match(run('verify').stderr, /usage_notes_incomplete/u);
-  add(['usage-notes.js', 'usage-notes.css']);
-  for (const file of ['usage-notes.js', 'usage-notes.css']) writeFileSync(join(root, file), 'unverified');
+  const worker = join(root, 'sw.js'), page = readFileSync(worker, 'utf8');
+  const name = path => writeFileSync(worker, page.replace('const CORE_FILES = [', `const CORE_FILES = [${JSON.stringify('./' + path)},`));
+  name('part.js');
+  assert.match(run('verify').stderr, /file_allowlist_mismatch/u);
+  writeFileSync(join(root, 'part.js'), 'unverified');
   assert.match(run('verify').stderr, /payload_hash_mismatch/u);
-  add(['usage-notes.js', 'usage-notes.css', 'usage-notes-copy.js']);
-  assert.match(run('verify').stderr, /page_files_unadmitted/u);
+  for (const path of ['../outside.js', 'registry/owner-ledger.json', 'review-inventory.json', 'vendor/deep/part.css']) {
+    name(path);
+    assert.match(run('verify').stderr, /page_files_unadmitted/u, path);
+  }
+});
+
+test('a component the page gains is copied and registered without an edit here', t => {
+  const root = mkdtempSync(join(tmpdir(), 'registry-sync-')), consumer = join(root, 'consumer'), owner = join(root, 'owner'), site = join(owner, 'site');
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const project = new URL('../../', import.meta.url), git = (...args) => execFileSync('git', ['-C', owner, '-c', 'user.name=fixture',
+    '-c', 'user.email=fixture@example.invalid', ...args], { encoding: 'utf8' }).trim();
+  for (const path of ['.agentic-os/owner-projections.json', 'config', 'public', 'scripts/design-system-release.mjs', 'src/design-system-edge', 'src/generated'])
+    cpSync(new URL(path, project), join(consumer, path), { recursive: true });
+  const run = (...args) => spawnSync(process.execPath, ['scripts/design-system-release.mjs', ...args], { encoding: 'utf8', cwd: consumer });
+  // The current payload is the owner's own site, so it can stand in for the owner.
+  assert.equal(run('build', site).status, 0);
+  renameSync(join(site, 'LICENSE'), join(owner, 'LICENSE'));
+  const worker = readFileSync(join(site, 'sw.js'), 'utf8');
+  writeFileSync(join(site, 'sw.js'), worker.replace('const CORE_FILES = [', 'const CORE_FILES = ["./part.js", "./part.css", "./part.svg",'));
+  for (const type of ['js', 'css', 'svg']) writeFileSync(join(site, 'part.' + type), 'new ' + type);
+  git('init', '-q');
+  git('add', '-A');
+  git('commit', '-qm', 'owner');
+  const revision = git('rev-parse', 'HEAD'), json = path => JSON.parse(readFileSync(join(consumer, path), 'utf8'));
+  const before = json('.agentic-os/owner-projections.json'), result = run('sync-source', owner, revision);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(join(consumer, 'public/agentic-design-system/part.js'), 'utf8'), 'new js');
+  assert.equal(json('config/design-system-static-release.json').files.length, JSON.parse(read('config/design-system-static-release.json')).files.length + 3);
+  // The ownership gate tracks code and styles. Files the page already had keep the entry they have.
+  assert.deepEqual(json('.agentic-os/owner-projections.json'), { ...before, ...Object.fromEntries(['js', 'css'].map(type =>
+    [`public/agentic-design-system/part.${type}`, { owner: 'agentic-design-system', source: `site/part.${type}`, pin: revision }])) });
 });
