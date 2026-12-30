@@ -2,7 +2,7 @@
   "schema": "agentic-commerce-design-system-static-release/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-design-system",
-    "revision": "709707d08c116282a1add024edc5e3bd569fb8be"
+    "revision": "0602ffaa0acb4b1d44baaa2d4c9b738db8c6a315"
   },
   "route": "https://airvio.co/agentic-design-system/",
   "files": [
@@ -278,8 +278,8 @@
     },
     {
       "path": "toolbar.css",
-      "bytes": 8537,
-      "sha256": "67fd916f3044066aa67beeb60012b32efb5f91b541fc8acc8640ce53d52108fb"
+      "bytes": 8624,
+      "sha256": "b5aff730248cad9c45e827ca9073511f9c85a4374848b467be6827f69d3cbd1d"
     },
     {
       "path": "transit-control.css",
@@ -371,8 +371,8 @@
       "sha256": "17a749f7c055a10d1794ec1035d5d9a2d3d50bc8c312bbe5fc1eea8426b6bef1"
     }
   ],
-  "totalBytes": 598794,
-  "payloadDigest": "bbbc2d9778f1ef3dabbaa02f19a0ff62156d91c4087b23f257649f01b8899270",
+  "totalBytes": 598881,
+  "payloadDigest": "54777745611775fd07dec9ee752d112e024501924030b846db1cd1d9ba5be635",
   "excluded": [
     "registry/",
     "site/review-inventory.json",
