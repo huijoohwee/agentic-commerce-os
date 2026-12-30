@@ -4,7 +4,7 @@
 .agentic-usage-notes-trigger .agentic-usage-notes-icon { color: light-dark(var(--agentic-dashboard-warning), var(--agentic-intent-warning-border)); }
 .agentic-usage-notes-trigger:is(:hover, [aria-expanded="true"]) { background: color-mix(in srgb, currentColor 10%, transparent); }
 .agentic-usage-notes {
-  position: fixed; inset: auto; margin: 0; padding: 0; border: 0; overflow: visible; background: transparent;
+  position: fixed; z-index: var(--agentic-menu-layer);
   min-inline-size: min(20rem, calc(100vw - 2 * var(--agentic-menu-edge-gap)));
   filter: drop-shadow(0 8px 12px color-mix(in srgb, var(--agentic-hover-panel-background) 32%, transparent))
     drop-shadow(0 2px 3px color-mix(in srgb, var(--agentic-hover-panel-background) 20%, transparent));
@@ -15,6 +15,7 @@
   border: 0; padding: 0; font: 0.8125rem/1.43 var(--agentic-font-sans);
 }
 .agentic-usage-notes-card header {
+  position: sticky; inset-block-start: 0; background: inherit;
   display: flex; align-items: center; gap: 0.5rem; font-weight: 500;
   padding: var(--agentic-control-padding-block) var(--agentic-control-padding-block) 0 0.75rem;
   min-block-size: var(--agentic-control-height);
@@ -25,4 +26,15 @@
   .agentic-usage-notes-card header button[data-icon-only] { inline-size: 1.5rem; min-block-size: 0; block-size: 1.5rem; }
 }
 .agentic-usage-notes-card p { margin: 0; overflow-wrap: anywhere; padding: 2px 0.75rem 0.75rem; }
-.agentic-usage-notes-card code { font: 0.75rem var(--agentic-font-mono); display: inline-block; max-inline-size: 100%; box-sizing: border-box; padding-inline: var(--agentic-control-padding-block); background: light-dark(var(--agentic-control-selected-background), var(--agentic-hover-panel-background)); }
+.agentic-usage-notes-card code { font: 0.75rem var(--agentic-font-mono); padding-inline: var(--agentic-control-padding-block); box-decoration-break: clone; -webkit-box-decoration-break: clone; background: light-dark(var(--agentic-control-selected-background), var(--agentic-hover-panel-background)); }
+.agentic-usage-notes-card ul { margin: 0; padding: 0 0.75rem 0.5rem 2rem; }
+.agentic-usage-notes-card li + li { margin-block-start: 0.25rem; }
+.agentic-usage-notes-card strong { font-weight: 600; }
+.agentic-usage-notes-card table {
+  inline-size: calc(100% - 1.5rem); margin: 0 0.75rem 0.75rem; table-layout: fixed; border-collapse: separate; border-spacing: 0;
+  border: var(--agentic-panel-border); border-radius: var(--agentic-control-radius); overflow: hidden;
+}
+.agentic-usage-notes-card :is(th, td) { padding: 0.375rem; text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.agentic-usage-notes-card th:first-child { inline-size: 36%; }
+.agentic-usage-notes-card th { font-weight: 600; background: color-mix(in srgb, currentColor 6%, transparent); }
+.agentic-usage-notes-card td { border-block-start: var(--agentic-panel-border); }
