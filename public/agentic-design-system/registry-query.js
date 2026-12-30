@@ -16,6 +16,126 @@ export const SECTION_ROUTES = Object.freeze([
   { id: "tokens", path: "/tokens", label: "Token owners" },
 ]);
 
+/**
+ * How to import and call each component, under the name its preview has in registry-previews.js. `module` is the React entry of
+ * the first name in that preview's `react`, or of the `default` export, with its `properties`. Other components say how to
+ * `apply` their entry.
+ */
+export const COMPONENT_USAGE = Object.freeze({
+  "FloatingPanel": { module: "react/panels", properties: [
+    ["header", "ReactNode", "Usually FloatingPanelTabs."],
+    ["children", "ReactNode", "The scrolling body."],
+    ["panelKind", "'main' | 'floating' | 'bottom'", "Defaults to floating."],
+    ["rootPlacement", "'flow' | 'dock' | 'viewport-overlay'", "Defaults to flow."],
+    ["minimized / onMinimizedChange", "boolean / callback", "Shows Minimize and Restore."],
+    ["onClose", "callback", "Shows Close."],
+    ["ariaLabel", "string", "Accessible name."],
+    ["selected", "boolean", "Draws the shared selection outline."],
+    ["rootStyle / panelStyle", "geometry only", "Position and size. Visuals stay with the system."],
+    ["theme", "'system' | 'light' | 'dark'", "Inherits by default."]] },
+  "Tabs": { module: "react/panels", properties: [
+    ["label", "string", "Accessible name of the tab list."],
+    ["activeKey", "string", "The selected tab. The only source of selection."],
+    ["onSelect", "(tabKey) => void", "Called by click and arrow keys."],
+    ["children", "FloatingPanelTab", "Each takes tabKey, label and an optional icon, disabled or ariaControls."]] },
+  "Panel controls": { module: "react/panels", properties: [
+    ["actions", "{ search, pin, apply, reset, minimize, restore, close }", "One callback for each control you want shown."],
+    ["disabled", "same keys, boolean", "Disables a control in place."],
+    ["minimized", "boolean", "Swaps Minimize for Restore."],
+    ["pinned", "boolean", "Pressed state of Pin."]] },
+  "Editor workspace": { apply: ["Classes ", { code: "agentic-editor-workspace" }, ", ", { code: "agentic-editor-workspace-stage" }, ", ", { code: "agentic-panel-main" }, " and ", { code: "agentic-panel-bottom" }, "."] },
+  "Panel sections": { module: "react/panels", properties: [
+    ["title", "ReactNode", "Name the group with a noun."],
+    ["children", "ReactNode", "Mounted on first expansion, then kept."],
+    ["actions", "ReactNode", "Row actions, outside the toggle."],
+    ["collapsed / onToggle", "boolean / callback", "Controlled state. Or use defaultCollapsed."],
+    ["stickyHeader / stickyOffset", "boolean / length", "Keeps the header in view."],
+    ["headingAs", "'h1' to 'h6'", "Heading level from the page outline."]] },
+  "Dialog": { module: "react/panels", properties: [
+    ["open", "boolean", "Opens as a native modal dialog."],
+    ["title", "ReactNode", "Ask the question here."],
+    ["onClose", "callback", "Close button and Escape."],
+    ["children", "ReactNode", "The body."],
+    ["footer", "ReactNode", "DialogActionButton items. Each takes an icon, an optional destructive tone, and its label."]] },
+  "Toolbar": { apply: ["Class ", { code: "agentic-toolbar" }, " with ", { code: "agentic-toolbar-item" }, " on each link or button. An icon-only action also takes ", { code: "data-icon-only" }, " and an accessible name. React pages put ", { code: "DesignIcon" }, " or ", { code: "CanvasToolIcon" }, " inside."] },
+  "Bottom sheet": { apply: [{ code: "mountBottomSheet(dock, { label, position, onChange })" }, " on an ", { code: "agentic-panel-bottom-dock" }, " element. The three positions exist at 768px or narrower. Wider screens show the same dock as a BottomPanel."] },
+  "Form controls": { apply: ["Class ", { code: "agentic-form-controls" }, " on the region styles native fields. ", { code: "agentic-toggle-group" }, " holds buttons with ", { code: "aria-pressed" }, ". ", { code: "agentic-checkbox-group" }, " holds labelled checkboxes."] },
+  "Key, type, value rows": { module: "react/ktv", properties: [
+    ["rows", "KeyTypeValueRowProps with a stable id", "One row for each value that can be edited alone."],
+    ["keyNode", "ReactNode", "A label tied to the control."],
+    ["typeNode", "ReactNode", "A type glyph."],
+    ["valueNode", "ReactNode", "One control."],
+    ["align", "'center' | 'start'", "Use start for a tall value."]] },
+  "Dropdown": { module: "react/dropdown", properties: [
+    ["children", "option, optgroup", "Native options only."],
+    ["value / onValueChange", "string / callback", "Controlled value. Or use defaultValue."],
+    ["required, name, form", "native", "Takes part in a form."],
+    ["disabled", "boolean", "Native behavior."]] },
+  "Hover help": { module: "react/hover", default: "Tooltip", more: [" Render it once to give every native ", { code: "title" }, " on the page the same panel."], properties: [
+    ["content", "ReactNode", "Short text. Say what changes when the value changes."],
+    ["children", "ReactNode", "The anchor. Or pass anchorElement."],
+    ["open", "boolean", "Forces the panel open. By default it follows hover and focus."],
+    ["interactive", "boolean", "Lets the pointer enter the panel."],
+    ["maxWidthPx", "number", "Caps the width."]] },
+  "Usage notes": { module: "react/usage-notes", properties: [
+    ["name", "string", "What the note is about."],
+    ["content", "string or (string | { code })[]", "Plain text with inline code. No markup."],
+    ["points", "[term, text][]", "Labeled guidance under the text."],
+    ["usage", "same as content", "How to import or apply the thing."],
+    ["properties", "[prop, type, notes][]", "Rows of the API table."]] },
+  "Inline editor": { apply: [{ code: "mountInlineEditor(host, { value, label, onInput, onCommit, onCancel })" }, ". Enter commits and Escape cancels. Call ", { code: "destroy()" }, " when editing ends."] },
+  "Calendar": { apply: [{ code: "createCalendarNavigator(document, { label, value, max, onSelect })" }, "."] },
+  "Transit control": { apply: [{ code: "mountTransitControl(root, { stops, scheduled, onChange })" }, "."] },
+  "Color palette": { module: "react/rich-text", more: [" It puts the same palette behind a button."], properties: [
+    ["value", "hex string", "The current color."],
+    ["onValueChange", "(value) => void", "Called for each change."],
+    ["swatches", "string[]", "Your product’s swatches."]] },
+  "Markdown editor": { module: "react/rich-text", more: [" It is the command bar alone."], properties: [
+    ["value / defaultValue", "string", "The Markdown source is the saved form."],
+    ["onValueChange", "(value) => void", "Called on input and on each command."],
+    ["onSlashCommand / onVariableCommand", "callback", "Shows those two commands."],
+    ["…textarea props", "native", "Rows, name, aria-label and so on."]] },
+  "Card grid": { module: "react/dashboard", more: [" It is the page around the grid: title, description, hero, metrics and sections."], properties: [
+    ["ariaLabel", "string", "Accessible name of the grid."],
+    ["cards", "{ id, title, accent?, eyebrow?, description?, content?, actions? }[]", "Accent is primary, secondary, success, warning, danger, neutral, orange or pink."],
+    ["columns", "2 | 3 | 4", "Most columns. The grid drops to fewer by itself."],
+    ["headingLevel", "2 | 3 | 4", "From the page outline."]] },
+  "Primitives": { module: "react/dashboard", properties: [
+    ["kind", "'heading' | 'text' | 'divider' | 'container' | 'disclosure' | 'metric' | 'figure' | 'table' | 'note'", "The role. The rest of the props follow from it."],
+    ["level", "1 to 4, or 1 to 6 for a disclosure", "Heading level."],
+    ["columns", "2 | 3 | 4", "For container."],
+    ["title, open, onToggle", "ReactNode, boolean, callback", "For disclosure."]] },
+  "Evidence": { apply: [{ code: "DashboardPrimitive" }, " with kind ", { code: "metric" }, ", ", { code: "figure" }, ", ", { code: "table" }, " or ", { code: "note" }, ". A figure and a table need a ", { code: "source" }, ". A missing metric or cell reads Unknown."] },
+  "Range": { apply: [{ code: "createDashboardRange(document, { label, points })" }, ". Each point has a label, open, high, low and close."] },
+  "Tree": { module: "react/tree", more: [" It heads a group of trees. Native pages use ", { code: "mountSourceExplorer" }, ", which adds the filter and arrow keys."], properties: [
+    ["rows", "{ key, depth }[]", "Every visible row, in order. Ancestor guides come from it."],
+    ["selectedKey", "string | null", "Draws the selected guide."],
+    ["children", "TreeRow items", "Each holds a TreeDisclosure or TreeFileButton, then a TreeLabel."]] },
+  "Collection": { apply: ["Class ", { code: "agentic-collection" }, " on the list and ", { code: "agentic-collection-item" }, " on each entry, with the same ", { code: "data-layout" }, " of ", { code: "list" }, ", ", { code: "card" }, " or ", { code: "grid" }, ". ", { code: "mountCollectionLayoutPicker" }, " adds the selector. React pages use ", { code: "CollectionCardPreview" }, " for a card with a preview frame."] },
+  "Media grid": { apply: ["A collection with ", { code: "data-layout=\"grid\"" }, " and ", { code: "data-content=\"media\"" }, ". Set ", { code: "data-emphasis" }, " to ", { code: "strong" }, " or ", { code: "soft" }, ". Call ", { code: "bindCollectionPreviews" }, " for muted clips that play only in view and start paused under reduced motion."] },
+  "Data table": { apply: ["Class ", { code: "agentic-table-frame" }, " on the scroll container and ", { code: "data-agentic-table-fit=\"container\"" }, " on the table. ", { code: "createFrozenPanes" }, " pins panes, and ", { code: "createColumnResizeHandle" }, " adds widths. React pages use ", { code: "TableToolbar" }, " and ", { code: "TableColumnHeader" }, "."] },
+  "Web app actions": { module: "react/panels", properties: [
+    ["action", "'share' | 'export' | 'openFile'", "Picks the icon. Your button supplies the name and the click handler."],
+    ["className", "string", "Placement only."]] },
+  "Viewer": { module: "react/viewer", properties: [
+    ["children", "ReactNode", "The rendered content."],
+    ["editable", "boolean", "Set false for read-only."],
+    ["editing / onEditingChange", "boolean / callback", "Controlled mode."],
+    ["onCommit / onCancel", "callbacks", "You serialize and save."],
+    ["activation", "'click' | 'manual'", "How editing starts."]] },
+  "Code block": { module: "react/viewer", properties: [
+    ["language", "string", "Shown in the header."],
+    ["children", "ReactNode", "Code, with your own syntax highlighting."],
+    ["actions", "ReactNode", "Such as Copy."],
+    ["selector", "{ value, options, onChange }", "Turns the language into a dropdown."],
+    ["wrap", "boolean", "Wraps long lines."]] },
+  "Map panel": { apply: [{ code: "createMapPanel(document, { title, fitLabel, onFit, credit })" }, ", with ", { code: "createMapMarker" }, " and ", { code: "createMapRouteList" }, ". You bring the map engine."] },
+  "Skills and commands": { apply: [{ code: "mountSkillsCommandsReference(host, entries, sourceLabel)" }, "."] },
+  "Status tag": { apply: ["Class ", { code: "agentic-status" }, " with ", { code: "data-intent" }, " of ", { code: "neutral" }, ", ", { code: "primary" }, ", ", { code: "info" }, ", ", { code: "success" }, ", ", { code: "warning" }, ", ", { code: "danger" }, " or ", { code: "example" }, "."] },
+  "Selection marks": { apply: [{ code: "agentic-selection-outline" }, " for a selected card, ", { code: "agentic-control-selected" }, " for a selected item, and ", { code: "agentic-grid-cell" }, " for cells with roving focus. Pair a reference with its cell through the same ", { code: "data-agentic-reference" }, " of 1, 2 or 3."] },
+  "Inline chip": { apply: ["Class ", { code: "agentic-inline-chip" }, " on a link or span, with ", { code: "agentic-inline-chip-label" }, " inside."] },
+});
+
 export const REGISTRY_TOOL_DEFINITIONS = Object.freeze([
   Object.freeze({
     name: "design_registry_search",

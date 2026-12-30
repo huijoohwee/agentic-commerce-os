@@ -272,18 +272,28 @@ function renderTokenSection(section, catalog, names, uses) {
 }
 
 /* Components, assets and owners */
+function componentNotes({ name, entry, note: content, guide, react = [], usage: { module, default: main, apply, more = [], properties } }) {
+  const code = value => ({ code: value }), source = `agentic-design-system/${module ?? entry}`;
+  const related = main ? react : react.slice(1);
+  const usage = module
+    ? ["React: ", code(`import ${main ?? `{ ${react[0]} }`} from '${source}'`), ".",
+      ...related.flatMap((item, index) => [index ? ", " : " Related: ", code(item)]), ...related.length ? ["."] : [], ...more]
+    : [...apply, " Package entry: ", code(source), "."];
+  return createUsageNotes({ name, content, usage, properties,
+    points: [["You provide", guide.provide], ["Do", guide.prefer], ["Avoid", guide.avoid]] });
+}
+
 function renderComponents() {
   const host = $("#component-previews");
   for (const { label, components } of COMPONENT_GROUPS) {
     const rows = components.map(component => {
       const preview = target(el("section", { className: "registry-preview", ariaLabel: `${component.name} preview` }), "component", component.name);
-      const node = row([component.name, el("p", {}, component.note), el("code", {}, component.entry),
-        ...component.react ? [el("p", {}, `React: ${component.react.join(", ")}`)] : [], guidance(component.guide)], [preview],
+      const node = row(component.name, [preview, componentNotes(component)],
         `${component.name} ${component.note} ${component.entry} ${component.react?.join(" ") ?? ""} ${Object.values(component.guide).join(" ")}`);
       node.preview = [preview, component];
       return node;
     });
-    host.append(group("components", label, table(label, ["Name", "Preview"], rows)));
+    host.append(group("components", label, table(label, ["Name", "Preview", "Notes"], rows)));
     // Mount after insertion: several runtimes measure their host.
     for (const node of rows) mountPreview(...node.preview);
   }
@@ -308,12 +318,6 @@ function renderAssets(library) {
 function evidence(summary, fields) {
   return el("details", {}, el("summary", {}, summary),
     el("dl", {}, ...fields.flatMap(([term, value]) => [el("dt", {}, term), el("dd", {}, String(value ?? ""))])));
-}
-
-function guidance({ provide, prefer, avoid }) {
-  const node = evidence("How to use", [["You provide", provide], ["Do", prefer], ["Avoid", avoid]]);
-  node.className = "registry-guide";
-  return node;
 }
 
 function renderOwners({ owners, profiles }, loaded) {
