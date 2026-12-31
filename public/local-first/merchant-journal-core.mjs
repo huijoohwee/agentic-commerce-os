@@ -152,9 +152,10 @@ function canonicalDraft(draft) {
     businessDate: draft.businessDate, businessTimeZone: draft.businessTimeZone, createdAt: draft.createdAt, updatedAt: draft.updatedAt, revision: draft.revision, status: draft.status,
     confirmedItemIds: [...draft.confirmedItemIds].sort(), items: draft.items.map(item => normalizedItem(item)) };
 }
-async function sha256(value) {
+const sha256 = value => digestText(JSON.stringify(value));
+export async function digestText(text) {
   if (!globalThis.crypto?.subtle) fail('Digest verification is unavailable in this browser.');
-  const bytes = new TextEncoder().encode(JSON.stringify(value)), digest = await crypto.subtle.digest('SHA-256', bytes);
+  const bytes = new TextEncoder().encode(text), digest = await crypto.subtle.digest('SHA-256', bytes);
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 export async function createDraft(rawText) {

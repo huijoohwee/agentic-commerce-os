@@ -31,7 +31,9 @@ export function renderDownloadPanel(host, { plan, groups, keys, months, recentEx
   const body = node('div', undefined, 'agentic-download-menu');
   const triggerXlsx = includeFormulas => {
     const suffix = includeFormulas ? 'formulas' : 'values', file = `planning-${suffix}.xlsx`;
-    const bytes = exportPlanningWorkbook(plan, { includeFormulas });
+    let bytes;
+    try { bytes = exportPlanningWorkbook(plan, { includeFormulas }); }
+    catch (error) { onImportError?.(error.message); return; }
     download(file, bytes, XLSX_MIME);
     onExported({ file, mode: includeFormulas ? 'Excel (.xlsx) · With formulas' : 'Excel (.xlsx) · Values only', bytes: bytes.length, at: new Date().toISOString().slice(11, 19) });
   };

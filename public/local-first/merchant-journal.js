@@ -58,12 +58,62 @@ function moneySummary(parent, summary) {
   }
   parent.append(grid);
 }
-function downloadBackup() {
-  return exportJournal().then(data => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), link = element('a');
-    link.href = url; link.download = 'commerce-merchant-journal-' + new Date().toISOString().slice(0, 10) + '.json';
-    link.click(); setTimeout(() => URL.revokeObjectURL(url), 0);
+function download({ name, bytes, type }) {
+  const url = URL.createObjectURL(new Blob([bytes], { type })), link = element('a');
+  link.href = url; link.download = name;
+  link.click(); setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+async function downloadBackup() {
+  const data = await exportJournal();
+  download({ bytes: JSON.stringify(data, null, 2), type: 'application/json',
+    name: 'commerce-merchant-journal-' + new Date().toISOString().slice(0, 10) + '.json' });
+}
+
+function accountingPanel({ settings, summary, todayDate }) {
+  const panel = element('details', '', 'merchant-journal-settings'), form = element('div', '', 'merchant-journal-settings-form');
+  const month = element('input'), currency = currencySelect(settings.defaultCurrency || summary.currencies[0]?.currency);
+  month.type = 'month'; month.max = todayDate.slice(0, 7); month.value = summary.businessDate.slice(0, 7);
+  if (!settings.defaultCurrency && !summary.currencies.length) currency.selectedIndex = -1;
+  const output = element('div'), controls = element('div', '', 'merchant-journal-date-actions');
+  output.setAttribute('aria-live', 'polite');
+  let generation = 0;
+  const clear = () => { generation++; output.replaceChildren(); controls.replaceChildren(); };
+  for (const control of [month, currency]) {
+    control.addEventListener('change', clear);
+    control.addEventListener('input', clear);
+  }
+  panel.addEventListener('toggle', () => { if (!panel.open) clear(); });
+  const preview = action('Preview accounting review', async () => {
+    clear();
+    const current = generation;
+    const fresh = () => current === generation && panel.isConnected && panel.open;
+    const showError = error => {
+      if (fresh()) { clear(); output.textContent = error.message; }
+    };
+    try {
+      const { previewAccountingReview } = await import('./accounting-review.mjs');
+      const review = await previewAccountingReview({ month: month.value, currency: currency.value });
+      if (!fresh()) return;
+      const p = review.preview, money = n => moneyText(n, p.currency);
+      output.append(element('strong', p.merchant + ' · ' + p.from + ' to ' + p.through + ' · ' + p.zone),
+        element('p', p.currency + ' · ' + p.lines + (p.lines === 1 ? ' line' : ' lines') + ' across ' + p.recordedDays + (p.recordedDays === 1 ? ' recorded day' : ' recorded days') + ' · revision ' + p.revision),
+        element('p', 'Sales ' + money(p.sales) + ' less expenses ' + money(p.expenses) + ' = ' + money(p.difference)),
+        element('p', p.pending + ' pending · ' + p.reversed + ' reversed · ' + p.closes + ' saved closes including ' + p.amendments + ' amendments'),
+        element('p', p.basis + ' ' + p.withheld, 'merchant-journal-footnote'));
+      const save = kind => async () => {
+        try {
+          const file = await review.download(kind);
+          if (fresh()) download(file);
+        } catch (error) { showError(error); }
+      };
+      controls.append(action('Download review workbook', save('xlsx')),
+        action('Download review tables', save('zip'), true), action('Discard preview', clear, true));
+    } catch (error) { showError(error); }
   });
+  panel.append(element('summary', 'Accounting review'), form);
+  form.append(element('p', 'Create a separate copy for a trusted reviewer. Nothing is sent. Only share the copy you select.'),
+    field('Review month', month), field('Review currency', currency), preview, output, controls);
+  return panel;
 }
 function lineEditor(item, index, locked) {
   const set = element('fieldset', '', 'merchant-journal-line');
@@ -175,7 +225,7 @@ export async function openMerchantJournal(host) {
     const savedCloses = snapshot.closes.filter(close => close.businessDate === summary.businessDate).sort((a, b) => b.journalRevision - a.journalRevision);
     if (savedCloses.length) today.append(element('p', 'Latest saved close · revision ' + savedCloses[0].journalRevision + (savedCloses[0].amended ? ' · amended' : ''), 'merchant-journal-receipt'));
     const compare = element('a', 'Compare with the plan'); compare.href = '#vendor-planning?page=actuals'; today.append(compare);
-    page.append(today);
+    page.append(today, accountingPanel(snapshot));
 
     const agents = element('details', '', 'merchant-journal-settings'), allow = element('input'), supported = Boolean(document.modelContext?.registerTool);
     agents.append(element('summary', 'Browser agents'));

@@ -28,7 +28,7 @@ const headerStyle = columns => Object.fromEntries(Array.from({ length: columns }
 /** An amount column that people fill in. */
 const columnStyle = (rows, column, currency) => Object.fromEntries(rows.slice(1).map((_, r) => [addressOf(r + 1, column), { numfmt: moneyFormat(currency), color: INPUT }]));
 
-function sheetRows(name, matrix, { columns = 26, styles = {} } = {}) {
+export function sheetRows(name, matrix, { columns = 26, styles = {} } = {}) {
   const cells = {};
   matrix.forEach((row, r) => row.forEach((value, c) => put(cells, r, c, value)));
   return { sheetId: name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '_'), name, rows: Math.max(1, matrix.length), columns, cells, styles };
@@ -270,8 +270,29 @@ export function buildPlanningWorkbook(plan) {
   return { workbook: book.save(), months, sheets: SHEETS };
 }
 
+const refuseDrops = list => { throw Error('Workbook exchange would lose ' + list.join(', ') + '. Keep the original file.'); };
+const refuseSkipped = count => { throw Error(count + ' cells exceed the import limits. Keep the original file.'); };
+
+export function verifiedWorkbookXlsx(workbook, { includeFormulas = true, verify } = {}) {
+  const bytes = exportWorkbookXlsx(workbook, { includeFormulas, onDropped: refuseDrops });
+  if (includeFormulas) {
+    const copy = importWorkbookXlsx(bytes, { onDropped: refuseDrops, onSkipped: refuseSkipped });
+    for (const [i, sheetId] of workbook.sheetOrder.entries()) {
+      const source = workbook.sheets[sheetId], saved = copy.sheets[copy.sheetOrder[i]];
+      if (saved?.name !== source.name) throw Error('Worksheet changed during export. Keep the original.');
+      for (const [address, cell] of Object.entries(source.cells)) {
+        const other = saved.cells[address];
+        if ((cell.type === 'formula' || other?.type === 'formula') && (cell.type !== other?.type || cell.value !== other.value))
+          throw Error('Formula changed at ' + source.name + '!' + address + '. Keep the original.');
+      }
+    }
+    verify?.(copy);
+  }
+  return bytes;
+}
+
 export function exportPlanningWorkbook(plan, { includeFormulas = true } = {}) {
-  return exportWorkbookXlsx(buildPlanningWorkbook(plan).workbook, { includeFormulas });
+  return verifiedWorkbookXlsx(buildPlanningWorkbook(plan).workbook, { includeFormulas });
 }
 
 function tableRows(sheet, evaluated) {
@@ -417,7 +438,7 @@ export function applyPlanningWorkbook(plan, workbook) {
 
 /** Excel and most other apps compress their files, so the archive is unpacked first. */
 export async function importPlanningWorkbook(bytes, plan) {
-  return applyPlanningWorkbook(plan, importWorkbookXlsx(await openArchive(bytes), { name: plan.name }));
+  return applyPlanningWorkbook(plan, importWorkbookXlsx(await openArchive(bytes), { name: plan.name, onDropped: refuseDrops, onSkipped: refuseSkipped }));
 }
 
 export function importPlanningCsv(text, sheetName, plan) {
@@ -425,7 +446,7 @@ export function importPlanningCsv(text, sheetName, plan) {
   const tab = normalized.includes('assumption') ? 'Assumptions' : normalized.includes('actual') ? 'Actuals'
     : normalized.includes('ledger') ? 'Ledger' : null;
   if (!tab) throw Error('Name the CSV file assumptions.csv, actuals.csv or ledger.csv before import');
-  const workbook = importSheetCsv(text, { name: plan.name, sheetId: tab.toLowerCase().replaceAll(' ', '_'), sheetName: tab });
+  const workbook = importSheetCsv(text, { onSkipped: refuseSkipped, name: plan.name, sheetId: tab.toLowerCase().replaceAll(' ', '_'), sheetName: tab });
   return applyPlanningWorkbook(plan, workbook);
 }
 
