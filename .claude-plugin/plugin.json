@@ -5,5 +5,18 @@
   "license": "MIT",
   "repository": "https://github.com/huijoohwee/agentic-commerce-os",
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json"
+  "mcpServers": {
+    "agentic-msme-mcp": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/packages/agentic-msme-mcp/cli.mjs",
+        "serve",
+        "--profile",
+        "all"
+      ],
+      "env": {
+        "MSME_MCP_PROFILE": "all"
+      }
+    }
+  }
 }

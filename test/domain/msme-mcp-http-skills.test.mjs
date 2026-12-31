@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
+import { tmpdir } from 'node:os'
 import { PassThrough } from 'node:stream'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -308,13 +309,15 @@ test('Streamable HTTP serves /mcp and /healthz with security headers, Origin/Hos
 
 test('a default plugin install holds no fictional records and still checks loans', async () => {
   const pluginRoot = join(root, 'plugins/agentic-msme-mcp')
-  for (const [file, name] of [['.mcp.json', 'agentic-msme-mcp'], ['plugins/agentic-msme-mcp/mcp_config.json', 'agentic-msme-mcp_server']]) {
-    // Start the server exactly as the shipped configuration does.
+  // Claude also loads the root .mcp.json with the plugin. The same server name lets the plugin's entry replace it.
+  for (const [file, name, cwd] of [['.mcp.json', 'agentic-msme-mcp', root], ['.claude-plugin/plugin.json', 'agentic-msme-mcp', tmpdir()],
+    ['plugins/agentic-msme-mcp/mcp_config.json', 'agentic-msme-mcp_server', tmpdir()]]) {
+    // Start the server exactly as the shipped configuration does. An installed plugin runs from the user's own folder.
     const { command, args, env } = JSON.parse(readFileSync(join(root, file), 'utf8')).mcpServers[name]
     const client = new Client({ name: 'default-install-check', version: '1.0.0' })
     try {
       await client.connect(new StdioClientTransport({ command: command === 'node' ? process.execPath : command,
-        args: args.map(arg => arg.replace('${PLUGIN_ROOT}', pluginRoot)), env, cwd: root }))
+        args: args.map(arg => arg.replace('${PLUGIN_ROOT}', pluginRoot).replace('${CLAUDE_PLUGIN_ROOT}', root)), env, cwd }))
       const call = (tool, input = {}) => client.callTool({ name: tool, arguments: input }).then(result => result.structuredContent)
       assert.deepEqual(await call('reference.sources.list'), { sources: [] }, file)
       const answer = await call('reference.records.find', { sourceId: 'XA/financial-reference', key: 'F1' })
