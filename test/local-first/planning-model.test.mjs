@@ -148,14 +148,14 @@ test('formula overrides, period summaries, selection stats, linked views, and ow
   assert.ok(Object.values(Object.values(values.sheets).find(sheet => sheet.name === 'Volume & Revenue').cells).every(cell => cell.type !== 'formula'));
 });
 
-test('planning workbook owner round-trip applies edited assumptions and actuals', () => {
+test('planning workbook owner round-trip applies edited assumptions and actuals', async () => {
   const plan = fixture(), { workbook } = buildPlanningWorkbook(plan);
   const assumptions = workbook.sheets.assumptions;
   const priceRow = Object.entries(assumptions.cells).find(([address, cell]) => address.startsWith('C') && cell.value === 'price')[0].slice(1);
   const originalPrice = plan.segments[0].price;
   assumptions.cells[`D${priceRow}`].value = originalPrice + 5;
   workbook.sheets.actuals.cells.C2 = { type: 'number', value: 125 };
-  const updated = importPlanningWorkbook(exportWorkbookXlsx(workbook), plan);
+  const updated = await importPlanningWorkbook(exportWorkbookXlsx(workbook), plan);
   assert.equal(updated.segments[0].price, originalPrice + 5);
   assert.equal(updated.settlements.byMonth[plan.start], 125);
   const csvRows = exportPlanningCsvSheet(plan, 'Assumptions').trim().split(/\r?\n/);

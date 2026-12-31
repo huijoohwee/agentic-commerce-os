@@ -1,4 +1,26 @@
+import { readFile } from 'node:fs/promises';
+import { deflateRawSync } from 'node:zlib';
 import { expect } from '@playwright/test';
+import { createStoreZip, readStoreZipEntries } from '../../public/local-first/exchange.mjs';
+
+/** The same workbook as Excel saves it: every part compressed. `edit` may change the parts first. */
+export function savedByExcel(bytes, edit = () => {}) {
+  const files = Object.fromEntries([...readStoreZipEntries(bytes)].map(([name, data]) => [name, new TextDecoder().decode(data)]));
+  edit(files);
+  const plain = Buffer.from(createStoreZip(files)), locals = [], directory = [];
+  let at = plain.readUInt32LE(plain.length - 6), offset = 0;
+  for (let i = 0; i < Object.keys(files).length; i++) {
+    const nameLength = plain.readUInt16LE(at + 28), start = plain.readUInt32LE(at + 42), size = plain.readUInt32LE(at + 24);
+    const local = Buffer.from(plain.subarray(start, start + 30 + nameLength)), central = Buffer.from(plain.subarray(at, at + 46 + nameLength));
+    const body = deflateRawSync(plain.subarray(start + 30 + nameLength, start + 30 + nameLength + size));
+    local.writeUInt16LE(8, 8); local.writeUInt32LE(body.length, 18);
+    central.writeUInt16LE(8, 10); central.writeUInt32LE(body.length, 20); central.writeUInt32LE(offset, 42);
+    locals.push(local, body); directory.push(central); offset += local.length + body.length; at += central.length;
+  }
+  const end = Buffer.from(plain.subarray(plain.length - 22));
+  end.writeUInt32LE(Buffer.concat(directory).length, 12); end.writeUInt32LE(offset, 16);
+  return new Uint8Array(Buffer.concat([...locals, ...directory, end]));
+}
 
 export async function checkPlanning({ browser, url, screenshot }) {
   await checkJournalPlanLink({ browser, url });
@@ -122,10 +144,28 @@ export async function checkPlanning({ browser, url, screenshot }) {
     await root.locator('summary').filter({ hasText: /^Download spreadsheet$/ }).click();
     const xlsxDownloadPromise = page.waitForEvent('download');
     await root.getByRole('button', { name: /Download .*\.xlsx.* · With formulas/ }).click();
-    expect((await xlsxDownloadPromise).suggestedFilename()).toBe('planning-formulas.xlsx');
+    const formulasDownload = await xlsxDownloadPromise;
+    expect(formulasDownload.suggestedFilename()).toBe('planning-formulas.xlsx');
     const xlsxValuesPromise = page.waitForEvent('download');
     await root.getByRole('button', { name: /Download .*\.xlsx.* · Values only/ }).click();
     expect((await xlsxValuesPromise).suggestedFilename()).toBe('planning-values.xlsx');
+
+    // Open the download again as Excel saves it: unedited, edited, then the original to restore the plan
+    const exported = new Uint8Array(await readFile(await formulasDownload.path())), openFile = async (name, bytes) => {
+      await root.locator('input[type="file"][accept=".xlsx,.csv"]').setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) });
+    };
+    const beforeImport = await cell('Subscription billings').textContent();
+    await openFile('unedited.xlsx', savedByExcel(exported));
+    await expect(root).toContainText('unedited.xlsx matches this plan. Nothing changed.');
+    await openFile('edited.xlsx', savedByExcel(exported, files => {
+      files['xl/worksheets/sheet2.xml'] = files['xl/worksheets/sheet2.xml'].replace(/(>price<\/t><\/is><\/c><c r="D\d+"[^>]*><v>)[^<]*/u, '$199');
+    }));
+    await expect(root).toContainText('Imported edited.xlsx');
+    await expect(cell('Subscription billings')).not.toHaveText(beforeImport);
+    await openFile('unedited.xlsx', savedByExcel(exported));
+    await expect(cell('Subscription billings')).toHaveText(beforeImport);
+    await openFile('forecast.xlsx', savedByExcel(exported, files => { files['xl/workbook.xml'] = files['xl/workbook.xml'].replace(/name="(Assumptions|Actuals|Ledger)"/gu, 'name="Other $1"'); }));
+    await expect(root).toContainText('Import failed: This file has no Assumptions, Actuals or Ledger sheet from this plan. Nothing was imported.');
 
     // Scenario duplication, composable narrative (@metric), actuals drill-through CSV import, inline scenario variance, and commands
     await root.getByRole('button', { name: 'Duplicate scenario' }).click();

@@ -27,11 +27,11 @@ For the general business plan, the PRD/TAD/ADR guidelines are the shared parent 
 
 | Owner | Version | Projection responsibility |
 |---|---:|---|
-| `prd-tad-adr-mvp-gtm-guidelines.md` | 3.4.0 | Scope and neutrality, the shared `continuity_id@revision` join, and C01–C16 |
-| `pitch-deck-guidelines.md` | 1.2.0 | Variant, narrative, timing, ask, claim manifest, numbers, Reveal, notes, and delivery |
-| `business-plan-guidelines.md` | 1.1.0 | Plan variants and depth, section claims, risks, cross-projection reconciliation, review, and operating use |
-| `financial-model-guidelines.md` | 1.1.0 | Model layers, input provenance, headline register, scenarios, actuals, variance, and review |
-| `prd-tad-adr-mvp-gtm-venture.md` | 2.1.3 | Slide Register, business-plan Section Contract, Assumption Register, statements, use of funds, capitalization, and scenarios |
+| `prd-tad-adr-mvp-gtm-guidelines.md` | 3.5.2 | Scope and neutrality, the shared `continuity_id@revision` join, and C01–C16 |
+| `pitch-deck-guidelines.md` | 1.3.1 | Variant, narrative, timing, ask, claim manifest, numbers, Reveal, notes, and delivery |
+| `business-plan-guidelines.md` | 1.2.2 | Plan variants and depth, section claims, risks, cross-projection reconciliation, review, and operating use |
+| `financial-model-guidelines.md` | 1.2.1 | Model layers, input provenance, headline register, scenarios, actuals, variance, and review |
+| `pd-bp-fm-guidelines.md` | 2.2.2 | Slide Register, business-plan Section Contract, Assumption Register, statements, use of funds, capitalization, and scenarios |
 
 Support labels describe this MVP's current surface; they do not weaken the owner contract:
 

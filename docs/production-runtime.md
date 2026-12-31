@@ -5,7 +5,7 @@
 `agentic-commerce-os` owns `https://airvio.co/agentic-design-system*` and proxies only
 read-only requests to the dedicated Free Pages project `agentic-design-system`. The canonical
 content URL is `https://airvio.co/agentic-design-system/`; the slashless URL redirects with 308.
-The public snapshot is the nine-file allowlist and exact hashes in
+The public snapshot holds only the files that the pinned page names, with the exact hashes in
 [`config/design-system-static-release.json`](../config/design-system-static-release.json).
 The edge path has no storage bindings, forwards no cookies or authorization headers, and fails
 closed on invalid configuration, unsupported methods, redirecting origins, or origin errors.

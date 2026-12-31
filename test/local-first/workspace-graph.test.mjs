@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import worker from '../../src/local-first/worker.ts';
 import { OFFER_COLUMNS, projectOfferRows, projectOfferDetail, listingSummary } from '../../public/local-first/workspace-graph.js';
-import { FILES, readLocalFirstAsset, verifyAgenticBaseDataView, verifyGraphDataView } from '../../scripts/local-first-release/artifact.mjs';
+import { FILES, PRIVATE_FILES, readLocalFirstAsset, verifyAgenticBaseDataView, verifyGraphDataView, verifySharedReact } from '../../scripts/local-first-release/artifact.mjs';
+import { assertOnlyBaseImport, BASE_MODULE } from '../../scripts/local-first-release/base-react.mjs';
 
 const baseAssets = ['agentic-base-data-view.js', 'agentic-base-data-view.css', 'dropdown-menus.js'];
 const graphAssets = ['graph-data-view.js', 'graph-data-view.css', 'graph-ui-tokens.css'];
@@ -87,13 +88,14 @@ test('Commerce table uses the exact Agentic Base browser artifact candidate', ()
   for (const slot of pin.contract.hostThemeSlots) assert(source.includes(slot), `Missing host mapping for ${slot}`);
 });
 
-test('generated Graph assets match their bounded native manifest and remain self-contained', () => {
+test('generated Graph assets match their bounded native manifest and import only the Base artifact', () => {
   const pin = readPin();
   assert.equal(pin.schema, 'agentic-graph/data-view-artifact/v1');
   assert.equal(pin.entry, 'canvas/src/features/markdown/ui/dataViewBrowserAdapter.tsx');
   assert.equal(pin.browserExport, 'mountDataView');
   assert.equal(pin.cssScope, 'shadow-root');
   assert.equal(pin.hostTokens, 'graph-ui-tokens.css');
+  assert.equal(pin.baseModule, BASE_MODULE);
   assert.deepEqual(pin.browserExports, ['mountDataView', 'mountSequenceGuide', 'mountSequenceGuideContent']);
   assert.match(pin.sourceRevision, /^[0-9a-f]{40}$/);
   assert.equal(typeof pin.sourceDirty, 'boolean');
@@ -107,7 +109,7 @@ test('generated Graph assets match their bounded native manifest and remain self
     assert.match(input.sha256, /^[0-9a-f]{64}$/);
   }
   for (const required of [pin.entry, 'canvas/scripts/build-data-view-adapter.mjs',
-    'node_modules/@agentic-base/views-react/packages/views-react/src/table/TableCore.tsx', 'node_modules/@agentic-base/views-react/packages/views-react/src/browser/DataViewBrowserAdapter.tsx', 'canvas/src/styles/shared-ui-profile.css',
+    'canvas/src/styles/shared-ui-profile.css',
     'grph-shared/src/ui/shared-ui-profile.json', 'node_modules/agentic-design-system/packages/react-panels/src/PanelSection.tsx',
     'node_modules/agentic-design-system/site/panels.css',
     'node_modules/agentic-design-system/packages/react-panels/src/FloatingPanelShell.tsx',
@@ -132,13 +134,25 @@ test('generated Graph assets match their bounded native manifest and remain self
     const text = bytes.toString('utf8');
     if (output.path.endsWith('.css')) assert.doesNotMatch(text, /@import\b|url\(\s*['"]?(?:https?:|\/\/)/i);
     else {
-      assert.doesNotMatch(text, /\bimport\s*(?:\(|['"]|[^;\n]*?\bfrom\s*['"])/);
+      assertOnlyBaseImport(text, output.path);
       assert.doesNotMatch(text, /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource)\s*\(/);
       assert.match(text, /mountDataView/);
       assert.match(text, /mountSequenceGuide/);
       assert.match(text, /mountSequenceGuideContent/);
     }
   }
+});
+
+test('the offline package carries React once, inside the Base artifact', () => {
+  const react = [...FILES, ...PRIVATE_FILES].filter(name => /\.m?js$/.test(name) && readLocalFirstAsset(name).includes('reconcilerVersion'));
+  assert.deepEqual(react, ['agentic-base-data-view.js']);
+  const otherAddress = FILES.filter(name => name.endsWith('.js') && /agentic-base-data-view\.js\?/.test(readLocalFirstAsset(name)));
+  assert.deepEqual(otherAddress, [], 'one address, so a page loads the artifact once');
+  assert.match(verifySharedReact(), /^\d+\.\d+\.\d+$/);
+  const base = `import{a}from"${BASE_MODULE}";`;
+  assert.doesNotThrow(() => assertOnlyBaseImport(base + 'export{a as b};', 'import'));
+  for (const text of ['export{b};', base + 'import"./other.js";', base + 'import("./agentic-base-data-view.js")', base + 'export{c}from"./other.js";',
+    base + 'import{d}from"https://example.invalid/base.js";']) assert.throws(() => assertOnlyBaseImport(text, 'refused'), /refused/, text);
 });
 
 test('release pin requires a clean committed native Graph source', () => {

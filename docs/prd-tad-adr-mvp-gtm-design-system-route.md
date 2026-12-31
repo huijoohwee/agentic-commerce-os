@@ -34,9 +34,10 @@ willingness to pay.
 
 - Pages project `agentic-design-system` owns the static files; AOS owns the only edge route and
   forwards read-only requests to that Pages origin.
-- Publish only the nine-file allowlist pinned in
-  `config/design-system-static-release.json`. Keep the registry, review inventory, and private
-  build manifest out of the public snapshot.
+- Publish only the files that the pinned page names in its own offline list, plus the few that
+  `scripts/design-system-release.mjs` adds. `config/design-system-static-release.json` pins each
+  file's hash. Keep the registry, review inventory, and private build manifest out of the public
+  snapshot. A component that the page gains needs no edit in Commerce.
 - Use the verified MIT source license and the committed third-party notices. No package is loaded
   from a CDN at runtime.
 - Keep the route Worker stateless: no D1, KV, R2, Durable Object, analytics, model, or cookie

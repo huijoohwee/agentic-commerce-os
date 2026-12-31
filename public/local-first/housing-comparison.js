@@ -48,7 +48,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', warmHousingOfflineAssets, { once: true })
   warmHousingOfflineAssets()
 }
-const baseViewCss = new URL('./agentic-base-data-view.css?v=base-0cd7602-multi-dimensional-table-v1', import.meta.url).href
+const baseViewCss = new URL('./agentic-base-data-view.css', import.meta.url).href
 let state, live = false, saved = readSaved(), activeHash = 'housing', importTicket = 0, photoAssets = new Map(), photoIndexes = new Map(), tableAdapter, tableHandle, tableViewState, tableGeneration = 0
 const freshState = () => ({ destination: createDestinationComparison(updateComparisonDimensions, SAMPLE_LISTINGS.map(item => item.id)), profile: null, listings: SAMPLE_LISTINGS.map(item => structuredClone(item)), selected: SAMPLE_LISTINGS.slice(0, 3).map(item => item.id), priorities: [], manualIds: new Set(), query: '', dimensionQuery: '', savedOnly: false, editingId: null, inputsOpen: false, contextOpen: true, listingsOpen: true, orientation: 'columns' })
 const orientationStatus = orientation => orientation === 'columns'
@@ -58,7 +58,7 @@ const statusLine = text => `<p class="housing-status" data-housing-global-status
 function currentListing(id) { return state.listings.find(item => item.id === id) }
 export const prepareHousingStyles = prepareViewStylesheet(new URL('./housing-comparison.css', import.meta.url))
 function loadTableAdapter() {
-  tableAdapter ??= import('./agentic-base-data-view.js?v=base-0cd7602-multi-dimensional-table-v1').catch(error => { tableAdapter = null; throw error })
+  tableAdapter ??= import('./agentic-base-data-view.js').catch(error => { tableAdapter = null; throw error })
   return tableAdapter
 }
 function comparisonScroller(region = root.querySelector('.housing-comparison-table-scroll')) {
