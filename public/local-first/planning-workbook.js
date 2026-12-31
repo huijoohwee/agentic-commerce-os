@@ -1,9 +1,9 @@
-import { addressOf } from './schema.mjs';
+import { CURRENCIES, addressOf } from './schema.mjs';
 import { createOfficeWorkbook } from './workbook-model.mjs';
 import { OFFICE_CONTRACT, evaluateOfficeWorkbook } from './formula-engine.mjs';
-import { exportSheetCsv, exportWorkbookXlsx, importSheetCsv, importWorkbookXlsx } from './exchange.mjs';
+import { exportSheetCsv, exportWorkbookXlsx, importSheetCsv, importWorkbookXlsx, openArchive } from './exchange.mjs';
 import { COMPANY_INPUTS, METRICS, OFFER_INPUTS } from './planning-catalog.js';
-import { actualAt, cohortCount, monthAt, projectPlan } from './planning-model.js';
+import { COMPANY_RULES, RATIOS, SEGMENT_RULES, actualAt, cohortCount, monthAt, projectPlan } from './planning-model.js';
 import { createWorkbookFacade } from './facade.mjs';
 
 const SHEETS = Object.freeze(['Volume & Revenue', 'Assumptions', 'Financial Statements', 'Cohort Retention', 'Ledger', 'Actuals']);
@@ -12,7 +12,12 @@ const cell = value => value == null ? null : typeof value === 'number'
   ? (Number.isFinite(value) ? { type: 'number', value } : null)
   : typeof value === 'boolean' ? { type: 'boolean', value } : { type: 'text', value: String(value) };
 const put = (cells, row, column, value) => { const c = cell(value); if (c) cells[addressOf(row, column)] = c; };
-const metricFormat = unit => unit === 'money' ? 'currency' : unit === '%' ? 'percent' : unit === 'count' ? 'integer' : 'decimal2';
+/** Money cells name their currency, such as [$MYR] #,##0.00, so a file can never pass for dollars. */
+const moneyFormat = currency => { const decimals = CURRENCIES[currency]?.decimals ?? 2; return `[$${currency}] #,##0${decimals ? '.' + '0'.repeat(decimals) : ''}`; };
+const metricFormat = (unit, currency) => unit === 'money' ? moneyFormat(currency) : unit === '%' ? 'percent' : unit === 'count' ? 'integer' : 'decimal2';
+// The plan holds 25% as 25. Excel holds it as 0.25. The unit label says which one a file uses.
+const EXCEL_PERCENT = '% (0.25 = 25%)', PLAN_PERCENT = '%';
+const toExcelPercent = value => Number((value / 100).toPrecision(15)), toPlanPercent = value => Number((value * 100).toPrecision(15));
 const dateStart = period => Date.parse(`${period}-01T00:00:00Z`);
 const monthEnd = period => dateStart(monthAt(period, 1));
 
@@ -25,11 +30,12 @@ function sheetRows(name, matrix, { columns = 26, styles = {} } = {}) {
 function assumptionsSheet(plan) {
   const cells = {}, styles = {}, driverRows = new Map();
   const rows = [['Scope', 'Offer ID', 'Driver', 'Value', 'Unit']];
+  rows.push(['plan', '', 'currency', plan.currency, 'ISO code']);
   const add = (scope, id, driver, value, spec) => {
-    const row = rows.length;
-    rows.push([scope, id, driver, value, spec.unit]);
+    const row = rows.length, percent = spec.unit === '%';
+    rows.push([scope, id, driver, percent ? toExcelPercent(value) : value, percent ? EXCEL_PERCENT : spec.unit]);
     driverRows.set(`${scope}:${id}:${driver}`, row);
-    styles[addressOf(row, 3)] = { numfmt: metricFormat(spec.unit) };
+    styles[addressOf(row, 3)] = { numfmt: metricFormat(spec.unit, plan.currency) };
   };
   for (const [driver, spec] of Object.entries(COMPANY_INPUTS)) add('company', '', driver, plan.company[driver], spec);
   for (const offer of plan.segments) for (const [driver, spec] of Object.entries(OFFER_INPUTS)) add('offer', offer.id, driver, offer[driver], spec);
@@ -37,69 +43,72 @@ function assumptionsSheet(plan) {
   return { sheet: { sheetId: 'assumptions', name: 'Assumptions', rows: rows.length, columns: 5, cells, styles }, driverRows };
 }
 
-function buildVolumeSheet(plan, months, assumptions) {
-  const keys = Object.keys(METRICS), rows = [['Metric', ...months.map(month => month.period)]], definitions = [];
-  const parentRows = new Map(), segmentRows = new Map();
-  for (const key of keys) {
-    parentRows.set(key, rows.length);
-    definitions.push({ kind: 'parent', key, row: rows.length });
-    rows.push([METRICS[key].label, ...months.map(month => month.data[key] ?? null)]);
-    const visible = months[0].segments.filter(offer => Object.hasOwn(offer.data, key));
-    if (!visible.length) continue;
-    for (const offer of visible) {
-      const row = rows.length;
-      segmentRows.set(`${key}:${offer.id}`, row);
-      definitions.push({ kind: 'offer', key, row, offer });
-      rows.push([`  ${offer.label} · ${METRICS[key].label}`, ...months.map(month => month.segments.find(s => s.id === offer.id)?.data[key] ?? null)]);
-    }
-  }
-  const cells = {}, styles = {};
-  rows.forEach((row, r) => row.forEach((value, c) => put(cells, r, c, value)));
-  const formula = (row, column, expression) => { cells[addressOf(row, column)] = { type: 'formula', value: expression }; };
-  for (const def of definitions) {
-    const spec = METRICS[def.key];
-    if (def.kind === 'offer') {
-      const activeRow = segmentRows.get(`active:${def.offer.id}`);
-      const priceRow = assumptions.driverRows.get(`offer:${def.offer.id}:price`);
-      const costRow = assumptions.driverRows.get(`offer:${def.offer.id}:cost`);
-      for (let c = 1; c <= months.length; c++) {
-        const ref = addressOf(def.row, c), active = activeRow === undefined ? null : addressOf(activeRow, c);
-        if (def.key === 'recurring' && active && priceRow !== undefined) formula(def.row, c, `=${active}*Assumptions!D${priceRow + 1}`);
-        else if (def.key === 'service' && active && costRow !== undefined) formula(def.row, c, `=${active}*Assumptions!D${costRow + 1}`);
-        else if (def.key === 'runRate' && segmentRows.has(`recurring:${def.offer.id}`)) formula(def.row, c, `=${addressOf(segmentRows.get(`recurring:${def.offer.id}`), c)}*12`);
-        else if (def.key === 'margin' && segmentRows.has(`recurring:${def.offer.id}`) && segmentRows.has(`service:${def.offer.id}`)) {
-          formula(def.row, c, `=${addressOf(segmentRows.get(`recurring:${def.offer.id}`), c)}-${addressOf(segmentRows.get(`service:${def.offer.id}`), c)}`);
-        } else if (def.key === 'arpu' && segmentRows.has(`recurring:${def.offer.id}`) && active) {
-          formula(def.row, c, `=IF(${active}=0,0,${addressOf(segmentRows.get(`recurring:${def.offer.id}`), c)}/${active})`);
-        }
-        if (spec.unit === 'money' || spec.unit === '%' || spec.unit === 'count') styles[ref] = { numfmt: metricFormat(spec.unit) };
-      }
-      continue;
-    }
-    const childRows = months[0].segments.map(s => segmentRows.get(`${def.key}:${s.id}`)).filter(Number.isInteger);
-    for (let c = 1; c <= months.length; c++) {
-      const ref = addressOf(def.row, c);
-      if (childRows.length && ['sum', 'last', 'first'].includes(spec.aggregation)) {
-        formula(def.row, c, `=SUM(${addressOf(childRows[0], c)}:${addressOf(childRows.at(-1), c)})`);
-      } else if (def.key === 'runRate' && parentRows.has('recurring')) {
-        formula(def.row, c, `=${addressOf(parentRows.get('recurring'), c)}*12`);
-      } else if (def.key === 'margin' && parentRows.has('recurring') && parentRows.has('service')) {
-        formula(def.row, c, `=${addressOf(parentRows.get('recurring'), c)}-${addressOf(parentRows.get('service'), c)}`);
-      } else if (def.key === 'arpu' && parentRows.has('active') && parentRows.has('recurring')) {
-        const active = addressOf(parentRows.get('active'), c), recurring = addressOf(parentRows.get('recurring'), c);
-        formula(def.row, c, `=IF(${active}=0,0,${recurring}/${active})`);
-      } else if (def.key === 'marginRate' && parentRows.has('recurring') && parentRows.has('margin')) {
-        const recurring = addressOf(parentRows.get('recurring'), c), margin = addressOf(parentRows.get('margin'), c);
-        formula(def.row, c, `=IF(${recurring}=0,0,${margin}/${recurring}*100)`);
-      }
-      if (spec.unit === 'money' || spec.unit === '%' || spec.unit === 'count') styles[ref] = { numfmt: metricFormat(spec.unit) };
-    }
-  }
-  for (let r = 0; r < rows.length; r++) styles[addressOf(r, 0)] = { bold: definitions.some(d => d.kind === 'parent' && d.row === r) };
-  return { sheet: { sheetId: 'volume_revenue', name: 'Volume & Revenue', rows: rows.length, columns: 26, cells, styles }, parentRows, segmentRows };
+const PERCENT_KEYS = new Set(Object.entries({ ...OFFER_INPUTS, ...COMPANY_INPUTS }).filter(([, spec]) => spec.unit === '%').map(([key]) => key));
+/** Write one of the plan's own rules as an Excel formula. Percentages are already fractions there, so the rule's 100 falls away. */
+function excelFormula(key, rule, resolve) {
+  const percent = METRICS[key]?.unit === '%', text = percent ? rule.replace(/ \* 100$/, '') : rule;
+  const body = text.replace(/\b([a-z]\w*)\b( \/ 100)?/gi, (_, name, scale) => PERCENT_KEYS.has(name) ? (scale ? resolve(name) : `(${resolve(name)}*100)`) : resolve(name) + (scale ?? ''));
+  return Object.hasOwn(RATIOS, key) ? `=IFERROR(${body},"")` : `=${body}`;
 }
 
-function statementsSheet(months, volume) {
+function buildVolumeSheet(plan, months, assumptions) {
+  const keys = Object.keys(METRICS), rows = [['Metric', ...months.map(month => month.period)]], cells = {}, styles = {};
+  const rowKeys = [null], parentRows = new Map(), segmentRows = new Map(), offers = months[0].segments;
+  const driver = (scope, id, name) => `Assumptions!$D$${assumptions.driverRows.get(`${scope}:${id}:${name}`) + 1}`;
+  const company = name => driver('company', '', name);
+  for (const key of keys) {
+    // A row the owner replaced with a formula of their own keeps its calculated values, and its label says so.
+    const used = months[0].formulas[key]?.expression, custom = used !== undefined && used !== COMPANY_RULES[key] && !used.startsWith('Sum across offers') && key !== 'runway';
+    parentRows.set(key, { row: rows.length, typed: custom });
+    rowKeys.push(key);
+    rows.push([METRICS[key].label + (custom ? ' (custom formula, fixed values)' : ''), ...months.map(month => month.data[key] ?? null)]);
+    styles[addressOf(rows.length - 1, 0)] = { bold: true };
+    offers.forEach((offer, index) => {
+      if (!Object.hasOwn(offer.data, key)) return;
+      const typed = Object.hasOwn(SEGMENT_RULES, key) && offer.formulas[key]?.expression !== SEGMENT_RULES[key];
+      segmentRows.set(`${key}:${offer.id}`, { row: rows.length, typed });
+      rowKeys.push(key);
+      rows.push([`  ${offer.label} · ${METRICS[key].label}${typed ? ' (custom formula, fixed values)' : ''}`, ...months.map(month => month.segments[index].data[key] ?? null)]);
+    });
+  }
+  const monthRow = rows.length;
+  rows.push(['Month number', ...months.map((_, index) => index + 1)]);
+  rows.forEach((row, r) => row.forEach((value, c) => put(cells, r, c, METRICS[rowKeys[r]]?.unit === '%' && typeof value === 'number' ? toExcelPercent(value) : value)));
+
+  const write = (entry, c, formula) => { if (!entry.typed) cells[addressOf(entry.row, c)] = { type: 'formula', value: formula }; };
+  // "cash / burn" or "cash / (burn + capex)": the model states its own divisor, so both always agree.
+  const spending = /^cash \/ (\(.+?\)|\w+)/.exec(months[0].formulas.runway.forecastFormula)[1];
+  for (let c = 1; c <= months.length; c++) {
+    const first = c === 1, month = addressOf(monthRow, c);
+    if (!first) cells[month] = { type: 'formula', value: `=${addressOf(monthRow, c - 1)}+1` };
+    const parent = (key, column = c) => addressOf(parentRows.get(key).row, column);
+    for (const offer of offers) {
+      const at = (key, column = c) => addressOf(segmentRows.get(`${key}:${offer.id}`).row, column), input = name => driver('offer', offer.id, name);
+      const inputs = { priorCohort: () => first ? at('opening') : at('original', c - 1), unitAcquisition: () => input('cac'), price: () => input('price'), cost: () => input('cost'), convert: () => input('convert'), churn: () => input('churn') };
+      write(segmentRows.get(`opening:${offer.id}`), c, first ? `=${input('opening')}` : `=${at('active', c - 1)}`);
+      write(segmentRows.get(`leads:${offer.id}`), c, first ? `=${input('leads')}` : `=${at('leads', c - 1)}*(1+${input('growth')})`);
+      for (const [key, rule] of Object.entries(SEGMENT_RULES)) write(segmentRows.get(`${key}:${offer.id}`), c, excelFormula(key, rule, name => inputs[name]?.() ?? at(name)));
+    }
+    const prior = (key, opening) => () => first ? opening : parent(key, c - 1);
+    const inputs = { wages: () => company('wages'), receivable: () => company('receivable'), payable: () => company('payable'), priorAr: prior('ar', '0'), priorAp: prior('ap', '0'),
+      priorCash: prior('cash', company('openingCash')), priorEquity: prior('equity', company('openingCash')), priorEquipment: prior('equipment', '0') };
+    const resolve = name => inputs[name]?.() ?? parent(name), divisor = spending.replace(/[a-z]\w*/gi, resolve);
+    const direct = {
+      staff: `=${company('staff')}+IF(${month}>=${company('hiring')},${company('hires')},0)`, tools: `=${company('tools')}`, overhead: `=${company('overhead')}`, capex: `=${company('capex')}`,
+      funding: `=IF(${month}=${company('funding')},${company('finance')},0)`, check: `=ROUND(${parent('assets')}-${parent('liabilitiesEquity')},6)`, runway: `=IF(${divisor}>0,MAX(0,${parent('cash')})/${divisor},"")`,
+    };
+    for (const key of keys) {
+      const offerRows = offers.map(offer => segmentRows.get(`${key}:${offer.id}`)?.row).filter(Number.isInteger);
+      if (direct[key]) write(parentRows.get(key), c, direct[key]);
+      else if (Object.hasOwn(COMPANY_RULES, key)) write(parentRows.get(key), c, excelFormula(key, COMPANY_RULES[key], resolve));
+      else if (offerRows.length) write(parentRows.get(key), c, `=SUM(${addressOf(offerRows[0], c)}:${addressOf(offerRows.at(-1), c)})`);
+    }
+    rowKeys.forEach((key, r) => { if (key) styles[addressOf(r, c)] = { numfmt: metricFormat(METRICS[key].unit, plan.currency) }; });
+  }
+  return { sheet: { sheetId: 'volume_revenue', name: 'Volume & Revenue', rows: rows.length, columns: 26, cells, styles }, parentRows: new Map([...parentRows].map(([key, entry]) => [key, entry.row])), addedRows: new Map(offers.map(offer => [offer.id, segmentRows.get(`added:${offer.id}`).row])), churn: id => driver('offer', id, 'churn') };
+}
+
+function statementsSheet(plan, months, volume) {
   const keys = ['recurring', 'service', 'margin', 'opex', 'result', 'receipts', 'paid', 'burn', 'cashFlow', 'cash', 'assets', 'liabilitiesEquity', 'check'];
   const rows = [['Financial metric', ...months.map(month => month.period)]], rowByKey = new Map(), cells = {}, styles = {};
   for (const key of keys) {
@@ -112,21 +121,25 @@ function statementsSheet(months, volume) {
     for (let c = 1; c <= months.length; c++) {
       if (key === 'check') {
         const assets = addressOf(rowByKey.get('assets'), c), le = addressOf(rowByKey.get('liabilitiesEquity'), c);
-        cells[addressOf(row, c)] = { type: 'formula', value: `=${assets}-${le}` };
+        cells[addressOf(row, c)] = { type: 'formula', value: `=ROUND(${assets}-${le},6)` };
       } else if (sourceRow !== undefined) {
         cells[addressOf(row, c)] = { type: 'formula', value: `='Volume & Revenue'!${addressOf(sourceRow, c)}` };
       }
-      const unit = METRICS[key].unit;
-      if (unit === 'money' || unit === '%' || unit === 'count') styles[addressOf(row, c)] = { numfmt: metricFormat(unit) };
+      styles[addressOf(row, c)] = { numfmt: metricFormat(METRICS[key].unit, plan.currency) };
     }
   }
   return { sheet: { sheetId: 'financial_statements', name: 'Financial Statements', rows: rows.length, columns: 26, cells, styles }, rowByKey };
 }
 
-function cohortSheet(plan, months) {
+function cohortSheet(plan, months, volume) {
   const periods = months.map(month => month.period), rows = [['Entry month', ...periods]];
   for (let cohort = 0; cohort < months.length; cohort++) rows.push([periods[cohort], ...months.map((_, period) => cohortCount(months, cohort, period))]);
-  return sheetRows('Cohort Retention', rows);
+  const sheet = sheetRows('Cohort Retention', rows);
+  // One row and one column in from the corner, so the column less the row is the number of months since joining.
+  for (let cohort = 0; cohort < months.length; cohort++) for (let period = cohort; period < months.length; period++) {
+    sheet.cells[addressOf(cohort + 1, period + 1)] = { type: 'formula', value: '=' + [...volume.addedRows].map(([id, row]) => `'Volume & Revenue'!${addressOf(row, cohort + 1)}*(1-${volume.churn(id)})^(COLUMN()-ROW())`).join('+') };
+  }
+  return sheet;
 }
 
 function ledgerSheet(plan) {
@@ -142,10 +155,10 @@ function actualsSheet(plan, months) {
 }
 
 export function buildPlanningWorkbook(plan) {
-  const months = projectPlan(plan), assumptions = assumptionsSheet(plan), volume = buildVolumeSheet(plan, months, assumptions), statements = statementsSheet(months, volume);
+  const months = projectPlan(plan), assumptions = assumptionsSheet(plan), volume = buildVolumeSheet(plan, months, assumptions), statements = statementsSheet(plan, months, volume);
   const workbook = createOfficeWorkbook({
     contract: OFFICE_CONTRACT, workbookId: `planning_${plan.id}`, name: plan.name,
-    sheets: [volume.sheet, assumptions.sheet, statements.sheet, cohortSheet(plan, months), ledgerSheet(plan), actualsSheet(plan, months)],
+    sheets: [volume.sheet, assumptions.sheet, statements.sheet, cohortSheet(plan, months, volume), ledgerSheet(plan), actualsSheet(plan, months)],
   });
   const facade = createWorkbookFacade(workbook), book = facade.getActiveWorkbook();
   const assumptionTab = book.getSheetByName('Assumptions');
@@ -182,25 +195,56 @@ function tableRows(sheet, evaluated) {
   return rows;
 }
 
+const LAYOUTS = Object.freeze({
+  Assumptions: ['Scope', 'Offer ID', 'Driver', 'Value', 'Unit'], Actuals: ['Period', 'Metric', 'Value'],
+  Ledger: ['Date', 'Period', 'Account', 'Metric', 'Description', 'Amount', 'Offer ID'],
+});
+/** The sheets this plan can read. A file with none of them is refused, because importing it would change nothing. */
+function planningSheets(workbook) {
+  const found = {};
+  for (const [name, header] of Object.entries(LAYOUTS)) {
+    const sheet = workbook.sheetOrder.map(id => workbook.sheets[id]).find(item => item.name === name);
+    if (!sheet) continue;
+    if (header.some((label, column) => sheet.cells[addressOf(0, column)]?.value !== label)) {
+      throw Error(`The ${name} sheet is empty or laid out differently from this plan's download. Nothing was imported.`);
+    }
+    found[name] = sheet;
+  }
+  if (!Object.keys(found).length) throw Error('This file has no Assumptions, Actuals or Ledger sheet from this plan. Nothing was imported. Download the Excel file here, edit that copy and import it.');
+  return found;
+}
+
+/** A percentage in the plan's own scale, whichever scale the file uses. */
+function percentInput(raw, unit, style, row) {
+  if (unit === EXCEL_PERCENT) return toPlanPercent(raw);
+  if (unit !== PLAN_PERCENT) throw Error(`Keep the Unit column on assumption row ${row}. It says how the percentage is written. Nothing was imported.`);
+  if (style?.numfmt === 'percent') throw Error('This Excel file was downloaded before percentages were corrected, so 25% could be read as 0.25%. Download it again and repeat your edits. Nothing was imported.');
+  return raw;
+}
+
 function importAssumptions(plan, sheet, evaluated) {
   if (!sheet) return;
   const rows = tableRows(sheet, evaluated);
   for (const [index, row] of rows.entries()) {
-    const [scope, id, driver, raw] = row;
-    if (!driver || raw === null || raw === '') continue;
+    const [scope, id, driver, raw, unit] = row;
+    if (!driver) continue;
+    if (raw === null || raw === '') throw Error(`The ${driver} value on assumption row ${index + 2} is blank. Nothing was imported.`);
+    if (scope === 'plan' && driver === 'currency') {
+      if (raw !== plan.currency) throw Error(`This file is in ${raw} and this plan uses ${plan.currency}. Nothing was imported, because amounts are never converted.`);
+      continue;
+    }
     const spec = scope === 'company' ? COMPANY_INPUTS[driver] : scope === 'offer' ? OFFER_INPUTS[driver] : null;
     if (!spec) throw Error(`Unsupported assumption driver on row ${index + 2}: ${driver}`);
-    const value = typeof raw === 'number' ? raw : Number(raw);
+    const number = typeof raw === 'number' ? raw : Number(raw), percent = spec.unit === '%';
+    const value = percent ? percentInput(number, unit, sheet.styles?.[addressOf(index + 1, 3)], index + 2) : number;
     const min = spec.unit === 'period' ? 1 : 0;
     if (!Number.isFinite(value) || value < min || value > spec.max || (['period', 'count'].includes(spec.unit) && !Number.isInteger(value))) {
-      throw Error(`Invalid ${driver} assumption on row ${index + 2}`);
+      throw Error(`Invalid ${driver} assumption on row ${index + 2}${percent ? `. Write a percentage up to ${spec.max}%, such as 25% or 0.25` : ''}`);
     }
-    if (scope === 'company') plan.company[driver] = value;
-    else {
-      const offer = plan.segments.find(segment => segment.id === id);
-      if (!offer) throw Error(`Unknown offer id on assumption row ${index + 2}: ${id}`);
-      offer[driver] = value;
-    }
+    const owner = scope === 'company' ? plan.company : plan.segments.find(segment => segment.id === id);
+    if (!owner) throw Error(`Unknown offer id on assumption row ${index + 2}: ${id}`);
+    // An unedited percentage keeps the plan's exact figure.
+    if (!percent || unit !== EXCEL_PERCENT || number !== toExcelPercent(owner[driver])) owner[driver] = value;
   }
 }
 
@@ -234,7 +278,7 @@ function importLedger(plan, sheet, evaluated) {
   const rows = tableRows(sheet, evaluated), entries = [];
   for (const [index, [date, period, account, metric, description, rawAmount, segmentId]] of rows.entries()) {
     if (!date) continue;
-    const amount = typeof rawAmount === 'number' ? rawAmount : Number(rawAmount);
+    const amount = typeof rawAmount === 'number' ? rawAmount : rawAmount === null || rawAmount === '' ? NaN : Number(rawAmount);
     if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(date)) || !Number.isFinite(amount) || !Object.hasOwn(METRICS, metric)) {
       throw Error(`Invalid ledger row ${index + 2}`);
     }
@@ -246,16 +290,17 @@ function importLedger(plan, sheet, evaluated) {
 
 export function applyPlanningWorkbook(plan, workbook) {
   if (workbook?.contract !== OFFICE_CONTRACT) throw Error('Import is not a supported planning workbook');
-  const next = structuredClone(plan), evaluated = evaluateOfficeWorkbook(workbook);
-  importAssumptions(next, workbook.sheetOrder.map(id => workbook.sheets[id]).find(sheet => sheet.name === 'Assumptions'), evaluated);
-  importActuals(next, workbook.sheetOrder.map(id => workbook.sheets[id]).find(sheet => sheet.name === 'Actuals'), evaluated);
-  importLedger(next, workbook.sheetOrder.map(id => workbook.sheets[id]).find(sheet => sheet.name === 'Ledger'), evaluated);
+  const sheets = planningSheets(workbook), next = structuredClone(plan), evaluated = evaluateOfficeWorkbook(workbook);
+  importAssumptions(next, sheets.Assumptions, evaluated);
+  importActuals(next, sheets.Actuals, evaluated);
+  importLedger(next, sheets.Ledger, evaluated);
   projectPlan(next);
   return next;
 }
 
-export function importPlanningWorkbook(bytes, plan) {
-  return applyPlanningWorkbook(plan, importWorkbookXlsx(bytes, { name: plan.name }));
+/** Excel and most other apps compress their files, so the archive is unpacked first. */
+export async function importPlanningWorkbook(bytes, plan) {
+  return applyPlanningWorkbook(plan, importWorkbookXlsx(await openArchive(bytes), { name: plan.name }));
 }
 
 export function importPlanningCsv(text, sheetName, plan) {
