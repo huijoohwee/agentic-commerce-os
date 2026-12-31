@@ -1,6 +1,6 @@
 {
   "schema": "agentic-graph/data-view-artifact/v1",
-  "sourceRevision": "6886506a0b34910a285c620aaa2fd1b144d014ae",
+  "sourceRevision": "4c675a88b5d1882a132a4f5c5a9af49dac5b0fc6",
   "sourceDirty": false,
   "entry": "canvas/src/features/markdown/ui/dataViewBrowserAdapter.tsx",
   "browserExport": "mountDataView",
@@ -36,7 +36,7 @@
       "license": "MIT"
     }
   ],
-  "inputDigest": "cdc3a17b66d07729f234825eeaeac5595fc6888fc3ed4f8ce4cc97450d199b91",
+  "inputDigest": "f3a3f4e652fc189c758dcf62efc491b08d0372ddffe5fd3e392abcec9f402165",
   "inputs": [
     {"path":"canvas/package.json","bytes":14637,"sha256":"39b820a0a6e823dc7293232b4a67225eeba4d961f814fc603cf7479cd624aabc"},
     {"path":"canvas/scripts/build-data-view-adapter.mjs","bytes":21460,"sha256":"09e61a7ef134579559c1a24e8c3812d6e674a1db7abff4ca413ab39d89c7aa08"},
@@ -52,7 +52,7 @@
     {"path":"canvas/src/styles/shared-ui-profile.css","bytes":35337,"sha256":"18684ccd9ed1734956c9b3bb478a2b78ea98edbc9f1778cecaac5a112443b9a3"},
     {"path":"canvas/src/styles/shared-ui-profile.pin.json","bytes":889,"sha256":"14128ddbeacb079bd616a30546482919995b6e081fac716a0bd6f1aeb98db083"},
     {"path":"canvas/src/styles/tailwind-theme.css","bytes":1309,"sha256":"4f2984eb181ffd7c0600f3df41e46c2e6b28ad6d3fb8a536b8f7618e3f2667a7"},
-    {"path":"grph-shared/package.json","bytes":21581,"sha256":"6694f34aa40ba5b52a07a0898711c92bc2bbae30312c9db4f30594b2ae7e477a"},
+    {"path":"grph-shared/package.json","bytes":22611,"sha256":"d722ba2e83ff7d26ab953c9300198fa2555e88bcb6007387ff100e54fcb2c317"},
     {"path":"grph-shared/src/ui/design-runtime-profile.json","bytes":15130,"sha256":"a53204db4dc5a5b6c4ab9ae4e67983f1cd897474165a280fb2587b5a4824608b"},
     {"path":"grph-shared/src/ui/graph-profile.json","bytes":26594,"sha256":"6ee8a528c69d1f299a5b1a6dc5695bb81efa7770dd96c58dab4ace8de14daca6"},
     {"path":"grph-shared/src/ui/graph-profile.pin.json","bytes":820,"sha256":"11af3090f701a2fb66484e14175b61b14d6416faa07264bbd9230ddfc6df07b4"},
@@ -99,7 +99,7 @@
     {"path":"node_modules/tailwindcss/preflight.css","bytes":8489,"sha256":"ace8310eed6dc5568a56fc16e1d695cf58da7528d81d66d81649e93cce644df6"},
     {"path":"node_modules/tailwindcss/theme.css","bytes":19586,"sha256":"443d7af364200f8ec8352dc78e39485a118a1840d498c97967bf0ae402b39167"},
     {"path":"package-lock.json","bytes":645593,"sha256":"2ad444d66abf35cea83c2747461de4e4bd0ab7da715807ca74b2aab4289f6b14"},
-    {"path":"package.json","bytes":52060,"sha256":"c7b8d1e60f6fb199ef1f0ed7e506ef08669e3163b9664c9b9bdf509265f6bd06"}
+    {"path":"package.json","bytes":52154,"sha256":"579ab20008f9abf0a4fd8c882ef2b68ca78f4d957590eb5b749f53f8bad51be2"}
   ],
   "outputs": [
     {

@@ -2,7 +2,7 @@
   "schema": "agentic-base/consumer-artifact/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-base",
-    "revision": "250691746a8c1d8563ea965183558d006331c8b7",
+    "revision": "434adef53f31d9cd7e5684e963d899dfd8dfff5f",
     "sourceDirty": false,
     "package": "@agentic-base/views-react",
     "packageVersion": "0.1.0",
