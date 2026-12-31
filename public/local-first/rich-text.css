@@ -10,7 +10,6 @@
 .agentic-color-spectrum { position:relative; display:block; inline-size:100%; block-size:128px; min-block-size:128px; padding:0; border:var(--agentic-control-border); border-radius:var(--agentic-control-radius); touch-action:none; background-image:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent); }
 .agentic-color-spectrum-marker { position:absolute; display:block; inline-size:6px; block-size:6px; border:1px solid #fff; border-radius:50%; transform:translate(-50%,-50%); }
 .agentic-color-channel { display:grid; grid-template-columns:3rem minmax(0,1fr); align-items:center; gap:var(--agentic-control-padding-inline); }
-.agentic-color-hue { min-inline-size:0; inline-size:100%; min-block-size:var(--agentic-control-height); accent-color:var(--kg-accent); }
 .agentic-color-swatches { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:0; padding:0; list-style:none; }
 .agentic-color-swatches li { min-inline-size:0; }
 .agentic-color-swatch { display:block; inline-size:100%; block-size:var(--agentic-control-height); border:var(--agentic-control-border); border-radius:var(--agentic-control-radius); }

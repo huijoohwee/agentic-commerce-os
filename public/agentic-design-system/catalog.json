@@ -173,7 +173,7 @@
         "id": "agentic-design-system",
         "name": "Agentic Design System",
         "repository": "github.com/huijoohwee/agentic-design-system",
-        "revision": "6d61a8b287bf6ab3b354a967bc7dbfc25d757bb9",
+        "revision": "03e73d0edc2bb2cdd054fbe8113645a39357a89a",
         "scopes": [
           "shared-ui"
         ],
@@ -183,7 +183,7 @@
           {
             "path": "site/tokens/shared-ui-profile.json",
             "kind": "native",
-            "digest": "sha256:75a71feaf1b8141f42d7b92357dbc5dbc950250ed156cb849ff6ef5a2efcc1f1"
+            "digest": "sha256:742877b9fc946f52b36c1ca7a6863c9cd1fb6552c23293c383954bc0771bdb7c"
           }
         ]
       }
@@ -265,7 +265,7 @@
         "consumerPins": [],
         "projection": {
           "path": "./vendor/base-profile.css",
-          "digest": "sha256:d7b34f1b882c972c4b2ec882688550ce2de1ceb43099ea9bc9035e4584140b2b"
+          "digest": "sha256:f5c2dbe5cced6f288bfa56b466edc83f8e21111c7b3a23692906bbb95153ce45"
         }
       },
       {
@@ -302,9 +302,9 @@
         "name": "Shared UI profile",
         "owner": "github.com/huijoohwee/agentic-design-system",
         "repository": "github.com/huijoohwee/agentic-design-system",
-        "revision": "6d61a8b287bf6ab3b354a967bc7dbfc25d757bb9",
+        "revision": "03e73d0edc2bb2cdd054fbe8113645a39357a89a",
         "source": "./tokens/shared-ui-profile.json",
-        "digest": "sha256:75a71feaf1b8141f42d7b92357dbc5dbc950250ed156cb849ff6ef5a2efcc1f1",
+        "digest": "sha256:742877b9fc946f52b36c1ca7a6863c9cd1fb6552c23293c383954bc0771bdb7c",
         "scope": [
           "shared-interface"
         ],
@@ -322,7 +322,7 @@
         "consumerPins": [],
         "projection": {
           "path": "./vendor/shared-ui-profile.css",
-          "digest": "sha256:18684ccd9ed1734956c9b3bb478a2b78ea98edbc9f1778cecaac5a112443b9a3"
+          "digest": "sha256:7d67b770194f41cec6aa4084de16c9b8681bf77facb70355d906f3097a5be037"
         }
       }
     ]
@@ -330,7 +330,7 @@
   "iconLibrary": {
     "schema": "agentic-design-system/icon-library/v1",
     "path": "icons.json",
-    "version": "1.7.0",
-    "digest": "sha256:3f6f257c079ca0b0d04db00f36001a6eaeeb78ca92c740186bb3c3c3244083ac"
+    "version": "1.8.0",
+    "digest": "sha256:a4c50a681d6b40dbe2e109efad7941f70253c3ca3399a574c21d96997e1011a3"
   }
 }
