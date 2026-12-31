@@ -26,6 +26,9 @@ test('the router skill stays portable and is registered in every plugin manifest
   const frontmatter = text.match(/^---\n([\s\S]*?)\n---\n/u)?.[1] ?? ''
   assert.deepEqual(frontmatter.split('\n').map(line => line.split(':')[0]), ['name', 'description'])
   assert.match(frontmatter, /^name: msme-router$/mu)
+  // Open questions belong to whichever skill already guides the owner, so two routers never answer the same one.
+  assert.doesNotMatch(frontmatter, /what can you do|where do I start|open requests/iu)
+  assert.match(frontmatter, /skip when another installed skill already guides this owner/u)
 
   assert.ok(JSON.parse(read('plugins/agentic-msme-mcp/plugin.json')).skills.includes('../../skills/msme-router'))
   assert.ok(JSON.parse(read('.cursor-plugin/plugin.json')).skills.includes('skills/msme-router'))

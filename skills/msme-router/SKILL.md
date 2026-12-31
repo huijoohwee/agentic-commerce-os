@@ -1,6 +1,6 @@
 ---
 name: msme-router
-description: Route a small-business owner's plain question to the one job that fits, state what it can and cannot do, and ask before starting. Activate for open requests such as cash worries, pricing, taking over a business, finding premises, "where do I start" or "what can you do"; skip when the owner has already named a specific tool or when the task is software development.
+description: Route a small-business owner's question to the one Commerce, MSME Launch or Agentic Gateway job that fits, state what it can and cannot do, and ask before starting. Activate for planning cash, pricing an offer, recording a day's sales, checking a loan, writing a business plan, buying a business, announcing an opening, looking up a Singapore company or finding premises; skip when another installed skill already guides this owner, when the owner has named a tool, or when the task is software development.
 ---
 
 # MSME router
@@ -10,6 +10,8 @@ This skill is plain Markdown (`authority: false`) for any agent host. It chooses
 Read [the capability list](references/capabilities.json) before every answer. It is the only source for what exists. Never offer a job from memory.
 
 ## 1. Find the one job
+
+If another installed skill already guides this owner, let it lead. Offer a job from this list only when it covers something that skill does not.
 
 Match the meaning of the request to `ask`, `does` and `limits`. The phrases in `ask` are examples, so different wording can still match.
 
@@ -45,7 +47,7 @@ Start only after a yes. Then follow the target's own instructions and approval s
 
 Say so in the first sentence. Then offer the first of these that applies:
 
-1. Another skill already installed in this host whose description covers the job. Name it and ask whether to use it.
+1. Another skill already installed in this host whose description covers the job. For tax, payroll, hiring, grants and contracts, check which country it is written for. If that is not the owner's country, say what it cannot do. Name the skill and ask whether to use it.
 2. The job named in `nearest`, with what it does and what it leaves out.
 3. Nothing. Ask what the owner would like to do next.
 

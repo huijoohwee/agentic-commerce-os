@@ -1,6 +1,6 @@
 {
   "schema": "commerce/msme-capabilities/v1",
-  "asOf": "2026-12-27",
+  "asOf": "2026-12-31",
   "authority": false,
   "buckets": {"money": "Your money", "growth": "Your growth", "customers": "Your customers", "operations": "Running the business", "buying": "Buying a business", "places": "Places and premises"},
   "jobs": [
@@ -11,7 +11,7 @@
       "ask": ["Will I have enough cash next month?", "Can I cover wages?", "How long will our money last?", "Are we doing better or worse than planned?"],
       "does": "Projects cash month by month from prices, costs, staff and late payments. It compares scenarios, and compares the plan with monthly totals from the daily journal.",
       "limits": "Uses the figures entered, including opening cash. It has no pay dates and does not read a bank account. Journal totals show plan against actual but never change the forecast.",
-      "bring": "Typed figures. Journal totals are added with one button, or paste up to 250 dated ledger rows as CSV or JSON.",
+      "bring": "Typed figures. Journal totals are added with one button, or paste up to 250 dated ledger rows as CSV or JSON, each marked as money in or out.",
       "usualSource": "ledger",
       "targets": [
         {"provider": "agentic-commerce-os", "kind": "page", "name": "#vendor-planning"},
@@ -225,8 +225,17 @@
     {
       "id": "find-customers",
       "bucket": "growth",
-      "status": "not-built",
-      "ask": ["Get me more customers", "Build a list of prospects"]
+      "status": "partial",
+      "ask": ["Build a list of prospects", "Which businesses nearby could I sell to?", "Get me more customers"],
+      "does": "Finds nearby businesses whose public map record has gaps, such as no website or opening hours, and lists what to check before a call.",
+      "limits": "Finds businesses to sell to, not shoppers. A gap in the map record does not prove the business lacks the item. It contacts nobody. Each search sends the area and the kind of business to a public map service.",
+      "bring": "The kind of business you sell to and an area.",
+      "targets": [
+        {"provider": "msme-launch", "kind": "command", "name": "npm run prospects"},
+        {"provider": "msme-launch", "kind": "mcp-tool", "name": "find_prospects"},
+        {"provider": "msme-launch", "kind": "mcp-tool", "name": "audit_prospect"},
+        {"provider": "msme-launch", "kind": "mcp-tool", "name": "map_prospect_reach"}
+      ]
     },
     {
       "id": "follow-up-leads",
