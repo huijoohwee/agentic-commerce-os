@@ -213,7 +213,7 @@ function createWorkspace(host, initial) {
         onImported: (updated, file) => {
           if (JSON.stringify(updated) === JSON.stringify(plans.get(current))) say(`${file} matches this plan. Nothing changed.`);
           else { plans.set(current, updated); mark(); header(); say(`Imported ${file}. Scenario changes are unsaved.`); render(); }
-        }, onImportError: message => say(`Workbook exchange failed. ${message}`),
+        }, onImportError: message => say(`Import failed: ${message}`),
       });
     }
     content.append(bar);
