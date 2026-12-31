@@ -32,5 +32,3 @@
   color: var(--agentic-control-selected-foreground); background: var(--agentic-control-selected-background);
   border-color: var(--agentic-control-active-border-color);
 }
-.agentic-calendar-picker [aria-invalid="true"] { border-color: Mark; }
-.agentic-calendar-picker [aria-invalid="true"]:focus-visible { border-color: Mark; outline-color: Mark; }

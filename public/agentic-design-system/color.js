@@ -56,7 +56,7 @@ export function createColorPalette(root, { value, onValueChange, swatches = DEFA
   const spectrum = add(make('button', { type: 'button', class: 'agentic-color-spectrum', 'aria-label': 'Saturation and brightness', 'aria-description': 'Arrow left or right adjusts saturation; arrow up or down adjusts brightness. Hold Shift for larger steps.' }))
   const marker = make('span', { class: 'agentic-color-spectrum-marker', 'aria-hidden': 'true' }); spectrum.append(marker)
   const hueLabel = add(make('label', { class: 'agentic-color-channel' }, 'Hue'))
-  const hue = make('input', { type: 'range', class: 'agentic-color-hue', min: 0, max: 359, step: 1, 'aria-label': 'Hue' }); hueLabel.append(hue)
+  const hue = make('input', { type: 'range', class: 'agentic-slider', min: 0, max: 359, step: 1, 'aria-label': 'Hue' }); hueLabel.append(hue)
   const palette = add(make('fieldset')); palette.append(make('legend', {}, 'Palette'))
   const menu = make('menu', { class: 'agentic-color-swatches' }); palette.append(menu)
   const refresh = () => {
