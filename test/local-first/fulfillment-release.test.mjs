@@ -228,17 +228,17 @@ test('host redirects, invalid identity/body, auth failures and unknown errors st
 test('cancelled rendezvous aborts its current probe and never issues an additional request', async () => {
   for (const preAborted of [false, true]) {
     const controller = new AbortController(), evidence = [];
-    let calls = 0, requestSignal, complete;
+    let calls = 0, sent, complete;
     if (preAborted) controller.abort();
     const pending = waitForFulfillmentHost({ pins: config.pins, previousPins, bearer, signal: controller.signal,
       observe: item => evidence.push(item), send: request => {
-        calls++; requestSignal = request.signal;
+        calls++; sent = request;
         queueMicrotask(() => controller.abort());
         return new Promise(resolve => { complete = resolve; });
       } });
     await assert.rejects(pending, /host_rendezvous_cancelled/);
     assert.equal(calls, preAborted ? 0 : 1);
-    if (requestSignal) assert.equal(requestSignal.aborted, true);
+    if (sent) assert.equal(sent.signal.aborted, true);
     complete?.(Response.json(listingHostIdentity(config.pins), { headers: { 'cache-control': 'no-store' } }));
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(calls, preAborted ? 0 : 1); assert.equal(evidence.at(-1).status, 'failed');
@@ -246,17 +246,18 @@ test('cancelled rendezvous aborts its current probe and never issues an addition
 });
 
 test('a noncooperative host and backward wall-clock step cannot extend the remaining deadline', async t => {
-  let calls = 0, requestSignal; const evidence = [];
+  // Keep the request itself. Node may drop its link to the abort when only its signal is kept and memory is freed.
+  let calls = 0, sent; const evidence = [];
   const wallClock = Date.now.bind(Date), controller = new AbortController(); let clockShift = 0;
   t.mock.method(Date, 'now', () => wallClock() + clockShift);
   const safety = setTimeout(() => controller.abort(), 500);
   try {
     await assert.rejects(waitForFulfillmentHost({ pins: config.pins, previousPins, bearer,
       signal: controller.signal, timeoutMs: 25, observe: item => evidence.push(item), send: request => {
-        calls++; requestSignal = request.signal; clockShift = -3600000; return new Promise(() => {});
+        calls++; sent = request; clockShift = -3600000; return new Promise(() => {});
       } }), /host_rendezvous_deadline/);
   } finally { clearTimeout(safety); }
-  assert.equal(calls, 1); assert.equal(requestSignal.aborted, true);
+  assert.equal(calls, 1); assert.equal(sent.signal.aborted, true);
   assert.equal(evidence.at(-1).status, 'failed');
 });
 
