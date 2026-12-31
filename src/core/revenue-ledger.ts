@@ -131,6 +131,7 @@ export class RevenueLedger extends DurableObject<CoreEnv> {
       ok: true,
       startInclusiveMs,
       endExclusiveMs,
+      currencyFilter: currencyFilter ?? null,
       lines: Object.freeze(lines),
       summedMarkupMinor,
       totalsByCurrency,

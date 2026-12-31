@@ -210,15 +210,14 @@ function createWorkspace(host, initial) {
         keys: keysForDownload, months: months.slice(first, last + 1), recentExports, open: downloadOpen,
         onToggle: val => { downloadOpen = val; },
         onExported: rec => { recentExports.unshift(rec); downloadOpen = true; say(`Downloaded ${rec.file}`); render(); },
-        onImported: async (pending, file) => {
-          const target = current, updated = await Promise.resolve(pending).catch(error => { say(`Import failed: ${error.message}`); }), same = updated && JSON.stringify(updated) === JSON.stringify(plans.get(target));
-          if (same) say(`${file} matches this plan. Nothing changed.`); else if (updated) { plans.set(target, updated); mark(); header(); say(`Imported ${file}; scenario changes are unsaved.`); render(); }
+        onImported: (updated, file) => {
+          if (JSON.stringify(updated) === JSON.stringify(plans.get(current))) say(`${file} matches this plan. Nothing changed.`);
+          else { plans.set(current, updated); mark(); header(); say(`Imported ${file}. Scenario changes are unsaved.`); render(); }
         }, onImportError: message => say(`Import failed: ${message}`),
       });
     }
     content.append(bar);
   }
-
   const updateAxis = (val, keepMenu = false) => {
     if (keepMenu) settingsOpen = true;
     if (selection?.id) selection = { key: selection.key, group: selection.group };

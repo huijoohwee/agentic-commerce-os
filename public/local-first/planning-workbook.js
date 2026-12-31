@@ -157,9 +157,9 @@ function cohortSheet(plan, months, volume) {
 }
 
 function ledgerSheet(plan) {
-  const rows = [['Date', 'Period', 'Account', 'Metric', 'Description', 'Amount', 'Offer ID']];
-  for (const entry of plan.ledger ?? []) rows.push([entry.date, entry.period, entry.account, entry.metric, entry.description, entry.amount, entry.segmentId ?? '']);
-  return sheetRows('Ledger', rows, { columns: 7, styles: columnStyle(rows, 5, plan.currency) });
+  const rows = [['Date', 'Period', 'Account', 'Metric', 'Description', 'Amount', 'Offer ID', 'Entry ID', 'Currency']];
+  for (const entry of plan.ledger ?? []) rows.push([entry.date, entry.period, entry.account, entry.metric, entry.description, entry.amount, entry.segmentId ?? '', entry.id, plan.currency]);
+  return sheetRows('Ledger', rows, { columns: 9, styles: columnStyle(rows, 5, plan.currency) });
 }
 
 function actualsSheet(plan, months) {
@@ -344,13 +344,17 @@ function importActuals(plan, sheet, evaluated) {
   if (!sheet) return;
   const rows = tableRows(sheet, evaluated), byMonth = { ...(plan.settlements?.byMonth ?? {}) };
   let changed = false;
+  const seen = new Set();
   for (const [index, [period, metric, raw]] of rows.entries()) {
     if (!period || !metric || raw === null || raw === '') continue;
     if (metric !== 'receipts' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(String(period))) throw Error(`Invalid actuals row ${index + 2}`);
+    if (seen.has(period)) throw Error('Duplicate actuals period.');
+    seen.add(period);
     if (String(raw).toUpperCase() === 'CLEAR') delete byMonth[period];
     else {
       const value = typeof raw === 'number' ? raw : Number(raw);
       if (!Number.isFinite(value) || value < 0) throw Error(`Invalid receipts actual on row ${index + 2}`);
+      if (actualAt(plan.settlements, period) === value) continue;
       byMonth[period] = value;
     }
     changed = true;
@@ -359,7 +363,8 @@ function importActuals(plan, sheet, evaluated) {
   const periods = Object.keys(byMonth).filter(period => /^\d{4}-(0[1-9]|1[0-2])$/.test(period)).sort();
   if (!periods.length) { plan.settlements = null; plan.closeMonth = null; return; }
   plan.settlements = {
-    ...(plan.settlements ?? {}), start: dateStart(periods[0]), end: monthEnd(periods.at(-1)), byMonth,
+    start: dateStart(periods[0]), end: monthEnd(periods.at(-1)), byMonth,
+    source: 'manual', covered: false, lineCount: periods.length,
     currency: plan.currency,
   };
   plan.closeMonth = periods.at(-1);
@@ -367,16 +372,36 @@ function importActuals(plan, sheet, evaluated) {
 
 function importLedger(plan, sheet, evaluated) {
   if (!sheet) return;
-  const rows = tableRows(sheet, evaluated), entries = [];
-  for (const [index, [date, period, account, metric, description, rawAmount, segmentId]] of rows.entries()) {
+  const rows = tableRows(sheet, evaluated), entries = [], ids = new Set();
+  const linked = sheet.cells.H1?.value === 'Entry ID' && sheet.cells.I1?.value === 'Currency';
+  if (!linked && (sheet.cells.H1 || sheet.cells.I1)) throw Error('Invalid ledger identity columns.');
+  for (const [index, [date, period, account, metric, description, rawAmount, segmentId, entryId, currency]] of rows.entries()) {
     if (!date) continue;
     const amount = typeof rawAmount === 'number' ? rawAmount : rawAmount === null || rawAmount === '' ? NaN : Number(rawAmount);
     if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(date)) || !Number.isFinite(amount) || !Object.hasOwn(METRICS, metric)) {
       throw Error(`Invalid ledger row ${index + 2}`);
     }
-    entries.push({ id: `imported-${index + 1}`, date, period: String(period || date.slice(0, 7)), account: String(account || 'General'), metric, description: String(description || ''), amount, segmentId: segmentId || null });
+    if (!Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date || (period && period !== date.slice(0, 7)))
+      throw Error('Invalid ledger date or period.');
+    if (linked && currency !== plan.currency) throw Error('Ledger currency differs from the plan.');
+    const id = linked && entryId != null && entryId !== '' ? String(entryId) : 'unlinked:' + crypto.randomUUID();
+    if (ids.has(id) || id.startsWith('settlement:') || !id.trim()) throw Error('Duplicate or reserved ledger ID.');
+    ids.add(id);
+    const entry = { id, date, period: date.slice(0, 7), account: String(account || 'General'), metric,
+      description: String(description || ''), amount, segmentId: segmentId || null };
+    const original = plan.ledger?.find(e => e.id === id);
+    if (id.startsWith('journal:')) {
+      if (!original || Object.keys(entry).some(key => entry[key] !== original[key]))
+        throw Error('Journal evidence changed. Refresh the journal totals before importing.');
+      entries.push(original);
+    } else {
+      if (['Journal sales', 'Journal expenses'].includes(entry.account)) throw Error('Unlinked journal row. Add journal totals from the original source.');
+      entries.push(entry);
+    }
   }
   if (entries.length > 250) throw Error('An imported ledger supports up to 250 rows');
+  if (plan.ledger?.some(row => row.id.startsWith('journal:') && !ids.has(row.id)))
+    throw Error('Journal evidence is missing. Refresh the journal totals before importing.');
   plan.ledger = entries;
 }
 

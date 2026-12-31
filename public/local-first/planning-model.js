@@ -1,5 +1,5 @@
 import { calculate, compileFormula, inspectFormulaDraft, listFunctions } from './formula.mjs';
-import { addressOf } from './schema.mjs';
+import { addressOf, CURRENCIES } from './schema.mjs';
 import { createRecordRelation } from './record-links.js';
 import {
   METRICS, OFFER_INPUTS, COMPANY_INPUTS, CHANNELS, REGIONS,
@@ -325,22 +325,27 @@ export function groupDimensionSlices(groups, metricKey, axis = 'offer') {
   }));
 }
 export function ledgerEntriesForCell(plan, metricKey, periodLabel, segmentId = null) {
-  const effectiveKey = metricKey === 'revenue' ? 'recurring' : metricKey, candidates = [], seen = new Set();
+  const effectiveKey = metricKey === 'revenue' ? 'recurring' : metricKey, candidates = [], seen = new Set(), overlaps = [];
   (Array.isArray(plan?.ledger) ? plan.ledger : []).forEach((e, idx) => {
-    let id = typeof e?.id === 'string' && e.id ? e.id : `ledger-${idx + 1}`; if (seen.has(id)) id = `${id}-${idx + 1}`;
-    seen.add(id); candidates.push({ ...e, id, period: e.period || String(e.date ?? '').slice(0, 7) });
+    const id = typeof e?.id === 'string' && e.id ? e.id : `ledger-${idx + 1}`;
+    if (seen.has(id) || id.startsWith('settlement:')) throw Error('Duplicate or reserved ledger entry ID.');
+    const { merchantId, journalRevision, ...publicRow } = e;
+    seen.add(id); candidates.push({ ...publicRow, id, period: e.period || String(e.date ?? '').slice(0, 7) });
   });
   if (plan?.settlements && !segmentId && (effectiveKey === 'receipts' || effectiveKey === 'recurring') && /^\d{4}-(0[1-9]|1[0-2])$/.test(plan?.start ?? '')) {
     for (let i = 0; i < 24; i++) {
       const p = monthAt(plan.start, i), settled = matchesPeriodBucket(p, periodLabel) ? actualAt(plan.settlements, p) : null, sid = `settlement:${p}`;
       // Settled sales can also be typed into the journal. Count the settlement once and leave that month's journal sales out.
       const typed = settled > 0 ? candidates.findIndex(c => c.id === `journal:${p}:sale`) : -1;
-      if (typed >= 0) candidates.splice(typed, 1);
+      if (typed >= 0) {
+        const [excluded] = candidates.splice(typed, 1);
+        overlaps.push({ period: p, journalAmount: excluded.amount, settlementAmount: settled, status: 'unverified' });
+      }
       if (settled !== null && !seen.has(sid)) { seen.add(sid); candidates.push({ id: sid, date: `${p}-01`, period: p, account: 'Commerce settlements', metric: effectiveKey, segmentId: null, description: `Settled revenue period (${p})`, amount: settled }); }
     }
   }
   const cellTarget = `${effectiveKey}@${periodLabel || 'all'}${segmentId ? '#' + segmentId : ''}`;
-  if (!candidates.length) return { entries: [], total: 0, modeled: null, variance: null, reconciled: false };
+  if (!candidates.length) return { entries: [], overlaps, total: 0, modeled: null, variance: null, reconciled: false };
   const byId = new Map(candidates.map(c => [c.id, c])), links = candidates.filter(c => c.metric === effectiveKey && matchesPeriodBucket(c.period, periodLabel) && (!segmentId || c.segmentId === segmentId)).map(c => ({ source: c.id, target: cellTarget, label: c.account }));
   const entries = createRecordRelation({ sources: candidates.map(c => c.id), targets: [cellTarget], links }).to(cellTarget).map(e => byId.get(e.source)).filter(Boolean);
   let total = 0, modeled = null;
@@ -351,7 +356,7 @@ export function ledgerEntriesForCell(plan, metricKey, periodLabel, segmentId = n
   if (METRICS[effectiveKey] && plan?.start && Array.isArray(plan?.segments) && plan.segments.length) {
     try { const months = projectPlan(plan).filter(m => matchesPeriodBucket(m.period, periodLabel)); if (months.length) modeled = periodValue({ label: String(periodLabel || 'All'), months }, effectiveKey, segmentId ?? undefined); } catch { modeled = null; }
   }
-  return { entries, total, modeled, variance: modeled != null ? total - modeled : null, reconciled: entries.length > 0 && modeled != null && Math.abs(total - modeled) <= 0.01 };
+  return { entries, overlaps, total, modeled, variance: modeled != null ? total - modeled : null, reconciled: !overlaps.length && entries.length > 0 && modeled != null && Math.abs(total - modeled) <= 0.01 };
 }
 export function compareScenarioGroups(activeGroups, baselineGroups, keys) {
   const result = new Map();
@@ -424,29 +429,46 @@ export function readSettlementPeriod(report, currency, minorDigits) {
     end > 8640000000000000 || !Array.isArray(lines) || lines.length > 500 || report.lineCount !== lines.length) {
     throw Error('Expected a complete Commerce revenue period report with up to 500 lines');
   }
-  const ids = new Set(), amounts = {}, byMonth = {};
-  let markup = 0;
+  if (!Object.hasOwn(CURRENCIES, currency) || minorDigits !== CURRENCIES[currency].decimals)
+    throw Error('Unknown settlement currency or scale.');
+  const filter = report.currencyFilter;
+  if (filter != null && (typeof filter !== 'string' || !/^[A-Z]{3}$/.test(filter))) throw Error('Invalid currency filter.');
+  const ids = new Set(), amounts = {}, byMonth = {}, buckets = new Map();
   for (const line of lines) {
     if (!line || typeof line.settlementId !== 'string' || !line.settlementId || ids.has(line.settlementId) ||
-      !/^[A-Z]{3}$/.test(line.currency) || !Number.isSafeInteger(line.recordedAtMs) || line.recordedAtMs < start || line.recordedAtMs >= end ||
+      typeof line.currency !== 'string' || !/^[A-Z]{3}$/.test(line.currency) || (filter != null && line.currency !== filter) || !Number.isSafeInteger(line.recordedAtMs) || line.recordedAtMs < start || line.recordedAtMs >= end ||
       new Date(line.recordedAtMs).toISOString() !== line.recordedAt || !Number.isSafeInteger(line.settledAmountMinor) || line.settledAmountMinor < 0 ||
       !Number.isSafeInteger(line.markupMinor) || line.markupMinor < 0 || line.markupMinor > line.settledAmountMinor) {
       throw Error('Invalid or duplicate settlement line');
     }
-    ids.add(line.settlementId); markup += line.markupMinor;
+    ids.add(line.settlementId);
+    const bucket = buckets.get(line.currency) ?? { lineCount: 0, settledAmountMinor: 0, summedMarkupMinor: 0 };
+    bucket.lineCount++;
+    bucket.settledAmountMinor += line.settledAmountMinor;
+    bucket.summedMarkupMinor += line.markupMinor;
+    if (!Number.isSafeInteger(bucket.settledAmountMinor) || !Number.isSafeInteger(bucket.summedMarkupMinor)) throw Error('Settlement total exceeds precision');
+    buckets.set(line.currency, bucket);
     if (line.currency !== currency) continue;
     const month = line.recordedAt.slice(0, 7);
     amounts[month] = (amounts[month] ?? 0) + line.settledAmountMinor;
     if (!Number.isSafeInteger(amounts[month])) throw Error('Settlement total exceeds precision');
     byMonth[month] = amounts[month] / 10 ** minorDigits;
   }
-  if (!Number.isSafeInteger(markup) || report.summedMarkupMinor !== markup) throw Error('Settlement report total mismatch');
-  return { start, end, byMonth, lineCount: lines.length, currency };
+  const expected = buckets.size > 1 ? null : buckets.values().next().value?.summedMarkupMinor ?? 0;
+  const reported = report.totalsByCurrency;
+  if (report.summedMarkupMinor !== expected || (reported === undefined && buckets.size > 1) ||
+      (reported !== undefined && (!reported || typeof reported !== 'object' || Array.isArray(reported) ||
+       Object.keys(reported).length !== buckets.size || [...buckets].some(([code, bucket]) =>
+         Object.entries(bucket).some(([key, value]) => reported[code]?.[key] !== value)))))
+    throw Error('Settlement report total mismatch');
+  // Only a selected currency with evidence of coverage can establish a zero in an empty full month.
+  const covered = filter === currency || buckets.has(currency);
+  return { start, end, byMonth, lineCount: buckets.get(currency)?.lineCount ?? 0, currency, covered };
 }
 
 export function actualAt(snapshot, period) {
   if (!snapshot || Date.parse(period + '-01T00:00:00Z') < snapshot.start || Date.parse(monthAt(period, 1) + '-01T00:00:00Z') > snapshot.end) return null;
-  return snapshot.byMonth[period] ?? 0;
+  return snapshot.byMonth[period] ?? (snapshot.covered === true ? 0 : null);
 }
 
 export function cohortCount(months, cohort, at, segmentId) {

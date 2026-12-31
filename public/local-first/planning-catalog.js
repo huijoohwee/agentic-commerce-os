@@ -1,3 +1,4 @@
+import { csvRows } from './csv.mjs';
 import { createRecordRelation } from './record-links.js';
 import { periodValue } from './planning-model.js';
 
@@ -274,20 +275,8 @@ export function buildDriverDag(metricKey) {
   };
 }
 
-function splitCsvRow(line) {
-  const cols = [];
-  let cur = '', inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (inQuotes) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') inQuotes = false; else cur += ch; }
-    else if (ch === '"') inQuotes = true; else if (ch === ',') { cols.push(cur.trim()); cur = ''; } else cur += ch;
-  }
-  cols.push(cur.trim());
-  return cols;
-}
-
 const LEDGER_COLUMNS = Object.freeze(['date', 'account', 'metric', 'description', 'amount', 'segmentid']);
-const LEDGER_ALIASES = Object.freeze({ posted: 'date', day: 'date', 'offer id': 'segmentid' });
+const LEDGER_ALIASES = Object.freeze({ posted: 'date', day: 'date', 'offer id': 'segmentid', 'entry id': 'id' });
 const SYMBOL_CODES = Object.freeze({ '€': ['EUR'], '£': ['GBP'], '¥': ['JPY', 'CNY'], '₹': ['INR'] });
 const INCOME_WORDS = /\b(?:revenues?|sales?|subscriptions?|settlements?|receipts?|billings?|income)\b/i;
 const COST_WORDS = /\b(?:expenses?|costs?|rent|wages?|payroll|salar(?:y|ies)|staff|suppliers?|utilit(?:y|ies)|hosting|software|insurance|fees?|tax(?:es)?|bills?)\b/i;
@@ -325,11 +314,44 @@ function ledgerAmount(raw, stated, currency, row) {
 }
 
 export const LEDGER_LIMIT = 250;
-/** Add rows without dropping any. Rows from the same source replace its earlier ones. */
-export function mergeLedgerRows(existing, incoming, source = '') {
-  const kept = (existing ?? []).filter(row => !source || !String(row.id).startsWith(source));
-  if (kept.length + incoming.length > LEDGER_LIMIT) throw Error(`This plan holds up to ${LEDGER_LIMIT} ledger rows and already has ${kept.length}. Nothing was added.`);
-  return [...kept, ...incoming];
+const identity = row => JSON.stringify([row.date, row.period, row.account, row.metric, row.segmentId ?? null, row.description ?? '', row.amount]);
+export function mergeLedgerRows(existing, incoming, source = '', settings) {
+  const previous = existing ?? [], kept = [], byId = new Map(), seen = new Set();
+  if (source && source !== 'journal:') throw Error('Unknown ledger source.');
+  for (const row of previous) {
+    if (byId.has(row.id)) throw Error('Duplicate ledger ID in this plan.');
+    byId.set(row.id, row);
+    if (!source || !row.id.startsWith(source)) kept.push(row);
+  }
+  if (source) {
+    const prior = previous.filter(row => row.id.startsWith(source) && row.merchantId);
+    const snapshot = settings ?? incoming[0];
+    if (prior.some(old => !snapshot || old.merchantId !== snapshot.merchantId ||
+        !(snapshot.journalRevision >= old.journalRevision) ||
+        (snapshot.journalRevision === old.journalRevision && !incoming.some(item => item.id === old.id))))
+      throw Error('Conflicting or stale journal snapshot.');
+  }
+  for (const row of incoming) {
+    if (!row.id || seen.has(row.id)) throw Error('Duplicate or missing ledger ID.');
+    seen.add(row.id);
+    const old = byId.get(row.id);
+    if (source) {
+      if (!row.id.startsWith(source)) throw Error('Journal source mismatch.');
+      if (old?.merchantId && (old.merchantId !== row.merchantId || !(row.journalRevision >= old.journalRevision) ||
+          (old.journalRevision === row.journalRevision && identity(old) !== identity(row)))) throw Error('Conflicting journal snapshot.');
+    } else {
+      if (/^(journal|settlement):/.test(row.id)) throw Error('Use the journal or settlement importer for reserved IDs.');
+      if (old) {
+        if (identity(old) !== identity(row)) throw Error('Conflicting ledger ID. Review this entry.');
+        continue;
+      }
+      if (kept.some(e => (row.id.startsWith('unlinked:') || e.id.startsWith('unlinked:')) && identity(e) === identity(row)))
+        throw Error('Possible duplicate. Provide unique entry IDs for distinct transactions. Nothing was added.');
+    }
+    kept.push(row);
+  }
+  if (kept.length > LEDGER_LIMIT) throw Error(`This plan holds up to ${LEDGER_LIMIT} ledger rows and already has ${previous.length}. Nothing was added.`);
+  return kept;
 }
 
 export function parseLedgerImport(rawText, currency = 'USD') {
@@ -343,16 +365,17 @@ export function parseLedgerImport(rawText, currency = 'USD') {
     rawRows = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.entries) ? parsed.entries : null);
     if (!rawRows) throw Error('Expected a JSON array of ledger objects');
   } else {
-    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const lines = csvRows(text);
     if (!lines.length) throw Error('No ledger rows found');
-    const firstCols = splitCsvRow(lines[0]), hasHeader = /^(?:date|posted|day)$/i.test(firstCols[0] ?? '');
+    const firstCols = lines[0].map(v => v.trim()), hasHeader = firstCols.some(v => /^(?:date|posted|day)$/i.test(v));
     const header = hasHeader ? firstCols.map(h => LEDGER_ALIASES[h.toLowerCase()] ?? h.toLowerCase()) : LEDGER_COLUMNS;
+    if (new Set(header).size !== header.length) throw Error('Duplicate ledger column.');
     if (!header.includes('amount') || !(header.includes('account') || header.includes('metric'))) {
       throw Error(`Name the ledger columns date, amount, and account or metric. This file has: ${firstCols.join(', ')}. Nothing was added.`);
     }
-    rawRows = (hasHeader ? lines.slice(1) : lines).map(line => {
-      const cols = splitCsvRow(line), get = name => cols[header.indexOf(name)];
-      return { date: get('date'), account: get('account'), metric: get('metric'), description: get('description'), amount: get('amount'), currency: get('currency'), segmentId: get('segmentid') };
+    rawRows = (hasHeader ? lines.slice(1) : lines).map(cols => {
+      const get = name => cols[header.indexOf(name)]?.trim();
+      return { id: get('id'), date: get('date'), account: get('account'), metric: get('metric'), description: get('description'), amount: get('amount'), currency: get('currency'), segmentId: get('segmentid') };
     });
   }
   if (!rawRows.length || rawRows.length > LEDGER_LIMIT) throw Error('Ledger import requires 1 to 250 rows');
@@ -363,10 +386,12 @@ export function parseLedgerImport(rawText, currency = 'USD') {
     const amount = ledgerAmount(row?.amount, row?.currency, currency, idx + 1), metric = resolveLedgerMetric(row?.metric, row?.account);
     if (!metric) throw Error(`Row ${idx + 1} does not say whether "${String(row?.account ?? '').trim().slice(0, 60) || 'no account'}" is money in or out. Add a metric column with receipts or opex. Nothing was added.`);
     const account = String(row?.account ?? 'General').trim().slice(0, 120) || 'General';
-    let id = typeof row?.id === 'string' && row.id.trim() ? row.id.trim() : crypto.randomUUID();
-    if (usedIds.has(id)) id = `${id}-${idx + 1}`;
+    if (row.id != null && typeof row.id !== 'string') throw Error('Ledger IDs must be text.');
+    const id = row.id?.trim() || 'unlinked:' + crypto.randomUUID();
+    if (usedIds.has(id)) throw Error('Duplicate ledger ID at row ' + (idx + 1));
     usedIds.add(id);
     const segmentId = typeof row?.segmentId === 'string' && row.segmentId.trim() ? row.segmentId.trim() : null;
+    if (!Number.isFinite(amount) || Math.abs(amount) > Number.MAX_SAFE_INTEGER) throw Error('Invalid ledger amount.');
     return { id, date, period: date.slice(0, 7), account, metric, segmentId, description: String(row?.description ?? '').trim().slice(0, 240), amount };
   });
 }

@@ -358,8 +358,10 @@ function summarize(settings, entries, reversals, drafts, date) {
     else { total.expensesMinor += entry.amountMinor; total.expensesCount++; }
     if (!Number.isSafeInteger(total.salesMinor) || !Number.isSafeInteger(total.expensesMinor)) fail('Daily totals exceed the safe calculation limit. Export the journal and reconcile it before continuing.');
   }
-  const currencies = [...totals.values()].map(total => ({ ...total, profitMinor: total.salesMinor - total.expensesMinor,
-    marginPercent: total.salesMinor > 0 ? total.profitMinor / total.salesMinor * 100 : null }));
+  const currencies = [...totals.values()].map(total => {
+    const profitMinor = total.salesMinor - total.expensesMinor;
+    return { ...total, profitMinor, marginPercent: total.salesMinor > 0 ? profitMinor / total.salesMinor * 100 : null };
+  });
   const pendingCount = drafts.filter(draft => draft.businessDate === date && draft.status === 'pending')
     .reduce((count, draft) => count + draft.items.filter(item => !draft.confirmedItemIds.includes(item.id)).length, 0);
   return { businessDate: date, businessTimeZone: settings.businessTimeZone, journalRevision: settings.journalRevision,
@@ -413,21 +415,62 @@ export const JOURNAL_SUMMARY_TOOL = Object.freeze({
     through: Object.freeze({ type: 'string', format: 'date', description: 'Last business date. Default: today in the business time zone.' }),
   }) }),
 });
-function checkedJournal(data) {
+function checkEvidence(data, settings) {
+  const byId = new Map(), reversed = new Set(), reversalIds = new Set(), receipts = new Map();
+  if (data.receipts !== undefined && !Array.isArray(data.receipts)) fail('Invalid journal receipts.');
+  for (const receipt of data.receipts ?? []) {
+    if (!receipt?.id || receipts.has(receipt.id) || receipt.merchantId !== settings.merchantId ||
+        !Array.isArray(receipt.entryIds) || !receipt.entryIds.length || new Set(receipt.entryIds).size !== receipt.entryIds.length) fail('Invalid or duplicate receipt.');
+    receipts.set(receipt.id, receipt);
+  }
+  for (const entry of data.entries) {
+    if (!entry.id.trim() || byId.has(entry.id)) fail('Missing or duplicate journal entry ID.');
+    if (entry.merchantId !== settings.merchantId) fail('This entry belongs to another merchant.');
+    if (settings.merchantId || entry.receiptId || data.receipts) {
+      if (entry.kind !== 'reversal' && (!Number.isSafeInteger(entry.quantity) || entry.quantity < 1 ||
+          !Number.isSafeInteger(entry.unitMinor) || entry.quantity * entry.unitMinor !== entry.amountMinor))
+        fail('Journal entry amount mismatch.');
+      const receipt = receipts.get(entry.receiptId);
+      if (!receipt || !receipt.entryIds.includes(entry.id) || !receipt.digest || receipt.digest !== entry.sourceDigest ||
+          receipt.action !== (entry.kind === 'reversal' ? 'reverse' : 'confirm') ||
+          (entry.kind === 'reversal' && receipt.originalId !== entry.originalId)) fail('Journal receipt mismatch.');
+    }
+    byId.set(entry.id, entry);
+  }
+  for (const receipt of receipts.values()) {
+    if (receipt.entryIds.some(id => byId.get(id)?.receiptId !== receipt.id)) fail('Dangling journal receipt.');
+  }
+  for (const link of data.reversals) {
+    const original = byId.get(link?.entryId), reversal = byId.get(link?.reversalId);
+    if (!original || original.kind === 'reversal' || reversed.has(link.entryId)) fail('Invalid or duplicate reversal.');
+    if (settings.merchantId || link.reversalId) {
+      if (!reversal || reversal.kind !== 'reversal' || reversal.originalId !== original.id ||
+          reversal.amountMinor !== original.amountMinor || reversal.currency !== original.currency ||
+          reversal.businessDate !== original.businessDate) fail('Reversal does not match the original entry.');
+      reversalIds.add(reversal.id);
+    }
+    reversed.add(original.id);
+  }
+  if (data.entries.some(e => e.kind === 'reversal' && (settings.merchantId || e.originalId) && !reversalIds.has(e.id))) fail('Orphan reversal.');
+}
+export function checkedJournal(data) {
   const lists = ['settings', 'drafts', 'entries', 'reversals'];
   if (!data || data.schema !== JOURNAL_SCHEMA || lists.some(name => !Array.isArray(data[name]))) fail('Choose a merchant journal backup from this workspace.');
   const settings = data.settings.find(item => item?.id === SETTINGS_ID);
-  if (!settings) fail('This journal backup has no business settings.');
+  if (!settings || data.settings.length !== 1) fail('This journal backup has no unique business settings.');
   assertTimeZone(settings.businessTimeZone);
+  if (settings.merchantId != null && (typeof settings.merchantId !== 'string' || !settings.merchantId.trim() ||
+      !Number.isSafeInteger(settings.journalRevision) || settings.journalRevision < 0)) fail('Invalid merchant or journal revision.');
   for (const entry of data.entries) {
     assertBusinessDate(entry?.businessDate);
     if (!['sale', 'expense', 'reversal'].includes(entry.kind) || typeof entry.id !== 'string' || !Object.hasOwn(CURRENCY_SCALE, entry.currency)
       || !Number.isSafeInteger(entry.amountMinor) || entry.amountMinor < 1) fail('This journal backup has an unreadable entry. Nothing was added.');
   }
+  checkEvidence(data, settings);
   return settings;
 }
 function journalDays(data, from, through) {
-  const settings = checkedJournal(data), inRange = date => date >= from && date <= through;
+  const settings = data.settings[0], inRange = date => date >= from && date <= through;
   const dates = new Set([...data.entries.map(entry => entry.businessDate),
     ...data.drafts.filter(draft => draft?.status === 'pending').map(draft => draft.businessDate)].filter(inRange));
   return [...dates].sort().map(date => {
@@ -447,7 +490,7 @@ export function readJournalSummary(data, { from, through } = {}, now = Date.now(
 }
 /** One sales row and one expenses row per month, in the plan's row shape and one currency. */
 export function journalLedgerRows(data, { currency, from, through }) {
-  const days = journalDays(data, from, through), months = new Map();
+  const settings = checkedJournal(data), days = journalDays(data, from, through), months = new Map();
   const others = [...new Set(days.flatMap(day => day.currencies.map(total => total.currency)))].filter(code => code !== currency).sort();
   if (others.length) fail('The journal has entries in ' + others.join(' and ') + ' and this plan uses ' + currency + '. Nothing was added, because amounts are never converted.');
   for (const day of days) for (const total of day.currencies) for (const [kind, minor, count] of [
@@ -462,6 +505,7 @@ export function journalLedgerRows(data, { currency, from, through }) {
   const plural = (count, word) => count + ' ' + word + (count === 1 ? '' : 's');
   return { pendingCount: days.reduce((sum, day) => sum + day.pendingCount, 0),
     rows: [...months.values()].map(row => ({ id: row.id, date: row.date, period: row.period,
+      ...(settings.merchantId ? { merchantId: settings.merchantId, journalRevision: settings.journalRevision } : {}),
       account: row.kind === 'sale' ? 'Journal sales' : 'Journal expenses', metric: row.kind === 'sale' ? 'receipts' : 'opex', segmentId: null,
       description: plural(row.lines, 'confirmed line') + ' on ' + plural(row.days, 'day') + ', last on ' + row.date,
       amount: row.minor / 10 ** CURRENCY_SCALE[currency] })) };

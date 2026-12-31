@@ -377,11 +377,14 @@ function buildAgentTools(core: CorePayload, rawCore: CorePayload): readonly Tool
         return toolResult(await visualOnlyCheckout(rawCore, 'checkout.confirm', 'human_confirmation_required'))
       }),
     spec('commerce.revenue.period.read', 'Read Revenue Period', 'Read ordered markup lines and a recomputed period total.',
-      schema({ startInclusiveMs: { type: 'integer', minimum: 0 }, endExclusiveMs: { type: 'integer', minimum: 0 } }, ['startInclusiveMs', 'endExclusiveMs']),
+      schema({ startInclusiveMs: { type: 'integer', minimum: 0 }, endExclusiveMs: { type: 'integer', minimum: 0 },
+        currency: { type: 'string', pattern: '^[A-Z]{3}$' } }, ['startInclusiveMs', 'endExclusiveMs']),
       true, async (args) => {
-        requireExactKeys(args, ['startInclusiveMs', 'endExclusiveMs'])
+        requireAllowedKeys(args, ['startInclusiveMs', 'endExclusiveMs', 'currency'])
+        if (args.currency !== undefined && (typeof args.currency !== 'string' || !/^[A-Z]{3}$/u.test(args.currency))) invalidParams('currency')
+        const filter = args.currency === undefined ? '' : '&currency=' + args.currency
         if (!nonNegativeInt(args.startInclusiveMs) || !nonNegativeInt(args.endExclusiveMs)) invalidParams('period')
-        return toolResult(await core(`/internal/v1/revenue?start=${args.startInclusiveMs}&end=${args.endExclusiveMs}`))
+        return toolResult(await core(`/internal/v1/revenue?start=${args.startInclusiveMs}&end=${args.endExclusiveMs}${filter}`))
       }),
     spec('commerce.revenue.demand-evidence.read', 'Read Revenue Demand Evidence',
       'Read the capability-scoped count without claiming unproven paying demand.',
