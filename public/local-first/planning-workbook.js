@@ -3,10 +3,10 @@ import { createOfficeWorkbook } from './workbook-model.mjs';
 import { OFFICE_CONTRACT, evaluateOfficeWorkbook } from './formula-engine.mjs';
 import { exportSheetCsv, exportWorkbookXlsx, importSheetCsv, importWorkbookXlsx, openArchive } from './exchange.mjs';
 import { COMPANY_INPUTS, METRICS, OFFER_INPUTS } from './planning-catalog.js';
-import { COMPANY_RULES, RATIOS, SEGMENT_RULES, actualAt, cohortCount, monthAt, projectPlan } from './planning-model.js';
+import { COMPANY_RULES, RATIOS, SEGMENT_RULES, SUM_KEYS, actualAt, cohortCount, monthAt, projectPlan } from './planning-model.js';
 import { createWorkbookFacade } from './facade.mjs';
 
-const SHEETS = Object.freeze(['Volume & Revenue', 'Assumptions', 'Financial Statements', 'Cohort Retention', 'Ledger', 'Actuals']);
+const SHEETS = Object.freeze(['Volume & Revenue', 'Assumptions', 'Financial Statements', 'Cohort Retention', 'Ledger', 'Actuals', 'Key figures', 'Checks']);
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const cell = value => value == null ? null : typeof value === 'number'
   ? (Number.isFinite(value) ? { type: 'number', value } : null)
@@ -18,8 +18,15 @@ const metricFormat = (unit, currency) => unit === 'money' ? moneyFormat(currency
 // The plan holds 25% as 25. Excel holds it as 0.25. The unit label says which one a file uses.
 const EXCEL_PERCENT = '% (0.25 = 25%)', PLAN_PERCENT = '%';
 const toExcelPercent = value => Number((value / 100).toPrecision(15)), toPlanPercent = value => Number((value * 100).toPrecision(15));
+// The usual colours for a financial model: blue for a figure someone types, green for a figure read from another sheet.
+const INPUT = '0000FF', LINK = '008000';
+const INPUT_NOTE = 'Blue figures are inputs. Edit those on the Assumptions, Actuals and Ledger sheets. Everything else is calculated.';
 const dateStart = period => Date.parse(`${period}-01T00:00:00Z`);
 const monthEnd = period => dateStart(monthAt(period, 1));
+
+const headerStyle = columns => Object.fromEntries(Array.from({ length: columns }, (_, c) => [addressOf(0, c), { bold: true }]));
+/** An amount column that people fill in. */
+const columnStyle = (rows, column, currency) => Object.fromEntries(rows.slice(1).map((_, r) => [addressOf(r + 1, column), { numfmt: moneyFormat(currency), color: INPUT }]));
 
 function sheetRows(name, matrix, { columns = 26, styles = {} } = {}) {
   const cells = {};
@@ -35,7 +42,7 @@ function assumptionsSheet(plan) {
     const row = rows.length, percent = spec.unit === '%';
     rows.push([scope, id, driver, percent ? toExcelPercent(value) : value, percent ? EXCEL_PERCENT : spec.unit]);
     driverRows.set(`${scope}:${id}:${driver}`, row);
-    styles[addressOf(row, 3)] = { numfmt: metricFormat(spec.unit, plan.currency) };
+    styles[addressOf(row, 3)] = { numfmt: metricFormat(spec.unit, plan.currency), color: INPUT };
   };
   for (const [driver, spec] of Object.entries(COMPANY_INPUTS)) add('company', '', driver, plan.company[driver], spec);
   for (const offer of plan.segments) for (const [driver, spec] of Object.entries(OFFER_INPUTS)) add('offer', offer.id, driver, offer[driver], spec);
@@ -80,7 +87,7 @@ function buildVolumeSheet(plan, months, assumptions) {
   const spending = /^cash \/ (\(.+?\)|\w+)/.exec(months[0].formulas.runway.forecastFormula)[1];
   for (let c = 1; c <= months.length; c++) {
     const first = c === 1, month = addressOf(monthRow, c);
-    if (!first) cells[month] = { type: 'formula', value: `=${addressOf(monthRow, c - 1)}+1` };
+    cells[month] = { type: 'formula', value: '=COLUMN()-1' };
     const parent = (key, column = c) => addressOf(parentRows.get(key).row, column);
     for (const offer of offers) {
       const at = (key, column = c) => addressOf(segmentRows.get(`${key}:${offer.id}`).row, column), input = name => driver('offer', offer.id, name);
@@ -103,9 +110,16 @@ function buildVolumeSheet(plan, months, assumptions) {
       else if (Object.hasOwn(COMPANY_RULES, key)) write(parentRows.get(key), c, excelFormula(key, COMPANY_RULES[key], resolve));
       else if (offerRows.length) write(parentRows.get(key), c, `=SUM(${addressOf(offerRows[0], c)}:${addressOf(offerRows.at(-1), c)})`);
     }
-    rowKeys.forEach((key, r) => { if (key) styles[addressOf(r, c)] = { numfmt: metricFormat(METRICS[key].unit, plan.currency) }; });
+    rowKeys.forEach((key, r) => {
+      const at = addressOf(r, c), linked = /^=Assumptions![$A-Z0-9]+$/.test(cells[at]?.value);
+      if (key) styles[at] = { numfmt: metricFormat(METRICS[key].unit, plan.currency), ...(linked ? { color: LINK } : {}) };
+    });
   }
-  return { sheet: { sheetId: 'volume_revenue', name: 'Volume & Revenue', rows: rows.length, columns: 26, cells, styles }, parentRows: new Map([...parentRows].map(([key, entry]) => [key, entry.row])), addedRows: new Map(offers.map(offer => [offer.id, segmentRows.get(`added:${offer.id}`).row])), churn: id => driver('offer', id, 'churn') };
+  const rowsOf = map => new Map([...map].map(([key, entry]) => [key, entry.row])), custom = new Set([...parentRows, ...segmentRows].filter(([, entry]) => entry.typed).map(([key]) => key));
+  return {
+    sheet: { sheetId: 'volume_revenue', name: 'Volume & Revenue', rows: rows.length, columns: 26, cells, styles },
+    parentRows: rowsOf(parentRows), segmentRows: rowsOf(segmentRows), custom, spending, churn: id => driver('offer', id, 'churn'),
+  };
 }
 
 function statementsSheet(plan, months, volume) {
@@ -125,7 +139,7 @@ function statementsSheet(plan, months, volume) {
       } else if (sourceRow !== undefined) {
         cells[addressOf(row, c)] = { type: 'formula', value: `='Volume & Revenue'!${addressOf(sourceRow, c)}` };
       }
-      styles[addressOf(row, c)] = { numfmt: metricFormat(METRICS[key].unit, plan.currency) };
+      styles[addressOf(row, c)] = { numfmt: metricFormat(METRICS[key].unit, plan.currency), ...(key === 'check' ? {} : { color: LINK }) };
     }
   }
   return { sheet: { sheetId: 'financial_statements', name: 'Financial Statements', rows: rows.length, columns: 26, cells, styles }, rowByKey };
@@ -137,7 +151,7 @@ function cohortSheet(plan, months, volume) {
   const sheet = sheetRows('Cohort Retention', rows);
   // One row and one column in from the corner, so the column less the row is the number of months since joining.
   for (let cohort = 0; cohort < months.length; cohort++) for (let period = cohort; period < months.length; period++) {
-    sheet.cells[addressOf(cohort + 1, period + 1)] = { type: 'formula', value: '=' + [...volume.addedRows].map(([id, row]) => `'Volume & Revenue'!${addressOf(row, cohort + 1)}*(1-${volume.churn(id)})^(COLUMN()-ROW())`).join('+') };
+    sheet.cells[addressOf(cohort + 1, period + 1)] = { type: 'formula', value: '=' + plan.segments.map(({ id }) => `'Volume & Revenue'!${addressOf(volume.segmentRows.get('added:' + id), cohort + 1)}*(1-${volume.churn(id)})^(COLUMN()-ROW())`).join('+') };
   }
   return sheet;
 }
@@ -145,20 +159,98 @@ function cohortSheet(plan, months, volume) {
 function ledgerSheet(plan) {
   const rows = [['Date', 'Period', 'Account', 'Metric', 'Description', 'Amount', 'Offer ID']];
   for (const entry of plan.ledger ?? []) rows.push([entry.date, entry.period, entry.account, entry.metric, entry.description, entry.amount, entry.segmentId ?? '']);
-  return sheetRows('Ledger', rows, { columns: 7 });
+  return sheetRows('Ledger', rows, { columns: 7, styles: columnStyle(rows, 5, plan.currency) });
 }
 
 function actualsSheet(plan, months) {
   const rows = [['Period', 'Metric', 'Value']];
   for (const month of months) rows.push([month.period, 'receipts', actualAt(plan.settlements, month.period)]);
-  return sheetRows('Actuals', rows, { columns: 3 });
+  return sheetRows('Actuals', rows, { columns: 3, styles: columnStyle(rows, 2, plan.currency) });
+}
+
+/** The figures a deck or a memo quotes. Each has a name, so a quote can point to HL_1_runway and not to a cell address. */
+function keyFiguresSheet(plan, months, volume) {
+  const last = months.length, year = Math.min(12, last), money = moneyFormat(plan.currency);
+  const row = (key, to) => `'Volume & Revenue'!${addressOf(volume.parentRows.get(key), 1)}:${addressOf(volume.parentRows.get(key), to)}`;
+  const at = (key, month) => `'Volume & Revenue'!${addressOf(volume.parentRows.get(key), month)}`;
+  const span = (from, to) => `${months[from - 1].period} to ${months[to - 1].period}`, runway = months[0].formulas.runway.expression;
+  const figures = [
+    ['HL_1_runway', 'Runway', `=${at('runway', 1)}`, 'months', months[0].period, runway + '. Blank when spending is covered.', 'decimal2'],
+    ['HL_2_lowest_cash', 'Lowest closing cash', `=MIN(${row('cash', last)})`, plan.currency, span(1, last), 'The smallest month-end cash balance.', money],
+    ['HL_3_closing_cash', 'Closing cash', `=${at('cash', year)}`, plan.currency, months[year - 1].period, 'Cash at the end of the month.', money],
+    ['HL_4_billings', 'Billings', `=SUM(${row('recurring', year)})`, plan.currency, span(1, year), 'Billed to subscribers. Not the same as cash collected.', money],
+    ['HL_5_operating_result', 'Operating result', `=SUM(${row('result', year)})`, plan.currency, span(1, year), 'Gross profit less operating expenses.', money],
+    ['HL_6_gross_margin', 'Gross margin', `=IFERROR(SUM(${row('margin', year)})/SUM(${row('recurring', year)}),"")`, '%', span(1, year), 'Gross profit divided by billings.', 'percent'],
+    ['HL_7_ltv_to_cac', 'Lifetime value / acquisition cost', `=${at('multiple', year)}`, 'ratio', months[year - 1].period, 'Lifetime value of a subscriber divided by the cost of gaining one. Blank when no one cancels or joins.', 'decimal2'],
+  ];
+  const rows = [['Name', 'Figure', 'Value', 'Unit', 'Period', 'How it is worked out']], cells = {}, styles = {}, names = {};
+  for (const [name, label, formula, unit, period, method, numfmt] of figures) {
+    const value = addressOf(rows.length, 2);
+    rows.push([name, label, null, unit, period, method]);
+    cells[value] = { type: 'formula', value: formula };
+    styles[value] = { numfmt, ...(/^='[^']+'![A-Z]+\d+$/.test(formula) ? { color: LINK } : {}) };
+    names[name] = { sheetId: 'key_figures', range: value };
+  }
+  rows.push([], [`Forecast from ${plan.name}, in ${plan.currency}.`], [INPUT_NOTE]);
+  const sheet = sheetRows('Key figures', rows, { columns: 6, styles: { ...headerStyle(6), ...styles } });
+  return { sheet: { ...sheet, cells: { ...sheet.cells, ...cells } }, names };
+}
+
+/** Each check reaches the same figure by a second route, so typing over a figure that others use makes one of them FALSE. */
+function checksSheet(plan, months, volume, statements, assumptions) {
+  const last = months.length, input = (scope, id, name) => `Assumptions!$D$${assumptions.driverRows.get(`${scope}:${id}:${name}`) + 1}`, company = name => input('company', '', name);
+  const range = (from, to = from) => `'Volume & Revenue'!${addressOf(from, 1)}:${addressOf(to, last)}`, total = key => `SUM(${range(volume.parentRows.get(key))})`, end = key => `'Volume & Revenue'!${addressOf(volume.parentRows.get(key), last)}`;
+  const year = Math.min(12, last), cellAt = (key, month) => `'Volume & Revenue'!${addressOf(volume.parentRows.get(key), month)}`;
+  // A row that uses the owner's own formula has no second route, so it is left out.
+  const apart = terms => '=ROUND(' + (terms.filter(([key]) => !volume.custom.has(key)).map(([, left, right]) => `ABS(${left}-${right})`).join('+') || '0') + ',2)';
+  const balance = `'Financial Statements'!${addressOf(statements.rowByKey.get('check'), 1)}:${addressOf(statements.rowByKey.get('check'), last)}`, count = `COLUMNS(${range(1)})`;
+  const percents = [...assumptions.driverRows.keys()].filter(key => PERCENT_KEYS.has(key.split(':').at(-1))).map(key => input(...key.split(':')));
+  const offerCheck = offer => {
+    const row = key => volume.segmentRows.get(`${key}:${offer.id}`), sum = key => `SUM(${range(row(key))})`, rate = name => input('offer', offer.id, name), at = (key, month) => `'Volume & Revenue'!${addressOf(row(key), month)}`;
+    return [`${offer.name} matches its assumptions`, apart([
+      ['recurring', sum('recurring'), `${sum('active')}*${rate('price')}`], ['service', sum('service'), `${sum('active')}*${rate('cost')}`], ['acquisition', sum('acquisition'), `${sum('added')}*${rate('cac')}`],
+      ['added', sum('added'), `${sum('leads')}*${rate('convert')}`], ['lost', sum('lost'), `${sum('opening')}*${rate('churn')}`],
+      ['leads', at('leads', last), `${rate('leads')}*(1+${rate('growth')})^(${count}-1)`], ['active', at('active', last), `(${rate('opening')}+${sum('added')}-${sum('lost')})`],
+    ].map(([key, ...sides]) => [`${key}:${offer.id}`, ...sides])), 'Price, cost, conversion, cancellations and growth give these figures.'];
+  };
+  const checks = [
+    ['Balance sheet balances in every month', `=ROUND(MAX(MAX(${balance}),-MIN(${balance})),2)`, 'Assets equal liabilities plus equity.'],
+    ['Closing cash equals opening cash plus every movement', apart([['cash', end('cash'), `(${company('openingCash')}+${total('cashFlow')})`]]), 'Nothing was added to or left out of cash.'],
+    ['Receivables and payables follow collections and payments', apart([['receipts', total('recurring'), `(${total('receipts')}+${end('ar')})`], ['paid', total('service'), `(${total('paid')}+${end('ap')})`],
+      ['ar', total('ar'), `${total('recurring')}*${company('receivable')}`], ['ap', total('ap'), `${total('service')}*${company('payable')}`]]), 'Billings are collected or still owed, and costs are paid or still due.'],
+    ['Equity equals opening cash plus funding and results', apart([['equity', end('equity'), `(${company('openingCash')}+${total('funding')}+${total('result')})`]]), 'Profit and funding reach the balance sheet once.'],
+    ['Costs and funding match their assumptions', apart([['tools', total('tools'), `${company('tools')}*${count}`], ['overhead', total('overhead'), `${company('overhead')}*${count}`], ['capex', total('capex'), `${company('capex')}*${count}`],
+      ['staff', total('staff'), `(${company('staff')}*${count}+${company('hires')}*MAX(0,${count}-${company('hiring')}+1))`], ['payroll', total('payroll'), `${total('staff')}*${company('wages')}`],
+      ['funding', total('funding'), `IF(${company('funding')}<=${count},${company('finance')},0)`], ['opex', total('opex'), `(${['payroll', 'tools', 'overhead', 'acquisition'].map(total).join('+')})`]]), 'Staff, tools, budget, equipment and funding give these figures.'],
+    ['Totals equal the sum of the offers', apart(SUM_KEYS.map(key => [key, total(key), `SUM(${range(...[plan.segments[0], plan.segments.at(-1)].map(({ id }) => volume.segmentRows.get(`${key}:${id}`)))})`])), 'No offer is missing or counted twice.'],
+    ...plan.segments.map(offerCheck),
+    ['Quoted runway and lifetime value recompute', `=ROUND(IF(ISNUMBER(${cellAt('runway', 1)}),ABS(${cellAt('runway', 1)}*${volume.spending.replace(/[a-z]\w*/gi, name => cellAt(name, 1))}-MAX(0,${cellAt('cash', 1)})),0)`
+      + (volume.custom.has('multiple') ? ',2)' : `+IF(ISNUMBER(${cellAt('multiple', year)}),ABS(${cellAt('multiple', year)}*${cellAt('cac', year)}*${cellAt('churnRate', year)}*${cellAt('active', year)}-${cellAt('margin', year)}),0),2)`), 'The two ratios on the Key figures sheet agree with the rows behind them.'],
+    ['No percentage is above 100%', `=MAX(0,MAX(${percents.join(',')})-1)`, 'A larger value was probably typed as 25 and not 25%.'],
+  ];
+  const rows = [['Check', 'Passes', 'Difference', 'What it means']], cells = {}, styles = { ...headerStyle(4) };
+  for (const [label, difference, meaning] of checks) {
+    const r = rows.length;
+    rows.push([label, null, null, meaning]);
+    cells[addressOf(r, 2)] = { type: 'formula', value: difference };
+    cells[addressOf(r, 1)] = { type: 'formula', value: `=${addressOf(r, 2)}=0` };
+    styles[addressOf(r, 2)] = { numfmt: 'decimal2' };
+  }
+  const all = addressOf(rows.length, 1), first = addressOf(1, 1), final = addressOf(rows.length - 1, 1);
+  rows.push(['All checks pass', null, null, 'Do not use the figures while this is FALSE.'], ['Other ratios, annualized billings and retained cohorts are not checked. No other figure uses them.'], [], ['Cash stays at or above zero', null, null, 'A warning about the plan itself, not an error in the file.'], [], [INPUT_NOTE]);
+  cells[all] = { type: 'formula', value: `=AND(${first}:${final})` };
+  cells[addressOf(rows.length - 3, 1)] = { type: 'formula', value: `=MIN(${range(volume.parentRows.get('cash'))})>=0` };
+  for (const at of [addressOf(checks.length + 1, 0), all]) styles[at] = { bold: true };
+  const sheet = sheetRows('Checks', rows, { columns: 4, styles });
+  return { sheet: { ...sheet, cells: { ...sheet.cells, ...cells } }, names: { CHECK_all_pass: { sheetId: 'checks', range: all } } };
 }
 
 export function buildPlanningWorkbook(plan) {
   const months = projectPlan(plan), assumptions = assumptionsSheet(plan), volume = buildVolumeSheet(plan, months, assumptions), statements = statementsSheet(plan, months, volume);
+  const figures = keyFiguresSheet(plan, months, volume), checks = checksSheet(plan, months, volume, statements, assumptions);
   const workbook = createOfficeWorkbook({
-    contract: OFFICE_CONTRACT, workbookId: `planning_${plan.id}`, name: plan.name,
-    sheets: [volume.sheet, assumptions.sheet, statements.sheet, cohortSheet(plan, months, volume), ledgerSheet(plan), actualsSheet(plan, months)],
+    contract: OFFICE_CONTRACT, workbookId: `planning_${plan.id}`, name: plan.name, namedRanges: { ...figures.names, ...checks.names },
+    sheets: [volume.sheet, assumptions.sheet, statements.sheet, cohortSheet(plan, months, volume), ledgerSheet(plan), actualsSheet(plan, months), figures.sheet, checks.sheet],
   });
   const facade = createWorkbookFacade(workbook), book = facade.getActiveWorkbook();
   const assumptionTab = book.getSheetByName('Assumptions');
