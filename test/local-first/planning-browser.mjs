@@ -270,7 +270,7 @@ export async function checkPlanning({ browser, url, screenshot }) {
     await pageLink('Commercial plan', 'Plan and settlements');
     const start = Date.parse(period + '-01T00:00:00Z'), end = new Date(start);
     end.setUTCMonth(end.getUTCMonth() + 1);
-    const receipt = { ok: true, startInclusiveMs: start, endExclusiveMs: +end, lineCount: 0, lines: [], summedMarkupMinor: 0 };
+    const receipt = { ok: true, startInclusiveMs: start, endExclusiveMs: +end, currencyFilter: 'USD', totalsByCurrency: {}, lineCount: 0, lines: [], summedMarkupMinor: 0 };
     await root.getByLabel('Revenue period JSON').setInputFiles({ name: 'recorded-period.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(receipt)) });
     await expect(root.getByText('recorded-period.json · 0 settlement lines · USD')).toBeVisible();
     for (const [section, leaf] of [
