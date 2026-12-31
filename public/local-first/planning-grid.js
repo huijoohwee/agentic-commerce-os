@@ -236,7 +236,7 @@ export function renderTableSetup(host, {
       const badges = node('div', undefined, 'agentic-model-controls');
       badges.append(
         node('span', 'NPV (1%/mo): ' + npvText, 'agentic-period-badge agentic-mono'),
-        node('span', 'IRR: ' + irrText, 'agentic-period-badge agentic-mono'),
+        node('span', `IRR (per ${{ 3: 'quarter', 12: 'year' }[Math.max(...(effGroups ?? []).map(group => group.months.length), 1)] ?? 'month'}): ` + irrText, 'agentic-period-badge agentic-mono'),
       );
       const renderLinks = (heading, items, emptyText) => {
         const block = node('div', undefined, 'agentic-lineage-section');

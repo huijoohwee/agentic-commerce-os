@@ -274,19 +274,22 @@ export function summarizePeriodSeries(groups, key, segmentId) {
   const first = values.find(v => typeof v === 'number' && Number.isFinite(v)), last = [...values].reverse().find(v => typeof v === 'number' && Number.isFinite(v));
   return { total, average: calc[avgAddr].value, changePct: first != null && last != null && Math.abs(first) > 1e-9 ? ((last - first) / Math.abs(first)) * 100 : null };
 }
-export function computeSeriesFinance(groups, metricKey, discountRate = 0.01) {
+/** Present value at a monthly rate, discounted to the end of each period however many months it covers. */
+export const MONTHLY_DISCOUNT_RATE = 0.01;
+export function computeSeriesFinance(groups, metricKey, discountRate = MONTHLY_DISCOUNT_RATE) {
   if (!Array.isArray(groups) || !groups.length || !METRICS[metricKey] || !Number.isFinite(discountRate)) return { npv: null, irr: null };
   const raw = groups.map(g => periodValue(g, metricKey));
   if (raw.every(v => v == null || !Number.isFinite(v))) return { npv: null, irr: null };
   const series = raw.map(v => (typeof v === 'number' && Number.isFinite(v) ? v : 0));
   const range = `${addressOf(0, 0)}:${addressOf(0, series.length - 1)}`;
-  const npvAddr = addressOf(1, 0), irrAddr = addressOf(2, 0), cells = {};
+  const irrAddr = addressOf(2, 0), cells = {};
+  let elapsed = 0;
+  const npv = series.reduce((sum, value, column) => { elapsed += groups[column].months?.length ?? 1; return sum + value / (1 + discountRate) ** elapsed; }, 0);
   series.forEach((value, column) => { cells[addressOf(0, column)] = { type: 'number', value }; });
-  cells[npvAddr] = { type: 'formula', value: `=NPV(${discountRate}, ${range})` };
   cells[irrAddr] = { type: 'formula', value: `=IRR(${range})` };
   const calc = calculate({ rows: 3, columns: Math.max(series.length, 1), cells });
   return {
-    npv: calc[npvAddr]?.error ? null : (calc[npvAddr]?.value ?? null),
+    npv: Number.isFinite(npv) ? npv : null,
     irr: calc[irrAddr]?.error ? null : (calc[irrAddr]?.value ?? null),
   };
 }
@@ -383,7 +386,7 @@ export function executePlanningCommand(input, { plans, currentId } = {}) {
   if (spec.name === 'planning.query.series') {
     const metric = Object.hasOwn(METRICS, args.metric) ? args.metric : 'recurring', frequency = ['month', 'quarter', 'year'].includes(args.frequency) ? args.frequency : 'month';
     const axis = ['offer', 'channel', 'region', 'offer_channel'].includes(args.axis) ? args.axis : 'offer', groups = bucketPeriods(months, fromPeriod, throughPeriod, frequency);
-    const summary = summarizePeriodSeries(groups, metric), finance = computeSeriesFinance(groups, metric), slices = groupDimensionSlices(groups, metric, axis).map(s => ({ id: s.id, label: s.label, axisLabel: s.axisLabel, values: s.values }));
+    const summary = summarizePeriodSeries(groups, metric), finance = { ...computeSeriesFinance(groups, metric), discountRatePerMonth: MONTHLY_DISCOUNT_RATE, irrPeriod: frequency }, slices = groupDimensionSlices(groups, metric, axis).map(s => ({ id: s.id, label: s.label, axisLabel: s.axisLabel, values: s.values }));
     return { ok: true, tool: spec.name, provenance: 'browser-local', summary: `${METRICS[metric].label} (${activePlan.name}) · Total ${formatValue(summary.total, METRICS[metric].unit, activePlan.currency)} across ${groups.length} periods`, data: { scenario: activePlan.name, binding, scope, metric, axis, frequency, summary, finance, series: groups.map(g => ({ period: g.label, value: periodValue(g, metric) })), slices } };
   }
   if (spec.name === 'planning.compare.scenarios') {
