@@ -225,13 +225,14 @@ export function projectPlan(plan) {
     const { data, formulas } = sheet(companyInputs, compRules, extraCells, segments.length + 1);
     for (const [k, m] of Object.entries(compMeta)) { data[k] = m.value; formulas[k] = { expression: m.expr, source: m.source, references: m.references, forecastFormula: m.expr }; }
     data.settledActual = settled;
-    data.runway = data.burn > 0 ? Math.max(0, data.cash) / data.burn : null;
+    const spending = data.burn + data.capex;
+    data.runway = spending > 0 ? Math.max(0, data.cash) / spending : null;
     if (Math.abs(data.check) < 1e-7) data.check = 0;
     for (const [k, f] of Object.entries(formulas)) {
       f.actualsFormula ??= k === 'receipts' && settled !== null ? 'Reported settlement ledger (' + period + ')' : isActual ? 'Closed period (' + f.expression + ')' : 'Actuals through Last Close';
       f.forecastFormula ??= f.expression;
     }
-    formulas.runway = { expression: 'Positive closing cash divided by positive operating burn', actualsFormula: 'Closing cash / positive burn', forecastFormula: 'cash / burn (when burn > 0)' };
+    formulas.runway = { expression: 'Closing cash divided by operating burn plus equipment purchases, before any funding', actualsFormula: 'Closing cash / (burn + equipment purchases)', forecastFormula: 'cash / (burn + capex) (when above 0)' };
     const ledgerCount = ledgerList.filter(e => (e.period || String(e.date ?? '').slice(0, 7)) === period).length + (settled !== null ? 1 : 0);
     months.push({ period, isActual, isLastClose: period === closeMonth, ledgerCount, data, segments, formulas });
   }
