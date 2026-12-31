@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COMPANY_INPUTS, METRICS, OFFER_INPUTS } from '../../public/local-first/planning-catalog.js';
 import { evaluateOfficeWorkbook } from '../../public/local-first/formula-engine.mjs';
-import { exportWorkbookXlsx, readStoreZipEntries } from '../../public/local-first/exchange.mjs';
+import { exportWorkbookXlsx, importWorkbookXlsx, readStoreZipEntries } from '../../public/local-first/exchange.mjs';
 import { projectPlan } from '../../public/local-first/planning-model.js';
 import { createPlan, newSegment } from '../../public/local-first/planning-scenarios.js';
 import { createOfficeWorkbook } from '../../public/local-first/workbook-model.mjs';
@@ -36,7 +36,7 @@ test('every calculated figure is a formula and matches the app', () => {
     const plan = fresh(offers), { workbook, months } = buildPlanningWorkbook(plan);
     compare(workbook, plan, offers + ' offers');
     const numbers = Object.entries(workbook.sheets.volume_revenue.cells).filter(([address, cell]) => !address.startsWith('A') && cell.type === 'number').map(([address]) => address);
-    assert.deepEqual(numbers, ['B' + rowOf(workbook, 'Month number')], 'only the first month number is typed in');
+    assert.deepEqual(numbers, [], 'no calculated cell is typed in');
     const cohorts = evaluateOfficeWorkbook(workbook).sheets.cohort_retention;
     const joined = months[2].segments.reduce((sum, offer, i) => sum + offer.data.added * (1 - plan.segments[i].churn / 100) ** 5, 0);
     assert.ok(Math.abs(cohorts.I4.value - joined) < 1e-9);
@@ -134,4 +134,78 @@ test('a file that would change nothing is refused with a reason', async () => {
   const ledger = exportPlanningCsvSheet(plan, 'Ledger');
   assert.equal(importPlanningCsv(ledger, 'ledger.csv', plan).ledger[0].amount, 120);
   assert.throws(() => importPlanningCsv(ledger.replace(',120,', ',,'), 'ledger.csv', plan), /Invalid ledger row 2/u);
+});
+
+const named = (workbook, name) => { const { sheetId, range } = workbook.namedRanges[name]; return evaluateOfficeWorkbook(workbook).sheets[sheetId][range]; };
+
+test('key figures have fixed names and match the app', () => {
+  const plan = fresh(3, 'MYR'), { workbook, months } = buildPlanningWorkbook(plan), year = months.slice(0, 12).map(month => month.data), sum = key => year.reduce((total, data) => total + data[key], 0);
+  const expected = {
+    HL_1_runway: months[0].data.runway, HL_2_lowest_cash: Math.min(...months.map(month => month.data.cash)), HL_3_closing_cash: year.at(-1).cash,
+    HL_4_billings: sum('recurring'), HL_5_operating_result: sum('result'), HL_6_gross_margin: sum('margin') / sum('recurring'), HL_7_ltv_to_cac: year.at(-1).multiple, CHECK_all_pass: true,
+  };
+  assert.deepEqual(Object.keys(workbook.namedRanges), Object.keys(expected));
+  for (const [name, value] of Object.entries(expected)) {
+    const got = named(workbook, name).value;
+    assert.ok(typeof value === 'boolean' ? got === value : Math.abs(got - value) <= 1e-9 * Math.max(1, Math.abs(value)), `${name} is ${got}, the app has ${value}`);
+  }
+  const file = new TextDecoder().decode(readStoreZipEntries(exportPlanningWorkbook(plan)).get('xl/workbook.xml'));
+  assert.match(file, /<definedName name="HL_1_runway">&apos;Key figures&apos;!\$C\$2<\/definedName>/u);
+  assert.match(file, /<definedName name="CHECK_all_pass">Checks!\$B\$\d+<\/definedName>/u);
+});
+
+test('typed inputs are blue, links are green and calculations are neither', () => {
+  const plan = fresh();
+  plan.ledger = [{ id: 'a', date: '2027-01-20', period: '2027-01', account: '4000 Sales', metric: 'receipts', description: '', amount: 120, segmentId: null }];
+  const file = importWorkbookXlsx(exportPlanningWorkbook(plan)), sheet = name => Object.values(file.sheets).find(item => item.name === name);
+  const { cells, styles } = sheet('Assumptions');
+  for (const [address, cell] of Object.entries(cells)) if (cell.type === 'number') assert.equal(styles[address]?.color, '0000FF', address);
+  assert.equal(sheet('Ledger').styles.F2.color, '0000FF');
+  for (const name of ['Volume & Revenue', 'Financial Statements', 'Key figures', 'Checks']) for (const [address, cell] of Object.entries(sheet(name).cells)) {
+    if (cell.type === 'formula') assert.equal(sheet(name).styles[address]?.color, /^=(?:'[^']+'|Assumptions)!\$?[A-Z]+\$?\d+$/u.test(cell.value) ? '008000' : undefined, `${name} ${address} ${cell.value}`);
+  }
+  for (const name of ['Key figures', 'Checks']) assert.ok(Object.values(sheet(name).cells).some(cell => /^Blue figures are inputs/u.test(cell.value)), name);
+});
+
+test('typing over any figure that others use makes a check fail', () => {
+  const plan = fresh(), { workbook } = buildPlanningWorkbook(plan), sheet = workbook.sheets.volume_revenue, values = evaluateOfficeWorkbook(workbook).sheets.volume_revenue, unnoticed = [];
+  for (let row = 2; row <= sheet.rows; row++) {
+    const address = 'F' + row, formula = sheet.cells[address], figure = values[address].value;
+    sheet.cells[address] = { type: 'number', value: (typeof figure === 'number' ? figure : 0) + 1000 };
+    if (named(workbook, 'CHECK_all_pass').value) unnoticed.push(sheet.cells['A' + row].value.replace(/^.* · /u, '').trim());
+    sheet.cells[address] = formula;
+  }
+  // These are shown for reading. No other figure is built from them, and the Checks sheet says so.
+  assert.deepEqual([...new Set(unnoticed)].sort(), ['Acquisition cost per new subscriber', 'Annualized billings', 'Balance difference', 'Cancellation rate', 'Cash coverage at current spending', 'Estimated subscriber lifetime value',
+    'Gross margin', 'Inquiry conversion', 'Lifetime value / acquisition cost', 'Month number', 'Retained opening cohort', 'Revenue per subscriber']);
+  assert.equal(named(workbook, 'CHECK_all_pass').value, true);
+  for (const [name, column] of [['Cash coverage at current spending', 'B'], ['Lifetime value / acquisition cost', 'M']]) {
+    const address = column + rowOf(workbook, name), formula = sheet.cells[address];
+    sheet.cells[address] = { type: 'number', value: 5 };
+    assert.equal(named(workbook, 'CHECK_all_pass').value, false, name + ' is quoted, so it is checked where it is quoted');
+    sheet.cells[address] = formula;
+  }
+});
+
+test('checks hold for every plan the app allows, and a percentage typed as 25 is caught', () => {
+  for (const change of [{}, { hiring: 1 }, { hiring: 24, hires: 3 }, { funding: 24 }, { openingCash: 0, overhead: 90000 }, { staff: 0, tools: 0, overhead: 0, capex: 0 }]) {
+    const plan = fresh(2);
+    Object.assign(plan.company, change);
+    assert.equal(named(buildPlanningWorkbook(plan).workbook, 'CHECK_all_pass').value, true, JSON.stringify(change));
+  }
+  const quiet = fresh(1);
+  Object.assign(quiet.segments[0], { churn: 0, leads: 0, opening: 0 });
+  assert.equal(named(buildPlanningWorkbook(quiet).workbook, 'CHECK_all_pass').value, true);
+  assert.equal(named(buildPlanningWorkbook(fresh(8)).workbook, 'CHECK_all_pass').value, true);
+  const custom = fresh();
+  custom.overrides = { recurring: 'active * 30', runRate: 'recurring * 6' };
+  assert.equal(named(buildPlanningWorkbook(custom).workbook, 'CHECK_all_pass').value, true, "the owner's own formula is not an error");
+
+  const { workbook } = buildPlanningWorkbook(fresh());
+  workbook.sheets.assumptions.cells['D' + driverRow(workbook, 'convert', 'offer')] = { type: 'number', value: 25 };
+  assert.equal(named(workbook, 'CHECK_all_pass').value, false);
+  const poor = fresh();
+  poor.company.overhead = 90000;
+  const { workbook: short } = buildPlanningWorkbook(poor), warning = Object.entries(short.sheets.checks.cells).find(([, cell]) => cell.value === 'Cash stays at or above zero')[0].slice(1);
+  assert.equal(evaluateOfficeWorkbook(short).sheets.checks['B' + warning].value, false, 'running out of cash is a warning about the plan');
 });

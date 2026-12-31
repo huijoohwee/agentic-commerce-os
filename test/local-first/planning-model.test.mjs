@@ -138,12 +138,12 @@ test('formula overrides, period summaries, selection stats, linked views, and ow
   assert.ok(linked.some(item => item.id === 'volume') && linked.some(item => item.id === 'statements'));
 
   const { workbook, sheets } = buildPlanningWorkbook(p);
-  assert.deepEqual(sheets, ['Volume & Revenue', 'Assumptions', 'Financial Statements', 'Cohort Retention', 'Ledger', 'Actuals']);
+  assert.deepEqual(sheets, ['Volume & Revenue', 'Assumptions', 'Financial Statements', 'Cohort Retention', 'Ledger', 'Actuals', 'Key figures', 'Checks']);
   const volumeSheet = Object.values(workbook.sheets).find(sheet => sheet.name === 'Volume & Revenue');
   assert.ok(Object.values(volumeSheet.cells).some(cell => cell.type === 'formula' && cell.value.includes('SUM(')));
   const formulas = importWorkbookXlsx(exportPlanningWorkbook(p), { name: p.name });
   const values = importWorkbookXlsx(exportPlanningWorkbook(p, { includeFormulas: false }), { name: p.name });
-  assert.equal(formulas.sheetOrder.length, 6);
+  assert.equal(formulas.sheetOrder.length, 8);
   assert.ok(Object.values(Object.values(formulas.sheets).find(sheet => sheet.name === 'Volume & Revenue').cells).some(cell => cell.type === 'formula'));
   assert.ok(Object.values(Object.values(values.sheets).find(sheet => sheet.name === 'Volume & Revenue').cells).every(cell => cell.type !== 'formula'));
 });
