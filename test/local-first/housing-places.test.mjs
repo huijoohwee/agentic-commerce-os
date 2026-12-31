@@ -65,9 +65,11 @@ test('attributed transit stop collections fit a single search and survive local 
 })
 
 test("Geo's Singapore rail stations load as attributed nearby places", () => {
-  const text = readFileSync(new URL(import.meta.resolve('agentic-geo/data/sg/rail.geojson')), 'utf8')
+  const read = file => readFileSync(new URL(import.meta.resolve('agentic-geo/data/sg/' + file)), 'utf8')
+  const text = read('rail.geojson')
   const rows = readPlaces(text)
-  assert.equal(rows.length, 184)
+  // Geo's own description gives the station count, so a newer LTA edition needs no change here.
+  assert.equal(rows.length, JSON.parse(read('rail-manifest.json')).review.stopCount)
   assert.equal(rows.stopCredit.source, 'LTA MRT Station Exit')
   const bedok = rows.find(row => row.name === 'Bedok')
   assert.equal(nearbyPlaces(rows, bedok.point, 'Transit', 500)[0].id, bedok.id)
