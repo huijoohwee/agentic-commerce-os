@@ -47,7 +47,7 @@ Start only after a yes. Then follow the target's own instructions and approval s
 
 Say so in the first sentence. Then offer the first of these that applies:
 
-1. Another skill already installed in this host whose description covers the job. For tax, payroll, hiring and grants, check which country it is written for. If that is not the owner's country, say what it cannot do. Name the skill and ask whether to use it.
+1. Another skill already installed in this host whose description covers the job. For tax, payroll, hiring, grants and contracts, check which country it is written for. If that is not the owner's country, say what it cannot do. Name the skill and ask whether to use it.
 2. The job named in `nearest`, with what it does and what it leaves out.
 3. Nothing. Ask what the owner would like to do next.
 
