@@ -31,7 +31,9 @@ export function renderDownloadPanel(host, { plan, groups, keys, months, recentEx
   const body = node('div', undefined, 'agentic-download-menu');
   const triggerXlsx = includeFormulas => {
     const suffix = includeFormulas ? 'formulas' : 'values', file = `planning-${suffix}.xlsx`;
-    const bytes = exportPlanningWorkbook(plan, { includeFormulas });
+    let bytes;
+    try { bytes = exportPlanningWorkbook(plan, { includeFormulas }); }
+    catch (error) { onImportError?.(error.message); return; }
     download(file, bytes, XLSX_MIME);
     onExported({ file, mode: includeFormulas ? 'Excel (.xlsx) · With formulas' : 'Excel (.xlsx) · Values only', bytes: bytes.length, at: new Date().toISOString().slice(11, 19) });
   };
@@ -45,10 +47,12 @@ export function renderDownloadPanel(host, { plan, groups, keys, months, recentEx
     const file = input.files?.[0]; input.value = '';
     if (!file) return;
     try {
+      const before = JSON.stringify(plan);
       const updated = /\.xlsx$/i.test(file.name)
-        ? importPlanningWorkbook(new Uint8Array(await file.arrayBuffer()), plan)
+        ? await importPlanningWorkbook(new Uint8Array(await file.arrayBuffer()), plan)
         : /\.csv$/i.test(file.name) ? importPlanningCsv(await file.text(), file.name, plan)
           : (() => { throw Error('Choose an .xlsx or supported planning CSV file'); })();
+      if (!input.isConnected || JSON.stringify(plan) !== before) throw Error('Plan changed. Review the current plan before importing.');
       onImported?.(updated, file.name);
     } catch (error) { onImportError?.(error.message); }
   };
@@ -280,13 +284,16 @@ function createJournalImportBar(plan, onAdded) {
   picker.type = 'file'; picker.accept = '.json,application/json';
   const add = async read => {
     try {
+      const before = JSON.stringify(plan);
       const journal = await import('./merchant-journal-core.mjs').catch(() => { throw Error('Open the merchant journal once while online, then try again.'); });
       const data = await read(journal);
       if (!data?.entries?.length) throw Error('This journal has no confirmed entries yet.');
+      if (!data.settings?.[0]?.merchantId || !Array.isArray(data.receipts)) throw Error('Choose a complete merchant journal backup with receipts.');
+      if (JSON.stringify(plan) !== before) throw Error('Plan changed. Review the plan before importing.');
       const last = monthAt(plan.start, 23), { rows, pendingCount } = journal.journalLedgerRows(data, { currency: plan.currency, from: plan.start + '-01', through: last + '-31' });
       if (!bar.isConnected) return;
       if (!rows.length && !plan.ledger?.some(row => row.id.startsWith(JOURNAL))) throw Error(`No confirmed journal entries fall between ${plan.start} and ${last}.`);
-      plan.ledger = mergeLedgerRows(plan.ledger, rows, JOURNAL);
+      plan.ledger = mergeLedgerRows(plan.ledger, rows, JOURNAL, data.settings[0]);
       onAdded(`Journal totals updated: ${rows.length} monthly ${rows.length === 1 ? 'row' : 'rows'}. The forecast is unchanged.`
         + (pendingCount ? ` ${pendingCount} ${pendingCount === 1 ? 'line awaits' : 'lines await'} review and ${pendingCount === 1 ? 'is' : 'are'} not included.` : ''));
     } catch (error) { feedback.textContent = error.message; }
@@ -334,7 +341,9 @@ export function renderActualsInspector(host, { plan, selection, groups, onImport
   if (onClose) head.append(button('Close actuals', onClose));
   drawer.append(
     head,
-    node('p', `Reconciled ledger: ${fmtMetric(drill.total)} · Modeled: ${formatValue(modeled, spec.unit, plan.currency)} · Variance: ${fmtMetric(diff)} (${drill.reconciled ? 'Reconciled' : 'Unreconciled'})`),
+    node('p', `Ledger total ${fmtMetric(drill.total)} · Modeled: ${formatValue(modeled, spec.unit, plan.currency)} · Variance: ${fmtMetric(diff)} (${drill.reconciled ? 'Matches plan' : 'Needs review'})`),
+    ...drill.overlaps.map(row => node('p', row.period + ' uses settlements of ' + fmtMoney(row.settlementAmount) +
+      '. Journal sales of ' + fmtMoney(row.journalAmount) + ' are excluded. Which sales were paid remains unverified.')),
     plainTable(['Date', 'Account', 'Description', 'Amount'],
       drill.entries.length ? drill.entries.map(e => [e.date, e.account, e.description, fmtMoney(e.amount)]) : [['—', '—', 'No ledger lines recorded for this cell.', '—']]),
     ...(key === 'receipts' && groupObj?.months?.some(m => settledTwice(plan, m.period)) ? [node('p', 'Journal sales are left out where reported settlements cover the same month.')] : []),
@@ -358,8 +367,11 @@ export function actualsPage(host, plan, months, mark, refresh, say) {
     try {
       const file = picker.files?.[0];
       if (!file || file.size > 512000) throw Error('Choose a revenue period JSON file under 500 kB');
+      const before = JSON.stringify(plan);
       const result = readSettlementPeriod(JSON.parse(await file.text()), plan.currency, moneyDigits(plan.currency));
       if (!picker.isConnected) return;
+      if (JSON.stringify(plan) !== before) throw Error('Plan changed. Review the current plan before importing.');
+      if (!result.covered) throw Error('No settlement coverage for ' + plan.currency + '. Previous evidence was kept.');
       plan.settlements = { ...result, name: file.name.slice(0, 160) };
       mark(); refresh();
     } catch (e) { say(e.message); }

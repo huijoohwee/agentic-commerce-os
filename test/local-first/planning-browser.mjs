@@ -270,7 +270,7 @@ export async function checkPlanning({ browser, url, screenshot }) {
     await pageLink('Commercial plan', 'Plan and settlements');
     const start = Date.parse(period + '-01T00:00:00Z'), end = new Date(start);
     end.setUTCMonth(end.getUTCMonth() + 1);
-    const receipt = { ok: true, startInclusiveMs: start, endExclusiveMs: +end, lineCount: 0, lines: [], summedMarkupMinor: 0 };
+    const receipt = { ok: true, startInclusiveMs: start, endExclusiveMs: +end, currencyFilter: 'USD', totalsByCurrency: {}, lineCount: 0, lines: [], summedMarkupMinor: 0 };
     await root.getByLabel('Revenue period JSON').setInputFiles({ name: 'recorded-period.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(receipt)) });
     await expect(root.getByText('recorded-period.json · 0 settlement lines · USD')).toBeVisible();
     for (const [section, leaf] of [
@@ -337,6 +337,20 @@ export async function checkJournalPlanLink({ browser, url, screenshot }) {
     const summary = await page.evaluate(() => document.modelContext.tools.get('commerce.journal.summary').execute({}));
     expect(summary.days[0].currencies[0]).toMatchObject({ currency: 'USD', salesMinor: 12550, expensesMinor: 640 });
     expect(JSON.stringify(summary)).not.toContain('catering');
+    await journal.locator('summary').filter({ hasText: 'Accounting review' }).click();
+    await journal.getByRole('button', { name: 'Preview accounting review' }).click();
+    await expect(journal.getByText(/USD · 3 lines across 1 recorded day/)).toBeVisible();
+    for (const [kind, suffix] of [['workbook', '.xlsx'], ['tables', '.zip']]) {
+      const pending = page.waitForEvent('download');
+      await journal.getByRole('button', { name: 'Download review ' + kind }).click();
+      const file = await pending;
+      expect(file.suggestedFilename().endsWith(suffix)).toBe(true);
+      const bytes = await readFile(await file.path());
+      expect(bytes.toString('utf8')).not.toMatch(/catering|lunch sets|packaging/);
+      expect(readStoreZipEntries(bytes).size).toBeGreaterThan(1);
+    }
+    await journal.getByRole('button', { name: 'Discard preview' }).click();
+    await expect(journal.getByRole('button', { name: 'Download review workbook' })).toHaveCount(0);
 
     const table = planning.locator('table').filter({ has: page.getByRole('columnheader', { name: 'Journal', exact: true }) });
     const forecast = () => planning.locator('table').filter({ has: page.getByRole('columnheader', { name: 'Reported settlements' }) }).textContent();

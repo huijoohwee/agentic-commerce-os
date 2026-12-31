@@ -296,7 +296,7 @@
     {
       "className": "RevenueLedger",
       "sourceFile": "src/core/revenue-ledger.ts",
-      "sourceSha256": "d85e636b71ae87bae556b4bbc33d38eaf570be81e7eacd0fd7b7501cea17a79b",
+      "sourceSha256": "22e1629341a4b84ce115ae61465534790a1500ade2384d114c8fa8b6882ca7a6",
       "startMarker": "    state.blockConcurrencyWhile(async () => {",
       "endMarker": "\n  async appendLine(",
       "regionSha256": "ef9fa390e978cd272145932c4d1263b61cfdc9d905d6b44c5b17d4caae630e75",
@@ -376,5 +376,5 @@
       ]
     }
   ],
-  "revision": "86fa2f99906ca9615a3c2a2cef185c1245569558e61fcbb06d129af1e8f3fcd7"
+  "revision": "ffba5f93a64fe8ae137906e8ab4653f12a453ec5c20322902ac0be85ed766a0c"
 }

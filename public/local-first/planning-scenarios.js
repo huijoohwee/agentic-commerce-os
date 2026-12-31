@@ -46,7 +46,8 @@ function normalizeLedger(ledger) {
     const amount = Number(entry?.amount);
     if (!Number.isFinite(amount)) throw Error('Invalid ledger entry amount');
     return {
-      id: typeof entry?.id === 'string' && entry.id ? entry.id : crypto.randomUUID(),
+      id: typeof entry?.id === 'string' && entry.id ? entry.id : 'unlinked:' + crypto.randomUUID(),
+      ...(entry.merchantId ? { merchantId: entry.merchantId, journalRevision: entry.journalRevision } : {}),
       date,
       period: typeof entry?.period === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(entry.period) ? entry.period : date.slice(0, 7),
       account: String(entry?.account ?? 'General').trim().slice(0, 120) || 'General',

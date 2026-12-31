@@ -88,6 +88,12 @@ describe('edge MCP contract adapters', () => {
         method: 'GET',
       },
       {
+        name: 'commerce.revenue.period.read',
+        arguments: { startInclusiveMs: 1_000, endExclusiveMs: 2_000, currency: 'JPY' },
+        path: '/internal/v1/revenue?start=1000&end=2000&currency=JPY',
+        method: 'GET',
+      },
+      {
         name: 'commerce.revenue.demand-evidence.read', arguments: {},
         path: '/internal/v1/revenue/demand-evidence', method: 'GET',
       },
