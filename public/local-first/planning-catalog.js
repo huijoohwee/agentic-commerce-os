@@ -114,7 +114,7 @@ export const METRICS = {
   liabilitiesEquity: metric('Liabilities and equity', 'money', 'last'),
   check: metric('Balance difference', 'money', 'last', true),
   burn: metric('Operating cash burn'),
-  runway: metric('Cash coverage at current burn', 'months', 'last'),
+  runway: metric('Cash coverage at current spending', 'months', 'last'),
 };
 export const PAGE_METRICS = {
   volume: ['leads', 'added', 'lost', 'active', 'recurring', 'runRate', 'arpu'],
@@ -122,7 +122,7 @@ export const PAGE_METRICS = {
   funnel: ['leads', 'added', 'conversion', 'acquisition', 'cac'],
   unit: ['arpu', 'marginRate', 'churnRate', 'lifetime', 'cac', 'multiple'],
   statements: ['recurring', 'service', 'margin', 'opex', 'result', 'receipts', 'paid', 'capex', 'funding', 'cashFlow', 'cash', 'ar', 'equipment', 'assets', 'ap', 'equity', 'liabilitiesEquity'],
-  profit: ['recurring', 'opex', 'result', 'burn', 'cash', 'runway'],
+  profit: ['recurring', 'opex', 'result', 'burn', 'capex', 'cash', 'runway'],
   budget: ['service', 'acquisition', 'payroll', 'tools', 'overhead', 'opex', 'result'],
   staffing: ['staff', 'payroll'],
   tools: ['tools', 'opex'],
@@ -238,7 +238,7 @@ const DAG_EDGES = Object.freeze([
   ['openingCash', 'cash'], ['cashFlow', 'cash'], ['capex', 'equipment'],
   ['openingCash', 'equity'], ['funding', 'equity'], ['result', 'equity'],
   ['cash', 'assets'], ['ar', 'assets'], ['equipment', 'assets'], ['ap', 'liabilitiesEquity'], ['equity', 'liabilitiesEquity'],
-  ['assets', 'check'], ['liabilitiesEquity', 'check'], ['cash', 'runway'], ['burn', 'runway'],
+  ['assets', 'check'], ['liabilitiesEquity', 'check'], ['cash', 'runway'], ['burn', 'runway'], ['capex', 'runway'],
   ['recurring', 'arpu'], ['active', 'arpu'], ['lost', 'churnRate'], ['opening', 'churnRate'],
   ['margin', 'marginRate'], ['recurring', 'marginRate'], ['margin', 'lifetime'], ['active', 'lifetime'],
   ['lost', 'lifetime'], ['opening', 'lifetime'], ['lifetime', 'multiple'], ['cac', 'multiple'],
@@ -286,14 +286,42 @@ function splitCsvRow(line) {
   return cols;
 }
 
+const LEDGER_COLUMNS = Object.freeze(['date', 'account', 'metric', 'description', 'amount', 'segmentid']);
+const LEDGER_ALIASES = Object.freeze({ posted: 'date', day: 'date', 'offer id': 'segmentid' });
+const SYMBOL_CODES = Object.freeze({ '€': ['EUR'], '£': ['GBP'], '¥': ['JPY', 'CNY'], '₹': ['INR'] });
+const INCOME_WORDS = /\b(?:revenues?|sales?|subscriptions?|settlements?|receipts?|billings?|income)\b/i;
+const COST_WORDS = /\b(?:expenses?|costs?|rent|wages?|payroll|salar(?:y|ies)|staff|suppliers?|utilit(?:y|ies)|hosting|software|insurance|fees?|tax(?:es)?|bills?)\b/i;
+
+/** The metric a row belongs to, or null when it does not say whether money came in or went out. */
 function resolveLedgerMetric(metricRaw, accountRaw) {
-  const m = String(metricRaw ?? '').trim(), lower = m.toLowerCase();
+  const m = String(metricRaw ?? '').trim(), lower = m.toLowerCase(), account = String(accountRaw ?? '').trim();
   if (m && Object.hasOwn(METRICS, m)) return m;
   if (lower) {
     const hit = Object.keys(METRICS).find(k => k.toLowerCase() === lower) ?? Object.entries(METRICS).find(([, spec]) => spec.label.toLowerCase() === lower)?.[0];
     if (hit) return hit;
   }
-  return /rev|sales|sub|settle|receipt|income|bill|^4\d{3}\b/i.test(`${accountRaw ?? ''} ${m}`) ? 'receipts' : 'opex';
+  const words = text => INCOME_WORDS.test(text) === COST_WORDS.test(text) ? null : INCOME_WORDS.test(text) ? 'receipts' : 'opex';
+  const code = /^[4-9]\d{3}\b/.exec(account)?.[0], coded = code ? (code[0] === '4' ? 'receipts' : 'opex') : null, named = words(account);
+  return words(m) ?? (coded && named && coded !== named ? null : named ?? coded);
+}
+
+/** A plain number, optionally in brackets or with the plan's own currency. Anything else is refused, never guessed. */
+function ledgerAmount(raw, stated, currency, row) {
+  const foreign = code => { throw Error(`Row ${row} is in ${code} and this plan uses ${currency}. Nothing was added, because amounts are never converted.`); };
+  const column = String(stated ?? '').trim().toUpperCase();
+  if (currency && column && column !== currency) foreign(column);
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+  const text = String(raw ?? '').trim().replaceAll('−', '-');
+  if (!text) throw Error(`Row ${row} has no amount. Nothing was added.`);
+  const symbol = Object.keys(SYMBOL_CODES).find(sign => text.includes(sign));
+  if (currency && symbol && !SYMBOL_CODES[symbol].includes(currency)) foreign(symbol);
+  const bracketed = /^\((.+)\)$/.exec(text), body = (bracketed ? bracketed[1] : text).replace(/[$€£¥₹\s]/g, '');
+  const match = /^([+-]?)([A-Z]{3})?([+-]?)(\d{1,3}(?:,\d{2,3})*,\d{3}(?:\.\d+)?|\d+(?:\.\d*)?|\.\d+)(E[+-]?\d+)?([A-Z]{3})?$/i.exec(body);
+  const code = (match?.[2] ?? match?.[6])?.toUpperCase(), sign = (match?.[1] ?? '') + (match?.[3] ?? '');
+  if (currency && code && code !== currency) foreign(code);
+  if (!match || sign.length > 1 || (bracketed && sign)) throw Error(`Row ${row}: write the amount as a plain number, such as 1250.50 or (200.00). Nothing was added.`);
+  const amount = Number(match[4].replaceAll(',', '') + (match[5] ?? ''));
+  return amount && (bracketed || sign === '-') ? -amount : amount;
 }
 
 export const LEDGER_LIMIT = 250;
@@ -317,11 +345,14 @@ export function parseLedgerImport(rawText, currency = 'USD') {
   } else {
     const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     if (!lines.length) throw Error('No ledger rows found');
-    const firstCols = splitCsvRow(lines[0]), hasHeader = !/^\d{4}-\d{2}-\d{2}$/.test(firstCols[0] ?? '') && /^(?:date|posted|day)$/i.test(firstCols[0] ?? '');
-    const header = hasHeader ? firstCols.map(h => h.toLowerCase()) : ['date', 'account', 'metric', 'description', 'amount', 'segmentid'];
+    const firstCols = splitCsvRow(lines[0]), hasHeader = /^(?:date|posted|day)$/i.test(firstCols[0] ?? '');
+    const header = hasHeader ? firstCols.map(h => LEDGER_ALIASES[h.toLowerCase()] ?? h.toLowerCase()) : LEDGER_COLUMNS;
+    if (!header.includes('amount') || !(header.includes('account') || header.includes('metric'))) {
+      throw Error(`Name the ledger columns date, amount, and account or metric. This file has: ${firstCols.join(', ')}. Nothing was added.`);
+    }
     rawRows = (hasHeader ? lines.slice(1) : lines).map(line => {
-      const cols = splitCsvRow(line), get = (name, pos) => { const idx = header.indexOf(name); return idx !== -1 ? cols[idx] : cols[pos]; };
-      return { date: get('date', 0), account: get('account', 1), metric: get('metric', 2), description: get('description', 3), amount: get('amount', 4), segmentId: get('segmentid', 5) ?? cols[5] };
+      const cols = splitCsvRow(line), get = name => cols[header.indexOf(name)];
+      return { date: get('date'), account: get('account'), metric: get('metric'), description: get('description'), amount: get('amount'), currency: get('currency'), segmentId: get('segmentid') };
     });
   }
   if (!rawRows.length || rawRows.length > LEDGER_LIMIT) throw Error('Ledger import requires 1 to 250 rows');
@@ -329,14 +360,14 @@ export function parseLedgerImport(rawText, currency = 'USD') {
   return rawRows.map((row, idx) => {
     const date = String(row?.date ?? '').trim(), ms = Date.parse(date + 'T00:00:00Z');
     if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date) || Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== date) throw Error(`Invalid YYYY-MM-DD ledger date at row ${idx + 1}: ${date}`);
-    const amount = typeof row?.amount === 'number' ? row.amount : Number(String(row?.amount ?? '').replace(/[^0-9eE.+-]/g, ''));
-    if (!Number.isFinite(amount)) throw Error(`Invalid ledger amount at row ${idx + 1}`);
+    const amount = ledgerAmount(row?.amount, row?.currency, currency, idx + 1), metric = resolveLedgerMetric(row?.metric, row?.account);
+    if (!metric) throw Error(`Row ${idx + 1} does not say whether "${String(row?.account ?? '').trim().slice(0, 60) || 'no account'}" is money in or out. Add a metric column with receipts or opex. Nothing was added.`);
     const account = String(row?.account ?? 'General').trim().slice(0, 120) || 'General';
     let id = typeof row?.id === 'string' && row.id.trim() ? row.id.trim() : crypto.randomUUID();
     if (usedIds.has(id)) id = `${id}-${idx + 1}`;
     usedIds.add(id);
     const segmentId = typeof row?.segmentId === 'string' && row.segmentId.trim() ? row.segmentId.trim() : null;
-    return { id, date, period: date.slice(0, 7), account, metric: resolveLedgerMetric(row?.metric, account), segmentId, description: String(row?.description ?? '').trim().slice(0, 240), amount };
+    return { id, date, period: date.slice(0, 7), account, metric, segmentId, description: String(row?.description ?? '').trim().slice(0, 240), amount };
   });
 }
 
