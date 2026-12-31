@@ -9,6 +9,12 @@
   display: inline-block; min-inline-size: 0; max-inline-size: 15ch;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* A key a person can press. */
+kbd.agentic-inline-chip {
+  justify-content: center; min-inline-size: 2em; padding-inline: var(--agentic-control-padding-block);
+  border-color: var(--agentic-theme-control-border); border-block-end-width: var(--agentic-control-focus-width);
+  font-family: var(--agentic-font-mono); font-size: var(--agentic-theme-text-xs, .75rem); line-height: var(--agentic-theme-text-xs-line, 1rem);
+}
 a.agentic-inline-chip { text-decoration: none; }
 :where(a.agentic-inline-chip) { color: var(--agentic-control-selected-foreground); }
 a.agentic-inline-chip:is(:hover, :focus-visible) { text-decoration: underline; }

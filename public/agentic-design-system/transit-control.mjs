@@ -73,7 +73,7 @@ export function mountTransitControl(root, {stops, scheduled, onChange}) {
   const value=make('output');
   budget.append(value);
   const range=make('input');
-  Object.assign(range,{type:'range',min:15,max:90,step:15});
+  Object.assign(range,{type:'range',className:'agentic-slider',min:15,max:90,step:15});
   range.setAttribute('aria-label','Time limit in minutes');
   range.addEventListener('input',()=>onChange({minutes:Number(range.value)}));
   const ends=make('div');

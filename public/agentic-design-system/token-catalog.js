@@ -21,7 +21,7 @@ export const TOKEN_CATEGORIES = Object.freeze([
 
 const COLOR = /^(?:#[0-9a-f]{3,8}$|(?:rgba?|hsla?|oklch|color-mix)\(|transparent$|\d+,\s*\d+,\s*\d+$)/iu;
 const NAME_RULES = Object.freeze([
-  ["typography", /-font-|-text-(?:xs|sm|base|lg|\d?xl)(?:-line)?$|-line-height/u],
+  ["typography", /-font-|-text-(?:xs|sm|base|lg|\d?xl)(?:-line)?$|-line-height|-heading-weight$/u],
   ["shadows", /shadow/u],
   ["motion", /-(?:motion|transition)-/u],
   ["layering", /-(?:layer|opacity)$/u],

@@ -1,15 +1,16 @@
-const CACHE_NAME = "agentic-design-system-registry-r73";
+const CACHE_NAME = "agentic-design-system-registry-r74";
 // Every file the page loads, once. scripts/single-owner.test.mjs compares this list with the page's real imports.
 const CORE_FILES = [
   "./", "./favicon.svg", "./THIRD-PARTY-NOTICES.txt",
-  "./usage-notes.js", "./usage-notes.css", "./theme.js", "./app.js", "./registry-query.js", "./registry-previews.js", "./token-catalog.js",
+  "./usage-notes.js", "./usage-notes.css", "./theme.js", "./app.js", "./registry-query.js", "./registry-previews.js", "./component-catalog.js", "./token-catalog.js",
   "./catalog.json", "./icons.json",
   "./tokens/base-profile.json", "./tokens/commerce-profile.json", "./tokens/graph-profile.json", "./tokens/shared-ui-profile.json",
   "./vendor/commerce-theme.css", "./vendor/graph-profile.css", "./vendor/shared-ui-profile.css",
   "./registry.css", "./graph-theme.css", "./toolbar.css", "./floating-panel.css", "./panel-section.css", "./collection-layout.css",
   "./skills-commands.css", "./hover.css", "./source-explorer.css", "./rich-text.css", "./viewer-surface.css", "./dialog-shell.css",
+  "./action.css", "./field.css", "./feedback.css",
   "./popover-surface.css", "./calendar.css", "./transit-control.css", "./dashboard-range.css", "./map-panel.css", "./inline-chip.css",
-  "./toolbar-icons.js", "./floating-panel.js", "./panel-section.js", "./collection-layout.js", "./skills-commands.js",
+  "./action.js", "./field.js", "./feedback.js", "./toolbar-icons.js", "./floating-panel.js", "./panel-section.js", "./collection-layout.js", "./skills-commands.js",
   "./hover.js", "./hover-text.js", "./key-type-value.js", "./dropdown-menu.js", "./native-select.js", "./inline-editor.js",
   "./source-explorer.js", "./bottom-sheet.js", "./map-panel.js", "./markdown.js", "./color.js", "./viewer-surface.js",
   "./calendar.mjs", "./transit-control.mjs", "./dashboard-range.mjs", "./dashboard.mjs",

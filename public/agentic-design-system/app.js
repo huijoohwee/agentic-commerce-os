@@ -3,6 +3,7 @@ import { mountFloatingPanel } from "./floating-panel.js";
 import { installHoverLabels } from "./hover.js";
 import { installPanelSections } from "./panel-section.js";
 import { rgbToHex } from "./color.js";
+import { COMPONENT_RECORDS } from "./component-catalog.js";
 import { COMPONENT_GROUPS, el, mountPreview } from "./registry-previews.js";
 import { registerWebMcpTools, searchRegistry, SECTION_ROUTES, validateRegistryContext } from "./registry-query.js";
 import { buildTokenCatalog, TOKEN_THEMES } from "./token-catalog.js";
@@ -272,7 +273,7 @@ function renderTokenSection(section, catalog, names, uses) {
 }
 
 /* Components, assets and owners */
-function componentNotes({ name, entry, note: content, guide, react = [], usage: { module, default: main, apply, more = [], properties } }) {
+function componentNotes({ name, entry, note: content, guide, terms, react = [], usage: { module, default: main, apply, more = [], properties } }) {
   const code = value => ({ code: value }), source = `agentic-design-system/${module ?? entry}`;
   const related = main ? react : react.slice(1);
   const usage = module
@@ -280,7 +281,7 @@ function componentNotes({ name, entry, note: content, guide, react = [], usage: 
       ...related.flatMap((item, index) => [index ? ", " : " Related: ", code(item)]), ...related.length ? ["."] : [], ...more]
     : [...apply, " Package entry: ", code(source), "."];
   return createUsageNotes({ name, content, usage, properties,
-    points: [["You provide", guide.provide], ["Do", guide.prefer], ["Avoid", guide.avoid]] });
+    points: [["You provide", guide.provide], ["Do", guide.prefer], ["Avoid", guide.avoid], ["Also called", terms.join(", ")]] });
 }
 
 function renderComponents() {
@@ -288,8 +289,9 @@ function renderComponents() {
   for (const { label, components } of COMPONENT_GROUPS) {
     const rows = components.map(component => {
       const preview = target(el("section", { className: "registry-preview", ariaLabel: `${component.name} preview` }), "component", component.name);
-      const node = row(component.name, [preview, componentNotes(component)],
-        `${component.name} ${component.note} ${component.entry} ${component.react?.join(" ") ?? ""} ${Object.values(component.guide).join(" ")}`);
+      const node = row(component.name, [preview, componentNotes(component)]);
+      // The shared search decides what matches, so the page and the agent tools find the same components.
+      node.dataset.record = COMPONENT_RECORDS.find(({ name }) => name === component.name).id;
       node.preview = [preview, component];
       return node;
     });
@@ -469,8 +471,7 @@ async function loadRegistry() {
   renderOwners(catalog.registry, context.profiles);
 
   const tokenCount = profiles.reduce((total, profile) => total + profile.tokens.length, 0);
-  const componentCount = COMPONENT_GROUPS.reduce((total, item) => total + item.components.length, 0);
-  registry = { ...context, summary: `${tokenCount} tokens · ${componentCount} components · ${Object.keys(library.icons).length} icons` };
+  registry = { ...context, summary: `${tokenCount} tokens · ${COMPONENT_RECORDS.length} components · ${Object.keys(library.icons).length} icons` };
   $("#release-summary").textContent = `Draft catalog: ${owners.length} source owners, ${manifests.length} pinned candidate profiles and ${tokenCount} unique tokens. No consumer migrations are claimed.`;
   filterCatalog();
   goToHash();
