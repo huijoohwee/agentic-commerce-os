@@ -83,6 +83,9 @@ describe('Workspace Pack HTTP and MCP host', () => {
       const guide = await fetch(new URL('../../graph-data-view.css', host.url))
       expect(guide.status).toBe(200)
       expect(await guide.text()).toContain('.agentic-panel-tab-layout')
+      const base = await fetch(new URL('../../agentic-base-data-view.js', host.url))
+      expect(base.headers.get('content-type')).toContain('application/javascript')
+      expect(await base.text()).toContain('reactRuntime')
       for (const pathname of ['/agentic-commerce-os', '/agentic-commerce-os/']) {
         const response = await fetch(new URL(pathname, host.url), { redirect: 'manual' })
         expect(response.status).toBe(302)

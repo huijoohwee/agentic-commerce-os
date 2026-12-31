@@ -315,14 +315,14 @@ async function createSmeBusinessPack() {
   async function renderSharedTable(host, view, mount, isCurrent = () => true) {
     const generation = ++mount.generation
     try {
-      const adapter = await (tableAdapter ??= import('./agentic-base-data-view.js?v=base-0cd7602-sme-workflow-table-v2')
+      const adapter = await (tableAdapter ??= import('./agentic-base-data-view.js')
         .catch(error => { tableAdapter = null; throw error }))
       if (generation !== mount.generation || !isCurrent() || !host.isConnected) return true
       let target = host.shadowRoot?.querySelector('[data-sme-table-target]')
       if (!target) {
         const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' }), stylesheet = document.createElement('link')
         target = node('div'); target.dataset.smeTableTarget = 'true'; target.style.cssText = 'width:100%;height:100%'
-        stylesheet.rel = 'stylesheet'; stylesheet.href = new URL('./agentic-base-data-view.css?v=base-0cd7602-sme-workflow-table-v2', import.meta.url).href
+        stylesheet.rel = 'stylesheet'; stylesheet.href = new URL('./agentic-base-data-view.css', import.meta.url).href
         for (const [name, token] of Object.entries({ '--agentic-base-text': '--commerce-ink', '--agentic-base-surface': '--commerce-surface', '--agentic-base-border': '--commerce-border', '--agentic-base-muted': '--commerce-text-muted', '--agentic-base-header': '--commerce-surface-subtle', '--agentic-base-selected': '--commerce-accent-soft', '--agentic-base-hover': '--commerce-accent-soft', '--agentic-base-focus': '--commerce-focus' })) host.style.setProperty(name, `var(${token})`)
         mount.ready = new Promise((resolve, reject) => {
           const timer = setTimeout(() => reject(Error('shared_table_styles_unavailable')), 8000)

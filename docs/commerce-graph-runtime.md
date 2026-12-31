@@ -100,9 +100,13 @@ read-only Housing adapter keeps mutation actions disabled.
 The bundle is
 self-contained and offline; Graph tokens are mapped by the host into Base's semantic slots. There is
 no runtime CDN or package install. Commerce keeps its existing Graph-generated token CSS and
-sequence-guide artifact for that distinct guide feature; Shoply never calls the legacy table export
-inside that artifact. That unused legacy export remains bundled until its source owner can slim the
-guide artifact; it is not a second active table implementation.
+sequence-guide artifact for that distinct guide feature.
+
+The offline package carries React once, inside the Base artifact. Graph's sequence guide and the
+Gantt timeline import React from that file, and the guide's table export is Base's own. Those imports
+are the only ones allowed in the generated views, and all three must name the same React version
+(`scripts/local-first-release/base-react.mjs`). Import the Base artifact without a query string:
+another address would load a second copy.
 
 **Historical D11 evidence:** Graph's ten focused native regressions, four portable adapter tests,
 Canvas typecheck, token closure and deterministic build pass. Two unchanged lazy-media fixtures

@@ -3,6 +3,7 @@
   "owner": "github.com/huijoohwee/agentic-graph",
   "sourceRevision": "028de0946abc85aa57124a4a37d54d68fabdaf3a",
   "sourceDirty": false,
+  "react": "18.3.1",
   "browserExport": "mountGanttTimeline",
   "cssScope": "shadow-root",
   "hostTokens": "graph-ui-tokens.css",
@@ -273,51 +274,6 @@
       "sha256": "cea276c7e15f409a1adbe5d177aba7824398a474f7cf702bd57962c7d570636f"
     },
     {
-      "path": "node_modules/react-dom/cjs/react-dom.production.min.js",
-      "bytes": 131685,
-      "sha256": "cbf7fe6b9726ee65f8bcd5715289cc5161c8dacf74d0b8aaa0d29412516f5f47"
-    },
-    {
-      "path": "node_modules/react-dom/client.js",
-      "bytes": 619,
-      "sha256": "a510041dfc40d69b3aa574e5e111864186c711fbeb3db41aa2f27196b27c429f"
-    },
-    {
-      "path": "node_modules/react-dom/index.js",
-      "bytes": 1363,
-      "sha256": "f26fcb81b5d1dc32c6edea34645c75b60d259916293d3208c8be48ac33e882e4"
-    },
-    {
-      "path": "node_modules/react-dom/node_modules/scheduler/cjs/scheduler.production.min.js",
-      "bytes": 4235,
-      "sha256": "f6cb8cf42696980c702f6b879417ab8bd489660485eb012b46f67e92e18a78ee"
-    },
-    {
-      "path": "node_modules/react-dom/node_modules/scheduler/index.js",
-      "bytes": 198,
-      "sha256": "b413b3aac7bd209fd82cbe2241fda1467558daaef830744f45ed8396fac9185e"
-    },
-    {
-      "path": "node_modules/react/cjs/react-jsx-runtime.production.min.js",
-      "bytes": 859,
-      "sha256": "76e3364c46895ed2c4a8d5cc332e5e4ef31d6f732d35b1e56826dc5895245452"
-    },
-    {
-      "path": "node_modules/react/cjs/react.production.min.js",
-      "bytes": 6930,
-      "sha256": "4b35e378f469c4f492c7514bb106b5833746dbbae80496bd4aa9acc6e9ac4b42"
-    },
-    {
-      "path": "node_modules/react/index.js",
-      "bytes": 190,
-      "sha256": "a216c390bf956cbb906c66d29fdb2e2ad6999464a5ca83e476533a6f25ad0ef3"
-    },
-    {
-      "path": "node_modules/react/jsx-runtime.js",
-      "bytes": 214,
-      "sha256": "28170e60f2ff0bc045bc7d175f5849e86f68dd02d76d7255369420718b30295a"
-    },
-    {
       "path": "package-lock.json",
       "bytes": 639064,
       "sha256": "3474fd2f80d361fc3bb03653a142c5e2c3bc9575e1d65a961c2d48da845ca3d6"
@@ -328,7 +284,7 @@
       "sha256": "2f869bc713e3f508a0111ebaf9d2fba123b8f53eb742eff0e7997094de8a1847"
     }
   ],
-  "inputDigest": "f16c2e3779916a66bda18a4e6bdc4e6df7769ad8b3669edc817f28380814fc96",
+  "inputDigest": "b5fe088dabe7db75be1dd61e5672cb7c6bc4d4c5101659feb53c8014a08b2c01",
   "consumerInputs": [
     {
       "path": "scripts/sme-review/graph-gantt-adapter.tsx",
@@ -344,14 +300,18 @@
     },
     {
       "path": "scripts/sme-review/build-timeline.mjs",
-      "sha256": "8d0ac259aca68398b41a852066d995e8d028876554a9b4fe18d10ba5ec0c57f4"
+      "sha256": "1882ab0f7783a0595ac694c63843ee28f2f0fa2deb4f555e307be7c7dfae532a"
+    },
+    {
+      "path": "scripts/local-first-release/base-react.mjs",
+      "sha256": "8ef25ad0f3ce8de57ff7fce52d8e1dec5e7079eba5331572e33619865ad4ccfb"
     }
   ],
   "outputs": [
     {
       "path": "graph-gantt-timeline.js",
-      "bytes": 288279,
-      "sha256": "59712076845bb116a88cb75d986c0399182e24f5857cc6779a166e0debc04d99"
+      "bytes": 145414,
+      "sha256": "5c45f8e8dd991e2c17453c15d3383c00db79a35ce5b28b0699b9b60763b5ba40"
     },
     {
       "path": "graph-gantt-timeline.css",
