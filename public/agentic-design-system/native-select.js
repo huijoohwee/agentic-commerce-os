@@ -1,4 +1,4 @@
-import { bindDropdownPopup, MENU_CLASS_NAME, createMenuOption, createMenuIndicator } from './dropdown-menu.js';
+import { bindDropdownPopup, bindRefusal, MENU_CLASS_NAME, createMenuOption, createMenuIndicator } from './dropdown-menu.js';
 const mounted = new WeakMap();
 const enhancedRoots = new WeakMap();
 /** A native form value remains authoritative; only its visible popup is replaced. */
@@ -58,10 +58,14 @@ export function enhanceSelect(select) {
             button.hidden = hidden;
         button.setAttribute('aria-label', fieldLabel());
         button.dataset.value = select.value;
-        if (select.getAttribute('aria-describedby'))
-            button.setAttribute('aria-describedby', select.getAttribute('aria-describedby'));
-        if (select.getAttribute('aria-invalid'))
-            button.setAttribute('aria-invalid', select.getAttribute('aria-invalid'));
+        // The select owns its error state. The trigger shows it, and drops it when the select does.
+        for (const name of ['aria-describedby', 'aria-invalid']) {
+            const value = select.getAttribute(name);
+            if (value)
+                button.setAttribute(name, value);
+            else
+                button.removeAttribute(name);
+        }
         if (menu && (button.matches(':disabled') || button.hidden))
             close();
     };
@@ -101,8 +105,8 @@ export function enhanceSelect(select) {
                 const changed = select.value !== option.value;
                 select.value = option.value;
                 close(true);
+                select.removeAttribute('aria-invalid');
                 refresh();
-                button.removeAttribute('aria-invalid');
                 if (changed) {
                     select.dispatchEvent(new Event('input', { bubbles: true }));
                     select.dispatchEvent(new Event('change', { bubbles: true }));
@@ -120,13 +124,15 @@ export function enhanceSelect(select) {
             open();
         }
     };
-    const invalid = (event) => { event.preventDefault(); button.setAttribute('aria-invalid', 'true'); button.focus(); };
+    const releaseRefusal = bindRefusal(select, () => { select.setAttribute('aria-invalid', 'true'); refresh(); });
     const focus = () => button.focus();
-    const reset = () => queueMicrotask(() => { close(); refresh(); button.removeAttribute('aria-invalid'); });
+    // The form sets its first values only after this event ends.
+    const reset = () => setTimeout(() => { close(); select.removeAttribute('aria-invalid'); refresh(); });
+    const state = new MutationObserver(refresh);
+    state.observe(select, { attributeFilter: ['aria-describedby', 'aria-invalid'] });
     button.addEventListener('click', open);
     button.addEventListener('keydown', keys);
     select.addEventListener('change', refresh);
-    select.addEventListener('invalid', invalid);
     select.addEventListener('focus', focus);
     select.form?.addEventListener('reset', reset);
     const handle = { refresh, destroy() {
@@ -145,8 +151,9 @@ export function enhanceSelect(select) {
             }
             labels.forEach((item, index) => { if (item.htmlFor === button.id)
                 item.htmlFor = labelTargets[index]; });
+            state.disconnect();
             select.removeEventListener('change', refresh);
-            select.removeEventListener('invalid', invalid);
+            releaseRefusal();
             select.removeEventListener('focus', focus);
             select.form?.removeEventListener('reset', reset);
             mounted.delete(select);

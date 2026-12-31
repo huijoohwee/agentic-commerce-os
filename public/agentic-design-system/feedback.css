@@ -1,0 +1,82 @@
+@import "./toolbar.css";
+@import "./action.css";
+
+/* A notice sits beside content. One line is exactly one shared row high. */
+.agentic-notice {
+  box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start;
+  column-gap: var(--agentic-control-padding-inline); min-inline-size: 0;
+  padding: calc((var(--agentic-row-height) - var(--agentic-line-height-body)) / 2 - var(--agentic-control-border-width)) var(--agentic-panel-gap);
+  border: var(--agentic-control-border-width) solid var(--agentic-intent-neutral-border); border-radius: var(--agentic-panel-radius);
+  color: var(--agentic-intent-neutral-text); background: var(--agentic-intent-neutral-bg);
+  font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans);
+}
+.agentic-notice > :is(.agentic-icon, .agentic-dialog-icon, .agentic-busy) { margin-block-start: calc((var(--agentic-line-height-body) - var(--agentic-icon-size-default)) / 2); }
+.agentic-notice > button { margin-block: calc((var(--agentic-line-height-body) - var(--agentic-control-height)) / 2); margin-inline-end: calc(-1 * var(--agentic-control-padding-inline)); color: inherit; }
+.agentic-notice-body { display: grid; gap: var(--agentic-control-padding-block); min-inline-size: 0; overflow-wrap: anywhere; }
+.agentic-notice-body > * { margin: 0; }
+.agentic-notice-title { font-weight: var(--agentic-heading-weight); }
+.agentic-notice-actions { display: flex; flex-wrap: wrap; gap: var(--agentic-control-padding-inline); padding-block-start: var(--agentic-control-padding-block); }
+
+/* The page has one notification region. It is always present and never blocks what is behind it. */
+.agentic-notifications {
+  position: fixed; inset: auto; margin: 0; padding: 0; border: 0; overflow: visible; background: transparent; pointer-events: none;
+  inset-block-end: calc(var(--agentic-floating-panel-bottom-offset, 0px) + max(var(--agentic-menu-edge-gap), env(safe-area-inset-bottom)));
+  inset-inline-end: max(var(--agentic-menu-edge-gap), env(safe-area-inset-right));
+  inline-size: min(var(--agentic-panel-width), calc(100vw - 2 * var(--agentic-menu-edge-gap)));
+}
+.agentic-notifications > ol { display: grid; gap: var(--agentic-menu-edge-gap); margin: 0; padding: 0; list-style: none; }
+/* Intent fills are see-through in dark themes, so the panel color stays under a notice that floats over content. */
+.agentic-notifications > ol > li { pointer-events: auto; border-radius: var(--agentic-panel-radius); background: var(--agentic-panel-background); box-shadow: var(--agentic-overlay-shadow); }
+.agentic-notifications .agentic-notice-body { max-block-size: 28dvh; overflow: auto; overscroll-behavior: contain; }
+@media (prefers-reduced-motion: no-preference) {
+  .agentic-notifications > ol > li {
+    transition: opacity var(--kg-motion-duration-enter, 180ms) var(--kg-motion-ease-standard, cubic-bezier(0.2, 0, 0, 1)),
+      translate var(--kg-motion-duration-enter, 180ms) var(--kg-motion-ease-standard, cubic-bezier(0.2, 0, 0, 1));
+  }
+  @starting-style { .agentic-notifications > ol > li { opacity: 0; translate: 0 var(--kg-motion-distance-sm, 8px); } }
+}
+
+/* A region message stands in for content that is loading, missing or failed. */
+.agentic-region-message {
+  display: grid; justify-items: center; align-content: center; gap: var(--agentic-control-padding-inline); min-inline-size: 0;
+  padding: var(--agentic-dashboard-inset); color: var(--agentic-text-subtle); text-align: center; overflow-wrap: anywhere;
+  font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans);
+}
+.agentic-region-message > * { margin: 0; max-inline-size: min(100%, var(--agentic-panel-width)); }
+.agentic-region-message-title { font-weight: var(--agentic-heading-weight); color: var(--agentic-panel-foreground); }
+.agentic-region-message[data-state="error"] > :is(.agentic-icon, .agentic-dialog-icon) { color: var(--agentic-theme-danger); }
+.agentic-placeholder { display: grid; gap: var(--agentic-control-padding-inline); inline-size: 100%; }
+.agentic-placeholder > span {
+  block-size: var(--agentic-icon-size-compact); border-radius: var(--agentic-control-radius); background: var(--agentic-control-track);
+  animation: agentic-placeholder calc(2 * var(--agentic-motion-busy-duration)) ease-in-out infinite alternate;
+}
+.agentic-placeholder > span:last-child:not(:only-child) { inline-size: 60%; }
+@keyframes agentic-placeholder { to { opacity: .5; } }
+
+/* A native progress element. Without a value it shows that work continues, not how much is left. */
+.agentic-progress {
+  appearance: none; display: block; box-sizing: border-box; inline-size: 100%; block-size: var(--agentic-control-track-size);
+  overflow: hidden; border: 0; border-radius: var(--agentic-control-track-size); color: var(--agentic-action-solid); background: var(--agentic-control-track);
+}
+.agentic-progress::-webkit-progress-bar { background: transparent; }
+.agentic-progress::-webkit-progress-value { background: currentColor; }
+.agentic-progress::-moz-progress-bar { background: currentColor; }
+.agentic-progress[data-accent="success"] { color: var(--agentic-dashboard-success); }
+.agentic-progress[data-accent="warning"] { color: var(--agentic-dashboard-warning); }
+.agentic-progress[data-accent="danger"] { color: var(--agentic-dashboard-danger); }
+.agentic-progress:indeterminate {
+  background: linear-gradient(currentColor, currentColor) 0 0 / 40% 100% no-repeat var(--agentic-control-track);
+  animation: agentic-progress calc(2 * var(--agentic-motion-busy-duration)) ease-in-out infinite alternate;
+}
+.agentic-progress:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes agentic-progress { to { background-position-x: 100%; } }
+/* Dashes cannot be read as an amount, so a bar that stands still never looks like 40%. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.agentic-placeholder > span, .agentic-progress:indeterminate) { animation: none; }
+  .agentic-progress:indeterminate { background: repeating-linear-gradient(90deg, currentColor 0 var(--agentic-control-track-size), transparent 0 calc(2 * var(--agentic-control-track-size))) var(--agentic-control-track); }
+}
+@media (forced-colors: active) {
+  /* Accents and the waiting bar give way to the person's own colors. */
+  .agentic-progress[class] { forced-color-adjust: none; border: var(--agentic-control-border-width) solid ButtonBorder; color: Highlight; background-color: Canvas; }
+  .agentic-placeholder > span { border: var(--agentic-control-border-width) solid GrayText; }
+}

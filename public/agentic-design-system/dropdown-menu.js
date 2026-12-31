@@ -240,3 +240,34 @@ export function bindDropdownPopup(anchor, menu, dismiss) {
         window.visualViewport?.removeEventListener('resize', place);
     };
 }
+const watched = new WeakSet(), submitting = new WeakSet();
+/**
+ * One rule for controls that show their own refused state. `show` returns false to leave a refusal to the browser.
+ * Only the first refused control takes the focus. A check that the host makes never takes it from someone who is editing.
+ */
+export function bindRefusal(control, show) {
+    const doc = control.ownerDocument;
+    if (!watched.has(doc)) {
+        watched.add(doc);
+        // A person submits with this press, and Enter makes one too. Any other check is the host's own.
+        doc.addEventListener('click', event => {
+            const button = event.target.closest?.('button, input'), form = button?.form;
+            if (!form || !['submit', 'image'].includes(button.type))
+                return;
+            submitting.add(form);
+            setTimeout(() => submitting.delete(form));
+        }, { capture: true });
+    }
+    const refuse = (event) => {
+        const refused = event.target, { form } = refused, active = doc.activeElement, submitted = submitting.has(form);
+        if (show(refused, submitted) === false)
+            return;
+        event.preventDefault();
+        const first = !form || [...form.elements].find(item => item.willValidate && !item.validity.valid) === refused;
+        const editing = form && active?.form === form && active.matches('input, select, textarea, .agentic-select-trigger');
+        if (first && (submitted || !editing))
+            refused.focus();
+    };
+    control.addEventListener('invalid', refuse, { capture: true });
+    return () => control.removeEventListener('invalid', refuse, { capture: true });
+}
