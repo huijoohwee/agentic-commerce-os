@@ -2,12 +2,14 @@ import { packAssets, packEntries } from '../local-first/pack-assets.ts'
 import { createServer } from 'node:http'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { BodyError, readLocalBody } from '../shared/local-http-body.ts'
 import { isRecord } from '../shared/http.ts'
 import { dispatchStatelessMcpPost, McpRpcError } from '../shared/mcp-http.ts'
 import { createGraphPackAdapter, digest, PACK_LIMITS, PACK_TOOL, type PackResult } from './workspace-program-pack.ts'
 
 export const PACK_PATH = '/agentic-commerce-os/services/workspace-pack'
+const baseArtifact = 'agentic-base-data-view.js' // kept packed in the repository
 type Options = { port?: number; assets: string; adapter: (input: unknown, signal: AbortSignal) => Promise<PackResult>; adapterDigest: string }
 const PACK_INPUT_SCHEMA = {
   type: 'object' as const,
@@ -34,8 +36,8 @@ export async function startWorkspacePackHost(options: Options) {
   await options.adapter({ title: 'Service readiness', source: sample, sourceDigest: digest(sample) }, AbortSignal.timeout(5000))
   const assets = new Map([[PACK_PATH + '/', 'workspace-pack.html']])
   for (const name of [...packAssets, ...packEntries]) assets.set(PACK_PATH + '/' + name, name)
-  // The guide lazily imports the same Graph adapter relative to the storefront on either host.
-  for (const name of [...packAssets, 'workspace-graph.js', 'drafts.js', 'record-links.js', 'launch.js', 'graph-data-view.js', 'graph-data-view.css']) {
+  // The guide lazily imports the same Graph adapter, and that one Base's artifact, relative to the storefront on either host.
+  for (const name of [...packAssets, 'workspace-graph.js', 'drafts.js', 'record-links.js', 'launch.js', 'graph-data-view.js', 'graph-data-view.css', baseArtifact]) {
     assets.set('/agentic-commerce-os/' + name, name)
   }
   const types: Record<string, string> = { '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.html': 'text/html' }
@@ -71,7 +73,8 @@ export async function startWorkspacePackHost(options: Options) {
       const asset = assets.get(request.url ?? '')
       if (asset) {
         const type = types[path.extname(asset)]! + '; charset=utf-8'
-        void fs.readFile(path.join(options.assets, asset), 'utf8').then(text =>
+        const file = path.join(options.assets, asset)
+        void (asset === baseArtifact ? fs.readFile(file + '.gz').then(bytes => new TextDecoder().decode(gunzipSync(bytes))) : fs.readFile(file, 'utf8')).then(text =>
           send(200, asset === 'workspace-pack.html' ? text.replace(' data-workspace-home="../../"', '') : text, type),
         ).catch(() => failure(503, 'workspace_pack_asset_unavailable'))
         return
