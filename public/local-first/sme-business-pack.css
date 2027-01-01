@@ -1,46 +1,45 @@
 @import "./calendar.css";
 
-#sme .workspace-content h2 { font-size: 1.2rem; font-weight: 600; letter-spacing: -.035em; }
 #sme .workspace-content button, #sme .workspace-content a { -webkit-tap-highlight-color: transparent; }
 :where(#sme .workspace-content :focus-visible:not(#sme-heading)) { outline: var(--agentic-control-focus-width) solid var(--agentic-control-active-border-color, Highlight); outline-offset: var(--agentic-control-focus-offset); }
 #sme-overview, #sme-workflow, #sme-agent-tools { scroll-margin-top: 104px; }
 #sme :is(#sme-workflow-editor, #sme-decision-panel, #sme-workflow-evidence, #sme-workflow-table-region, #sme-worksheet-actions) { scroll-margin-top: 104px; }
-#sme .eyebrow { margin: 0 0 9px; color: var(--commerce-action); font-size: .68rem; font-weight: 700; letter-spacing: .14em; }
+#sme .eyebrow { margin: 0 0 9px; color: var(--commerce-action); font-size: .75rem; font-weight: 700; letter-spacing: .14em; }
 #sme .notice { max-width: 900px; min-width: 0; margin: 16px 0 20px; padding: 12px 15px; border: 1px solid var(--commerce-status-warning-border); border-left: 3px solid var(--commerce-status-warning-strong); border-radius: 10px; background: var(--commerce-status-warning-soft); }
-#sme .notice-heading { display: flex; align-items: center; gap: 9px; font-size: .82rem; }
+#sme .notice-heading { display: flex; align-items: center; gap: 9px; font-size: var(--agentic-font-size-body); }
 #sme .notice-mark { display: grid; width: 22px; height: 22px; place-items: center; border: 1px solid var(--commerce-status-warning-border); border-radius: 50%; color: var(--commerce-status-warning); font-size: .75rem; font-weight: 700; }
 #sme .notice > p { margin: 8px 0; color: var(--commerce-text-muted); font-size: .75rem; line-height: 1.45; }
 #sme .status-lines { display: flex; flex-wrap: wrap; gap: 5px 18px; padding-top: 7px; border-top: 1px solid var(--commerce-border); }
-#sme .status-lines p { margin: 0; color: var(--commerce-text-muted); font-size: .7rem; }
+#sme .status-lines p { margin: 0; color: var(--commerce-text-muted); font-size: .75rem; }
 #sme .comparison-table-scroll { box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; height: min(58vh, 38rem); min-height: 18rem; overflow: hidden; overscroll-behavior-inline: contain; }
 #sme .comparison-table-scroll:focus-visible { outline: 3px solid var(--commerce-focus); outline-offset: 2px; }
 #sme .comparison-table-host { width: 100%; height: 100%; min-width: 0; min-height: 260px; }
 #sme #sme-workflow-table-region[data-orientation="rows"]:not([data-view="gantt"]) { height: 18rem; }
-#sme .comparison-table-status { min-height: 1.4em; margin: 8px 0 0; color: var(--commerce-text-muted); font-size: .72rem; }
+#sme .comparison-table-status { min-height: 1.4em; margin: 8px 0 0; color: var(--commerce-text-muted); font-size: .75rem; }
 #sme .sme-table-subheading { max-width: 900px; margin-bottom: 12px; }
 #sme .sme-table-subheading h2 { margin: 0 0 6px; }
 #sme .sme-table-subheading p:last-child { max-width: 720px; margin: 0; color: var(--commerce-text-muted); font-size: .75rem; line-height: 1.5; }
 #sme .sme-workflow-editor :is(select, .agentic-select-trigger), #sme .review-controls :is(select, .agentic-select-trigger), #sme .review-date-editor input { width: 100%; }
 #sme .sme-workflow-editor { margin-top: 14px; padding: 14px; border: 1px solid var(--commerce-border); border-radius: 10px; background: var(--commerce-surface-subtle); }
 #sme .sme-workflow-editor[hidden] { display: none; }
-#sme .sme-workflow-editor h3, #sme .sme-workflow-editor h4 { margin: 0 0 6px; font-size: .88rem; }
-#sme .sme-workflow-editor header p { margin: 0; color: var(--commerce-text-muted); font-size: .72rem; line-height: 1.45; }
+#sme .sme-workflow-editor h3, #sme .sme-workflow-editor h4 { margin: 0 0 6px; }
+#sme .sme-workflow-editor header p { margin: 0; color: var(--commerce-text-muted); font-size: .75rem; line-height: 1.45; }
 #sme .workflow-parameter-details { margin-top: 12px; padding: 11px; border: 1px solid var(--commerce-border); border-radius: 8px; background: var(--commerce-surface); }
 #sme .workflow-edit-set { min-width: 0; margin: 0; padding: 8px 10px 12px; border: 1px solid var(--commerce-border); border-radius: 8px; }
-#sme .workflow-edit-set legend { padding: 0 4px; color: var(--commerce-action); font-size: .74rem; font-weight: 650; }
+#sme .workflow-edit-set legend { padding: 0 4px; color: var(--commerce-action); font-size: .75rem; font-weight: 650; }
 #sme .field { min-width: 0; }
-#sme .field > label { display: block; min-height: 0; margin: 9px 0 5px; color: var(--commerce-text-muted); font-size: .72rem; font-weight: 600; line-height: 1.35; }
+#sme .field > label { display: block; min-height: 0; margin: 9px 0 5px; color: var(--commerce-text-muted); font-size: .75rem; font-weight: 600; line-height: 1.35; }
 #sme .field > :is(select, .agentic-select-trigger, input) { width: 100%; min-width: 0; }
-#sme .field-help { display: block; margin-top: 5px; color: var(--commerce-text-muted); font-size: .64rem; line-height: 1.35; }
+#sme .field-help { display: block; margin-top: 5px; color: var(--commerce-text-muted); font-size: .75rem; line-height: 1.35; }
 #sme .workflow-evidence { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--commerce-border); }
 #sme .sme-evidence-list { display: grid; gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; }
 #sme .worksheet-controls { margin-top: 18px; padding: 13px 0; border-top: 1px solid var(--commerce-border); }
-#sme .worksheet-controls h3 { margin: 0 0 8px; font-size: .84rem; }
-#sme .worksheet-controls p, #sme-agent-tools p { color: var(--commerce-text-muted); font-size: .72rem; line-height: 1.45; }
+#sme .worksheet-controls h3 { margin: 0 0 8px; }
+#sme .worksheet-controls p, #sme-agent-tools p { color: var(--commerce-text-muted); font-size: .75rem; line-height: 1.45; }
 #sme .file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
-#sme .agent-label { display: block; margin: 9px 0 6px; color: var(--commerce-text-muted); font-size: .72rem; font-weight: 600; }
+#sme .agent-label { display: block; margin: 9px 0 6px; color: var(--commerce-text-muted); font-size: .75rem; font-weight: 600; }
 #sme .agent-details code, #sme-agent-tools code { display: block; max-width: 860px; padding: 10px 12px; border: 1px solid var(--commerce-border); border-radius: 8px; background: var(--commerce-surface-subtle); color: var(--commerce-text-muted); overflow-wrap: anywhere; }
-#sme .footnote, #sme .muted { color: var(--commerce-text-muted); font-size: .7rem; }
+#sme .footnote, #sme .muted { color: var(--commerce-text-muted); font-size: .75rem; }
 .sme-print-sheet { display: none; }
 @media print {
   @page { size: A4 portrait; margin: 9mm; }

@@ -81,7 +81,7 @@ function attachPanel(button, label, ...items) {
   popover.dataset.edge = button.dataset.dockEdge
   const surface = createElement('section', undefined, 'agentic-base-floating-panel')
   const inner = createElement('div', undefined, 'agentic-base-floating-panel-inner')
-  inner.append(createElement('h2', label, 'agentic-floating-panel-title'), ...items)
+  inner.append(createElement('h2', label, 'agentic-panel-title'), ...items)
   surface.append(inner); popover.append(surface)
   popover.setAttribute('role', 'region'); popover.setAttribute('aria-label', label)
   button.popoverTargetElement = popover

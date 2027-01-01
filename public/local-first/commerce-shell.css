@@ -29,3 +29,5 @@
   :root { --workspace-banner-height: calc(2 * var(--agentic-line-height-body)); }
   .commerce-banner { flex-direction: column; }
 }
+/* Dashboard titles follow the region heading scale, not the shared 30px display size. */
+body[data-agentic-heading-scale] [data-dashboard-primitive="heading"] { font-size: var(--agentic-heading-1-size); line-height: var(--agentic-heading-1-line); }

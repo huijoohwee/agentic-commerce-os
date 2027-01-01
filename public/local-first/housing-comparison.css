@@ -2,15 +2,15 @@
 .housing-listing-editor,.housing-portable-tools{margin-top:var(--commerce-space-md);padding-top:var(--commerce-space-md);border-top:1px solid var(--commerce-border)}
 .housing-listing-editor .housing-form,.housing-portable-tools .housing-actions{margin-top:var(--commerce-space-md)}
 .housing-comparison-table-scroll{box-sizing:border-box;width:100%;height:min(68vh,48rem);min-height:20rem}
-.housing-table-toolbar>[data-housing-dimension-count]{grid-column:1/-1;margin:0;color:var(--commerce-text-muted);font-size:.82rem}
+.housing-table-toolbar>[data-housing-dimension-count]{grid-column:1/-1;margin:0;color:var(--commerce-text-muted);font-size:var(--agentic-font-size-body)}
 .housing-table-toolbar [hidden]{display:none!important}
 .housing-comparison-table-scroll[data-orientation="rows"]{height:auto;min-height:0}
 .housing-comparison-table-scroll:focus-visible{outline:3px solid var(--commerce-focus);outline-offset:2px}
 .housing-comparison-table-host{height:100%}
 .housing-table-empty{display:grid;justify-items:start;gap:12px;padding:16px;border:1px dashed var(--commerce-border);border-radius:var(--commerce-radius-control);color:var(--commerce-text-muted)}
 .housing-table-actions{border-top:1px solid var(--commerce-border);padding-top:var(--commerce-space-md)}
-.housing-table-actions h3{margin:0;font-size:1rem}
-.housing-table-actions>p{margin:.25rem 0 var(--commerce-space-sm);color:var(--commerce-text-muted);font-size:.86rem}
+.housing-table-actions h3{margin:0}
+.housing-table-actions>p{margin:.25rem 0 var(--commerce-space-sm);color:var(--commerce-text-muted);font-size:var(--agentic-font-size-body)}
 .housing-photo-dialog canvas{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain}
 .housing-plan-content{display:grid;gap:var(--commerce-space-md)}
 .housing-plan-content>header{display:flex;justify-content:space-between;align-items:start;gap:var(--commerce-space-md)}
@@ -18,7 +18,7 @@
 .housing-plan-content>header p:last-child{margin-bottom:0}
 .housing-plan-content>section{min-width:0}
 .housing-plan-content textarea{box-sizing:border-box;width:100%;resize:vertical}
-.housing-status{min-height:1.4em;color:var(--commerce-text-muted);font-size:.84rem}
+.housing-status{min-height:1.4em;color:var(--commerce-text-muted);font-size:var(--agentic-font-size-body)}
 .housing-option[hidden]{display:none}
 @media(max-width:620px){.housing-plan-content>header{display:grid}}
 .housing-nearby .nearby-results{margin:var(--commerce-space-md) 0;padding-inline-start:2.5rem;list-style:decimal}

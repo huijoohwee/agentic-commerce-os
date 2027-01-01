@@ -30,7 +30,9 @@ main {
 h1,
 h2,
 h3 {
-  line-height: 1.2;
+  font-size: var(--agentic-font-size-body, 0.875rem);
+  line-height: var(--agentic-line-height-body, 1.25rem);
+  font-weight: 600;
 }
 
 article {
