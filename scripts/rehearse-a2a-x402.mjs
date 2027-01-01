@@ -69,6 +69,7 @@ export async function runA2aX402Rehearsal() {
   const journal = createSqliteX402Journal({ directory: ':memory:' })
 
   try {
+    const pendingRpc = ['server_info', 'tx']
     const resourceUrl = 'http://127.0.0.1/agentic-commerce-os/services/x402/rehearsal-pack'
     const env = {
       X402_SKU_CATALOG_JSON: JSON.stringify([{
@@ -82,6 +83,15 @@ export async function runA2aX402Rehearsal() {
       }]),
       X402_FACILITATOR_URL: loopbackRpcUrl,
       X402_VERIFIER_MODE: 'xrpl-rpc',
+      X402_VERIFIER_RESERVE: async effect => {
+        assert.equal(effect.endpoint, new URL(loopbackRpcUrl).href)
+        assert.equal(effect.mode, 'xrpl-rpc')
+        assert.equal(effect.operation, pendingRpc.shift())
+        return {
+          effect, quotaDenied: true, remainingAfterReservation: pendingRpc.length,
+          freeTier: true, providerHardCapUsd: 0, reservedCalls: 1, expiresAt: Date.now() + 10_000,
+        }
+      },
       X402_QUOTE_HMAC_KEY: QUOTE_HMAC_KEY,
     }
 

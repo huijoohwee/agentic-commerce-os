@@ -14,7 +14,6 @@ import {
   buildAgentCardX402Extension,
   buildMcpPaymentRequiredResult,
   canonicalJsonSha256Hex,
-  createX402VerifierGateway,
   decodeHttpPaymentSignature,
   encodeHttp402Challenge,
   encodeHttpPaymentResponse,
@@ -26,12 +25,11 @@ import { isHttpFailure, isRecord, jsonResponse, readJsonObject } from '../shared
 import type { McpToolCallEnvelope, McpToolInterceptor } from './mcp'
 import type { CoreCaller } from './public-routes'
 
-export type X402EdgeEnv = Readonly<{
+import { configuredVerifier, type VerifierHost } from '../domain/x402-qualification-and-gateway.ts'
+
+export type X402EdgeEnv = VerifierHost & Readonly<{
   X402_SKU_CATALOG_JSON?: string
-  X402_FACILITATOR_URL?: string
-  X402_VERIFIER_MODE?: 'facilitator' | 'json-rpc' | 'xrpl-rpc'
   X402_QUOTE_HMAC_KEY?: string
-  X402_VERIFIER_FETCH?: typeof fetch
 }>
 
 export async function handleEdgeX402PublicRoute(input: Readonly<{
@@ -335,18 +333,6 @@ function configuredSkus(env: X402EdgeEnv): readonly X402ServiceCapabilitySku[] |
   } catch {
     return null
   }
-}
-
-function configuredVerifier(env: X402EdgeEnv) {
-  if (!env.X402_FACILITATOR_URL) return null
-  return createX402VerifierGateway(
-    {
-      ...(env.X402_VERIFIER_MODE ? { mode: env.X402_VERIFIER_MODE } : {}),
-      endpoint: env.X402_FACILITATOR_URL,
-      reserve: async () => Object.freeze({ freeTier: true, providerHardCapUsd: 0, reservedCalls: 1 }),
-    },
-    env.X402_VERIFIER_FETCH ? { fetchImpl: env.X402_VERIFIER_FETCH } : undefined,
-  )
 }
 
 function createCoreJournalBackend(coreCall: CoreCaller, requestId: string): X402JournalBackend {

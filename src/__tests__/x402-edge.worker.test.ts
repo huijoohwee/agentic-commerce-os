@@ -1,7 +1,13 @@
+import type { ReserveEffectFn } from '../domain/x402-qualification-and-gateway.ts'
 import { createExecutionContext } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
 import edgeWorker from '../edge/index.ts'
 import { EDGE_MCP_TOKEN, EDGE_TEST_BINDINGS, EDGE_TEST_SERVICE_BINDINGS } from '../../test/workers/fake-services.ts'
+
+const reserveFixture: ReserveEffectFn = async effect => ({
+  effect, quotaDenied: true, remainingAfterReservation: 0, freeTier: true, providerHardCapUsd: 0,
+  reservedCalls: 1, expiresAt: Date.now() + 10000,
+})
 
 const HMAC_KEY_HEX = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f'
 
@@ -45,6 +51,7 @@ function createX402EdgeEnv() {
       X402_SKU_CATALOG_JSON: SKU_CATALOG_JSON,
       X402_FACILITATOR_URL: 'https://facilitator.internal',
       X402_QUOTE_HMAC_KEY: HMAC_KEY_HEX,
+      X402_VERIFIER_RESERVE: reserveFixture,
       X402_VERIFIER_FETCH: async (url: RequestInfo | URL, init?: RequestInit) => {
         const pathname = new URL(String(url)).pathname
         if (pathname === '/verify') return Response.json({ isValid: true, payer: '0x857b06519E91e3A54538791bDbb0E22373e36b66' })

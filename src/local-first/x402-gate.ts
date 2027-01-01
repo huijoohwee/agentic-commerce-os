@@ -10,7 +10,6 @@ import {
 import {
   buildAgentCardX402Extension,
   canonicalJsonSha256Hex,
-  createX402VerifierGateway,
   decodeHttpPaymentSignature,
   encodeHttp402Challenge,
   encodeHttpPaymentResponse,
@@ -18,12 +17,11 @@ import {
 import { PRODUCTION_STOREFRONT_PREFIX } from '../edge/production-prefix.ts'
 import { isHttpFailure, readJsonObject } from '../shared/http.ts'
 
-export type LocalFirstX402Env = Readonly<{
+import { configuredVerifier, type VerifierHost } from '../domain/x402-qualification-and-gateway.ts'
+
+export type LocalFirstX402Env = VerifierHost & Readonly<{
   X402_SKU_CATALOG_JSON?: string
-  X402_FACILITATOR_URL?: string
-  X402_VERIFIER_MODE?: 'facilitator' | 'json-rpc' | 'xrpl-rpc'
   X402_QUOTE_HMAC_KEY?: string
-  X402_VERIFIER_FETCH?: typeof fetch
 }>
 
 export async function handleLocalFirstX402(
@@ -101,17 +99,10 @@ export async function handleLocalFirstX402(
   if (!journal) {
     return Response.json({ ok: false, code: 'x402_settlement_host_unavailable' }, { status: 503 })
   }
-  if (!env.X402_FACILITATOR_URL) {
+  const verifier = configuredVerifier(env)
+  if (!verifier) {
     return Response.json({ ok: false, code: 'x402_facilitator_unconfigured' }, { status: 503 })
   }
-  const verifier = createX402VerifierGateway(
-    {
-      ...(env.X402_VERIFIER_MODE ? { mode: env.X402_VERIFIER_MODE } : {}),
-      endpoint: env.X402_FACILITATOR_URL,
-      reserve: async () => Object.freeze({ freeTier: true, providerHardCapUsd: 0, reservedCalls: 1 }),
-    },
-    env.X402_VERIFIER_FETCH ? { fetchImpl: env.X402_VERIFIER_FETCH } : undefined,
-  )
   const outcome = await executeMonetizedX402Submission({
     skuId: sku.skuId,
     agentId: 'local-first-x402-service',
