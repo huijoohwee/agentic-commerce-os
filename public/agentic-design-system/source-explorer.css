@@ -50,11 +50,11 @@
 .agentic-tree-guide-line[data-state="hover"]::after { border-block-start-style: dotted; }
 /* Menu child icons align with the section label, using the shared control spacing. */
 .agentic-menu-section-children > li > .agentic-tree-row {
-  --agentic-tree-indent: calc(var(--agentic-tree-slot-size) + var(--agentic-control-padding-inline) - 2 * var(--agentic-menu-padding));
+  --agentic-tree-indent: calc(var(--agentic-tree-slot-size) + var(--agentic-control-padding-inline) - 2 * var(--agentic-control-padding-block));
 }
 /* Menu guides connect to the section icon outside the indented list. */
 .agentic-menu-section-children > li > .agentic-tree-row > .agentic-tree-guide {
-  inset-inline-start: calc(var(--agentic-control-border-width) + var(--agentic-control-padding-inline) + var(--agentic-tree-slot-size) / 2 - 2 * var(--agentic-menu-padding) - var(--agentic-tree-guide-hit) / 2);
+  inset-inline-start: calc(var(--agentic-control-border-width) + var(--agentic-control-padding-inline) + var(--agentic-tree-slot-size) / 2 - 2 * var(--agentic-control-padding-block) - var(--agentic-tree-guide-hit) / 2);
 }
 .agentic-menu-section-children > li > .agentic-tree-row > .agentic-tree-guide > .agentic-tree-guide-line[data-shape="l"]::after { inline-size: var(--agentic-tree-indent); }
 

@@ -28,6 +28,7 @@ import { mountTransitControl } from "./transit-control.mjs";
 import { createUsageNotes } from "./usage-notes.js";
 import { attachViewerSurface } from "./viewer-surface.js";
 import { createFillHandle, createFilterButton } from "./worksheet.js";
+import { createReviewBar, describeChange, showReviewChange } from "./document-review.js";
 import { createZoomControl } from "./zoom-control.js";
 import { createNativeWidgetCard, WIDGET_CARD_CLASSES, WIDGET_CARD_LAYOUTS } from "./widget-card.js";
 
@@ -141,6 +142,22 @@ function worksheetMarks() {
   grid.rows[0].cells[2].append(createFilterButton(document, { label: "Filter Amount" }));
   last.append(createFillHandle(document, { label: "Drag to fill", onMove() { out.textContent = "Filling…"; }, onCommit() { out.textContent = "Filled."; }, onCancel() { out.textContent = "Nothing filled."; } }));
   return [el("div", { className: "agentic-table-frame" }, grid), out];
+}
+
+function documentReview() {
+  const by = { author: "Ana Lim", date: "2027-01-01T08:00:00Z" }, all = [{ kind: "delete", text: "March", ...by }, { kind: "insert", text: "April", ...by }];
+  const mark = change => { const node = el(change.kind === "insert" ? "ins" : "del", { title: describeChange(change) }, change.text); node.dataset.agenticChange = change.kind; return node; };
+  const line = el("p"), page = el("article", { className: "agentic-document-page", ariaLabel: "Example document page" }, line);
+  let changes = all;
+  const draw = () => { line.replaceChildren("The offer closes in ", ...changes.map(mark), "."); bar.update({ changes }); };
+  const bar = createReviewBar(document, { onSelect: index => showReviewChange(page, index), onSettle(decision, index) {
+    const settled = changes.filter((_, at) => index === undefined || at === index).filter(change => (change.kind === "insert") === (decision === "accept")).map(change => change.text);
+    changes = changes.filter((_, at) => index !== undefined && at !== index);
+    draw();
+    if (!changes.length) line.textContent = `The offer closes in ${settled.join("") || "April"}.`;
+  } });
+  draw();
+  return [bar.element, page];
 }
 
 function dropdown(host) {
@@ -503,7 +520,7 @@ export const PREVIEWS = Object.freeze({
     { id: "two", accent: "secondary", eyebrow: "Secondary", title: "Consumers", description: "Read-only projections." },
     { id: "three", accent: "success", eyebrow: "Success", title: "Checks", description: "One owner for each key." }] }),
   "Primitives": dashboardPrimitives, "Evidence": dashboardEvidence, "Range": range,
-  "Tree": tree, "Collection": collection, "Media grid": mediaGrid, "Widget card": widgetCard, "Data table": dataTable, "Worksheet marks": worksheetMarks, "Command menu": commandMenu, "Command ribbon": commandRibbon, "Zoom control": zoomControl, "Web app actions": webAppToolbar, "Viewer": viewer,
+  "Tree": tree, "Collection": collection, "Media grid": mediaGrid, "Widget card": widgetCard, "Data table": dataTable, "Worksheet marks": worksheetMarks, "Document review": documentReview, "Command menu": commandMenu, "Command ribbon": commandRibbon, "Zoom control": zoomControl, "Web app actions": webAppToolbar, "Viewer": viewer,
   "Code block": codeBlock, "Map panel": mapPanel, "Skills and commands": skills,
   "Status tag": statusTags, "Selection marks": selectionMarks, "Inline chip": inlineChip,
 });
