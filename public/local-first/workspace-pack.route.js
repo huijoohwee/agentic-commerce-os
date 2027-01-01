@@ -42,6 +42,7 @@ export function createPackRoute() {
     if (!page.getElementById('pack-form') || !page.getElementById('console-template') || !page.getElementById('agent-tools-template')) throw Error('pack_view_invalid')
     const content = document.createElement('div')
     content.setAttribute('data-agentic-typography', '')
+    content.setAttribute('data-agentic-heading-scale', 'interface')
     content.className = 'pack-content agentic-form-controls'
     // Mount the same authored Pack body used by the standalone host, without a second header or bootstrap.
     content.append(...page.body.querySelectorAll(':scope > main, :scope > dialog, :scope > div, :scope > section, :scope > template'))

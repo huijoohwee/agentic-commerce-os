@@ -30,4 +30,4 @@
   .commerce-banner { flex-direction: column; }
 }
 /* Dashboard titles follow the region heading scale, not the shared 30px display size. */
-body[data-agentic-heading-scale] [data-dashboard-primitive="heading"] { font-size: var(--agentic-heading-1-size); line-height: var(--agentic-heading-1-line); }
+[data-agentic-heading-scale] [data-dashboard-primitive="heading"] { font-size: var(--agentic-heading-1-size); line-height: var(--agentic-heading-1-line); }
