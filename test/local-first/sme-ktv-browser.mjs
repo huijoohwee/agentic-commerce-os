@@ -50,7 +50,7 @@ export async function checkSmeKtvBrowser({ browser, url, output }) {
         const css = getComputedStyle(node)
         return [css.borderTopWidth, css.borderTopColor, css.outlineWidth, css.outlineColor, css.outlineOffset, css.boxShadow]
       })
-      assert.deepEqual(edge, ['1px', 'rgb(59, 130, 246)', '1px', 'rgb(59, 130, 246)', '-1px', 'none'])
+      assert.deepEqual(edge, ['1px', 'oklch(0.623 0.214 259.815)', '1px', 'oklch(0.623 0.214 259.815)', '-1px', 'none'])
     }
     await assertSharedEdge(page.locator('#compare-a-fixed_costs_per_month-low'))
     await page.locator('#compare-a-venture_name').focus()
