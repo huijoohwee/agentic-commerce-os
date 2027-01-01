@@ -1,4 +1,5 @@
 import { getOrCreateSingleton } from './workspace-singleton.js'
+import { bindDialog } from './dialog-shell.js'
 
 function initializeWorkspaceTour() {
   const tours = {
@@ -49,7 +50,8 @@ function initializeWorkspaceTour() {
   const dialog = document.querySelector('#workspace-tour')
   if (!(dialog instanceof HTMLDialogElement)) throw Error('workspace_tour_mount_missing')
   const $ = selector => dialog.querySelector(selector)
-  let role, stepIndex, opener, introMode = false
+  const shared = bindDialog(dialog, { framed: false, closeOnBackdrop: true })
+  let role, stepIndex, introMode = false
 
   function renderStep() {
     const tour = tours[role], [title, copy] = introMode ? intros[role] : tour.steps[stepIndex]
@@ -76,22 +78,15 @@ function initializeWorkspaceTour() {
     role = Object.hasOwn(tours, requestedRole) ? requestedRole : 'shop'
     stepIndex = 0
     introMode = showIntro
-    opener = trigger
     renderStep()
-    dialog.showModal()
-    $('#tour-heading').focus({ preventScroll: true })
+    shared.open({ opener: trigger, focus: $('#tour-heading') })
   }
-  function finishTour() { if (dialog.open) dialog.close() }
-  $('#tour-close').addEventListener('click', finishTour)
-  $('#tour-skip').addEventListener('click', finishTour)
   $('#tour-back').addEventListener('click', () => { if (stepIndex > 0) { stepIndex--; renderStep(); $('#tour-heading').focus({ preventScroll: true }) } })
   $('#tour-next').addEventListener('click', () => {
     if (introMode) { introMode = false; renderStep(); $('#tour-heading').focus({ preventScroll: true }); return }
-    if (stepIndex === tours[role].steps.length - 1) return finishTour()
+    if (stepIndex === tours[role].steps.length - 1) return shared.close()
     stepIndex++; renderStep(); $('#tour-heading').focus({ preventScroll: true })
   })
-  dialog.addEventListener('click', event => { if (event.target === dialog) finishTour() })
-  dialog.addEventListener('close', () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); opener = null })
   return Object.freeze({
     openWorkspaceTour: (requestedRole, trigger) => open(requestedRole, trigger, false),
     openWorkspaceIntro: (requestedRole, trigger) => open(requestedRole, trigger, true)

@@ -1,4 +1,5 @@
 import iconLibrary from './icons.json' with { type: 'json' };
+import { createDesignIcon } from './toolbar-icons.js';
 export const DROPDOWN_OPEN_EVENT = 'agentic:dropdown-open';
 export const MENU_CLASS_NAME = 'agentic-menu';
 export const MENU_OPTION_CLASS_NAME = 'agentic-form-control agentic-menu-option';
@@ -10,23 +11,19 @@ export function menuIndicatorStyle(kind) {
     return { inlineSize: size, blockSize: size, display: 'block', flex: '0 0 auto' };
 }
 export function createMenuIndicator(kind, label, doc = globalThis.document) {
-    const icon = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    for (const [key, value] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }))
-        icon.setAttribute(key, value);
-    icon.classList.add('agentic-icon', 'agentic-menu-mark');
+    const icon = createDesignIcon(kind === 'chevron' ? 'ChevronDown' : 'Check', doc);
+    icon.classList.add('agentic-menu-mark');
     Object.assign(icon.style, menuIndicatorStyle(kind));
+    icon.removeAttribute('aria-hidden');
     icon.setAttribute('role', 'img');
     icon.setAttribute('aria-label', label);
-    const path = doc.createElementNS(icon.namespaceURI, 'path');
-    path.setAttribute('d', MENU_INDICATOR_PATHS[kind]);
-    icon.append(path);
     return icon;
 }
 export function menuOptionClassName(selected) {
     return `${MENU_OPTION_CLASS_NAME}${selected ? ' agentic-menu-selected' : ''}`;
 }
-/** Create a menu row using the shared label, description and selection indicator. */
-export function createMenuOption({ label, description = '', role = 'menuitem', selected, disabled = false, reserveIndicator = false }, doc = globalThis.document) {
+/** Create a menu row using the shared label, icon, description, shortcut and selection indicator. */
+export function createMenuOption({ label, icon, description = '', shortcut = '', role = 'menuitem', selected, disabled = false, reserveIndicator = false }, doc = globalThis.document) {
     if (!doc || !label) throw new TypeError('A document and label are required');
     const element = doc.createElement('li'), button = doc.createElement('button'), title = doc.createElement('span');
     element.setAttribute('role', 'none');
@@ -34,7 +31,13 @@ export function createMenuOption({ label, description = '', role = 'menuitem', s
     button.className = menuOptionClassName(selected === true);
     button.setAttribute('role', role); button.setAttribute('aria-label', label);
     if (selected !== undefined) button.setAttribute('aria-checked', String(selected));
-    title.className = 'agentic-menu-label'; title.textContent = label; button.append(title);
+    title.className = 'agentic-menu-label'; title.textContent = label;
+    if (icon) button.append(createDesignIcon(icon, doc));
+    button.append(title);
+    if (shortcut) {
+        const keys = doc.createElement('kbd'); keys.className = 'agentic-menu-shortcut'; keys.textContent = shortcut;
+        button.setAttribute('aria-keyshortcuts', shortcut); button.append(keys);
+    }
     if (description) {
         const text = doc.createElement('span'); text.className = 'agentic-menu-section-description'; text.textContent = description;
         button.setAttribute('aria-description', description); button.append(text);
@@ -176,8 +179,8 @@ export function bindMenuKeyboard(menu, dismiss) {
     menu.addEventListener('keydown', keydown);
     return () => menu.removeEventListener('keydown', keydown);
 }
-/** Viewport placement is shared by framework and native-select adapters. */
-export function positionDropdownMenu(anchor, menu) {
+/** Viewport placement is shared by framework and native-select adapters. `align` names the anchor edge that the menu follows. */
+export function positionDropdownMenu(anchor, menu, align = 'end') {
     const rect = anchor.getBoundingClientRect(), style = window.getComputedStyle(menu);
     const dimension = style.getPropertyValue('--agentic-menu-edge-gap').trim();
     const edge = parseFloat(dimension) * (dimension.endsWith('rem') ? parseFloat(window.getComputedStyle(document.documentElement).fontSize) : 1) || 8;
@@ -188,7 +191,7 @@ export function positionDropdownMenu(anchor, menu) {
     const width = viewport?.width || window.innerWidth, height = viewport?.height || window.innerHeight;
     const left = viewport?.offsetLeft || 0, top = viewport?.offsetTop || 0;
     const below = rect.bottom + edge, above = rect.top - size.height - edge;
-    menu.style.left = `${Math.max(left + edge, Math.min(rect.right - size.width, left + width - size.width - edge))}px`;
+    menu.style.left = `${Math.max(left + edge, Math.min(align === 'start' ? rect.left : rect.right - size.width, left + width - size.width - edge))}px`;
     menu.style.top = `${Math.max(top + edge, Math.min(below + size.height <= top + height - edge ? below : above, top + height - size.height - edge))}px`;
 }
 /** Toolbar-compatible mouse dismissal leaves intercepted pointer gestures inspectable. */
@@ -210,7 +213,7 @@ export function bindOutsideDismiss(contains, dismiss, openingGuardMs = 0) {
     };
 }
 /** One-open coordination, positioning, outside dismissal and focus lifecycle. */
-export function bindDropdownPopup(anchor, menu, dismiss) {
+export function bindDropdownPopup(anchor, menu, dismiss, { align = 'end' } = {}) {
     emitDropdownOpen(menu.id);
     const unsubscribe = subscribeDropdownOpen(detail => { if (detail.sourceId !== menu.id)
         dismiss(false); });
@@ -218,7 +221,7 @@ export function bindDropdownPopup(anchor, menu, dismiss) {
     const place = () => { if (!anchor.isConnected || anchor.matches(':disabled'))
         dismiss(false);
     else
-        positionDropdownMenu(anchor, menu); };
+        positionDropdownMenu(anchor, menu, align); };
     const outside = bindOutsideDismiss(event => {
         const route = event.composedPath();
         return route.includes(anchor) || route.includes(menu);

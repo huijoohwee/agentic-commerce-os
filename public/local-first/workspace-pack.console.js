@@ -1,3 +1,5 @@
+import { bindDialog } from './dialog-shell.js'
+
 const SCENARIO_LABELS = Object.freeze({
   calm: 'Calm', checkout: 'Checkout', timeout: 'Timeout', payment: 'Payment', backlog: 'Backlog',
 })
@@ -51,6 +53,7 @@ export function initConsole(bridge) {
       .catch(error => { simulationLoad = null; throw error })
     return simulationLoad
   }
+  const sheetDialog = bindDialog(sheet, { framed: false, closeOnBackdrop: true, wrapTab: true })
   let sheetTrigger = null
   const push = message => {
     events.push({ index: ++sequence, message }); events = events.slice(-12)
@@ -155,17 +158,13 @@ export function initConsole(bridge) {
     push(accepted ? 'You applied the reviewed recovery to this simulation.' : 'You declined the simulated recovery.')
     stopGuide(); render()
   }
-  function closeSheet() {
-    sheet.close()
-    if (sheetTrigger?.isConnected && !sheetTrigger.disabled) sheetTrigger.focus()
-  }
   function openSheet(mode, trigger) {
     if (mode === 'tools') {
       bridge.openPanel('agent-tools', trigger); renderTools(); agentRoot.getElementById('agent-tools-filter').focus({ preventScroll: true }); return
     }
     if (root.querySelector('dialog[open]')) return
     sheetTrigger = trigger; $('console-filter').value = ''
-    renderSheet(); sheet.showModal(); $('console-filter').focus()
+    renderSheet(); sheetDialog.open({ opener: trigger, focus: $('console-filter') })
   }
   const commands = [
     ['tools', 'Inspect capabilities', 'See registered tools, effects and stage requirements.'],
@@ -182,7 +181,7 @@ export function initConsole(bridge) {
     $('console-sheet-list').replaceChildren(...matches.map(([key, title, description]) => {
       const item = document.createElement('li'), button = document.createElement('button')
       button.type = 'button'; button.textContent = title
-      button.addEventListener('click', () => { closeSheet(); action(key, sheetTrigger) })
+      button.addEventListener('click', () => { sheetDialog.close(); action(key, sheetTrigger) })
       const detail = document.createElement('p'); detail.textContent = description
       const status = document.createElement('span'); status.className = 'capability-state agentic-mono-detail'; status.textContent = 'Visible action'
       item.append(button, status, detail)
@@ -263,22 +262,7 @@ export function initConsole(bridge) {
   $('guide-next').addEventListener('click', next)
   $('guide-pause').addEventListener('click', () => { if (guide) { guide.paused = !guide.paused; render(); schedule() } })
   $('guide-stop').addEventListener('click', () => { stopGuide('You stopped the guide. The current fixture is preserved.'); render() })
-  $('console-sheet-close').addEventListener('click', closeSheet)
   $('console-filter').addEventListener('input', renderSheet)
-  sheet.addEventListener('cancel', event => { event.preventDefault(); closeSheet() })
-  sheet.addEventListener('keydown', event => {
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeSheet(); return }
-    if (event.key !== 'Tab') return
-    const controls = [...sheet.querySelectorAll('button,input')].filter(control => !control.disabled && !control.hidden)
-    const first = controls[0], last = controls.at(-1)
-    if (event.shiftKey && root.activeElement === first) { event.preventDefault(); last.focus() }
-    else if (!event.shiftKey && root.activeElement === last) { event.preventDefault(); first.focus() }
-  })
-  sheet.addEventListener('click', event => {
-    if (event.target !== sheet) return
-    const rect = sheet.getBoundingClientRect()
-    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeSheet()
-  })
   document.addEventListener('visibilitychange', () => { if (document.hidden && guide) { guide.paused = true; render(); schedule() } })
   function setActive(active) {
     if (active && bridge.context?.registerTool) {

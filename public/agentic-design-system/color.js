@@ -1,3 +1,5 @@
+import { emitDropdownOpen, subscribeDropdownOpen } from './dropdown-menu.js'
+import { computeTooltipPositionFromAnchor, constrainTooltipPosition, getTooltipPortalTarget } from './hover-text.js'
 
 export function normalizeHexColor(value) {
   const hex = String(value || '').trim().toLowerCase()
@@ -38,8 +40,8 @@ export function resolvePaletteColor(value) {
 }
 
 export const DEFAULT_COLOR_SWATCHES = Object.freeze(['#000000', '#ffffff', '#808080', '#60a5fa', '#f59e0b', '#22c55e', '#f97316', '#ef4444', '#9ca3af'])
-/** Accessible native palette. Frameworks mount this same implementation. */
-export function createColorPalette(root, { value, onValueChange, swatches = DEFAULT_COLOR_SWATCHES }) {
+/** Accessible native palette. Frameworks mount this same implementation. `onSwatch` follows `onValueChange` when a ready-made color was pressed. */
+export function createColorPalette(root, { value, onValueChange, onSwatch, swatches = DEFAULT_COLOR_SWATCHES }) {
   const doc = root?.ownerDocument
   if (!doc?.createElement || typeof onValueChange !== 'function' || !Array.isArray(swatches) || swatches.length > 64) throw new TypeError('Invalid palette contract')
   let color = normalizeHexColor(value)
@@ -77,7 +79,7 @@ export function createColorPalette(root, { value, onValueChange, swatches = DEFA
   const updateHsv = next => { hsv = next; commit(hsvToHex(next), true) }
   for (const swatch of [...new Set(swatches.map(resolvePaletteColor).filter(Boolean))]) {
     const li = make('li'), button = make('button', { type: 'button', class: 'agentic-color-swatch', 'aria-label': `Choose ${swatch}`, title: swatch, value: swatch })
-    button.style.backgroundColor = swatch; button.onclick = () => commit(swatch)
+    button.style.backgroundColor = swatch; button.onclick = () => { commit(swatch); onSwatch?.(swatch) }
     buttons.push(button); li.append(button); menu.append(li)
   }
   const rgbFields = add(make('fieldset', { class: 'agentic-color-rgb' })); rgbFields.append(make('legend', {}, 'RGB'))
@@ -109,4 +111,65 @@ export function createColorPalette(root, { value, onValueChange, swatches = DEFA
   }
   refresh()
   return { update(next) { if (destroyed) throw new Error('Palette is destroyed'); color = normalizeHexColor(next); if (!color) throw new TypeError('Invalid palette colour'); hsv = hexToHsv(color); refresh() }, destroy() { destroyed = true; nodes.forEach(node => node.remove()) } }
+}
+
+let popovers = 0
+/**
+ * Open the palette beside one button. Escape, an outside press and Done close it, and the keyboard returns to the button.
+ * `actions` adds choices that are not a color, such as no fill. Returns `{ close }`.
+ */
+export function openColorPopover({ anchor, label, value, swatches, actions = [], closeOnSwatch = false, onValueChange, onInteractionStart, onClose }) {
+  const doc = anchor?.ownerDocument, win = doc?.defaultView
+  if (!win || !label) throw new TypeError('A color popover requires a button and a label')
+  const section = doc.createElement('section'), tools = doc.createElement('header'), listeners = new win.AbortController()
+  let open = true
+  section.id = `agentic-color-popover-${++popovers}`
+  section.className = 'agentic-color-palette agentic-rich-text-popover'
+  section.setAttribute('role', 'dialog')
+  section.setAttribute('aria-label', label)
+  const add = (text, run) => {
+    const button = doc.createElement('button')
+    button.type = 'button'; button.className = 'agentic-toolbar-item'; button.textContent = text
+    button.addEventListener('click', run)
+    tools.append(button)
+  }
+  function close(restoreFocus = false) {
+    if (!open) return
+    open = false
+    observer?.disconnect(); listeners.abort(); unsubscribe(); palette.destroy(); section.remove()
+    anchor.setAttribute('aria-expanded', 'false')
+    if (restoreFocus) anchor.focus({ preventScroll: true })
+    onClose?.()
+  }
+  for (const { label: text, run } of actions) add(text, () => { close(true); run() })
+  add('Done', () => close(true))
+  section.append(tools)
+  const palette = createColorPalette(section, { value: normalizeHexColor(value) ?? '#000000', swatches, onValueChange, onSwatch: closeOnSwatch ? () => close(true) : undefined })
+  const place = () => {
+    if (!section.isConnected) return
+    const pos = constrainTooltipPosition({ pos: computeTooltipPositionFromAnchor(anchor, 4), tooltipRect: section.getBoundingClientRect(),
+      anchorRect: anchor.getBoundingClientRect(), viewportW: win.innerWidth, viewportH: win.innerHeight, paddingPx: 8, offsetPx: 4 })
+    section.style.left = `${pos.left}px`
+    section.style.top = `${pos.top}px`
+  }
+  const everywhere = { signal: listeners.signal, capture: true }
+  section.addEventListener('pointerdown', event => { onInteractionStart?.(); event.stopPropagation() })
+  section.addEventListener('click', event => event.stopPropagation())
+  win.addEventListener('resize', place, { signal: listeners.signal })
+  doc.addEventListener('scroll', place, everywhere)
+  doc.addEventListener('pointerdown', event => { if (!section.contains(event.target) && !anchor.contains(event.target)) close() }, everywhere)
+  doc.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return
+    event.preventDefault(); event.stopPropagation(); close(true)
+  }, everywhere)
+  // Opening a menu elsewhere closes this, and opening this closes any menu.
+  emitDropdownOpen(section.id)
+  const unsubscribe = subscribeDropdownOpen(({ sourceId }) => { if (sourceId !== section.id) close() })
+  const observer = win.ResizeObserver ? new win.ResizeObserver(place) : null
+  getTooltipPortalTarget(anchor).append(section)
+  observer?.observe(section)
+  place()
+  anchor.setAttribute('aria-haspopup', 'dialog')
+  anchor.setAttribute('aria-expanded', 'true')
+  return { close }
 }

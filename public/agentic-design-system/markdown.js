@@ -1,5 +1,4 @@
-import { computeTooltipPositionFromAnchor, constrainTooltipPosition, getTooltipPortalTarget } from './hover-text.js'
-import { createColorPalette, DEFAULT_COLOR_SWATCHES } from './color.js'
+import { DEFAULT_COLOR_SWATCHES, openColorPopover } from './color.js'
 
 const command = (id, label, glyph, extra = {}) => Object.freeze({ id, label, glyph, ...extra, ...(extra.wrap ? {wrap:Object.freeze([...extra.wrap])} : {}) })
 /** One semantic/syntax registry for native and framework editors. Product callbacks are never executed by parsing. */
@@ -134,32 +133,12 @@ export function createMarkdownToolbar({ document: doc = globalThis.document, onC
     button.addEventListener('click', event => {
       event.preventDefault(); event.stopPropagation()
       if (id !== 'colorPalette') return run(id)
-      if (palette) { palette.destroy(); palette = null; button.ariaExpanded = 'false'; return }
-      const section = doc.createElement('section'); section.className = 'agentic-color-palette'; section.role = 'dialog'; section.ariaLabel = 'Color Palette'
-      const colors = createColorPalette(section, { value: '#000000', swatches, onValueChange: color => run(id, color) })
-      const close = doc.createElement('button'); close.type = 'button'; close.className = 'agentic-toolbar-item'; close.textContent = 'Done'
-      const win=doc.defaultView
-      section.classList.add('agentic-rich-text-popover')
-      const position=()=>{
-        if(!section.isConnected)return
-        const pos=constrainTooltipPosition({pos:computeTooltipPositionFromAnchor(button,4),tooltipRect:section.getBoundingClientRect(),anchorRect:button.getBoundingClientRect(),viewportW:win.innerWidth,viewportH:win.innerHeight,paddingPx:8,offsetPx:4})
-        section.style.left=`${pos.left}px`;section.style.top=`${pos.top}px`
-      }
-      const dismiss=()=>{palette?.destroy();palette=null;button.ariaExpanded='false'}
-      const outside=event=>{if(!section.contains(event.target)&&!button.contains(event.target))dismiss()}
-      const key=event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();dismiss();button.focus({preventScroll:true})}}
-      section.addEventListener('pointerdown',event=>{onInteractionStart?.();event.stopPropagation()})
-      section.addEventListener('click',event=>event.stopPropagation())
-      const observer=win.ResizeObserver?new win.ResizeObserver(position):null
-      palette = { destroy() { observer?.disconnect();win.removeEventListener('resize',position);doc.removeEventListener('scroll',position,true);doc.removeEventListener('pointerdown',outside,true);doc.removeEventListener('keydown',key,true);colors.destroy();section.remove() } }
-      close.onclick=()=>{dismiss();button.focus({preventScroll:true})}
-      section.prepend(close);getTooltipPortalTarget(button).append(section)
-      win.addEventListener('resize',position);doc.addEventListener('scroll',position,true);doc.addEventListener('pointerdown',outside,true);doc.addEventListener('keydown',key,true)
-      observer?.observe(section);position();button.ariaExpanded='true';button.ariaHasPopup='dialog'
+      if (palette) { palette.close(); return }
+      palette = openColorPopover({ anchor: button, label: 'Color Palette', swatches, onValueChange: color => run(id, color), onInteractionStart, onClose() { palette = null } })
     })
     root.append(button)
   }
-  return { element: root, destroy() { palette?.destroy(); root.removeEventListener('pointerdown', down); root.remove() } }
+  return { element: root, destroy() { palette?.close(); root.removeEventListener('pointerdown', down); root.remove() } }
 }
 export function attachMarkdownEditor(field, options = {}) {
   if (!field || !(field.tagName === 'TEXTAREA' || field.tagName === 'INPUT' && field.type === 'text')) throw new TypeError('A text field is required')

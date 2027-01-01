@@ -32,7 +32,7 @@ const primaryFiles = [
     'planning-explorer.css', 'calendar.mjs', 'calendar.css', 'popover-surface.css',
     ...filesWithExtension('planning-workspace planning-catalog planning-grid planning-scenarios planning-model planning-sources planning-workbook planning-history source-explorer dropdown-menu', 'js'),
     ...filesWithExtension('workspace-tour workspace-navigation workspace-pack.route workspace-view-styles workspace-singleton shopper-demo-detail sme-business-pack sme-business-pack-core sme-decision-contract sme-workflow-editor key-type-value hover hover-text sme-pack-dictionary sme-pack-business-plan housing-comparison housing-engine housing-sample housing-destination housing-nearby housing-nearby-storage housing-places transfer-catalogue transfer-records transfer-facts transfer-source-view sme-review-workflow graph-gantt-timeline', 'js'),
-    ...filesWithExtension('workspace-shell sme-business-pack hover housing-comparison graph-gantt-timeline', 'css'), 'favicon.svg',
+    ...filesWithExtension('workspace-shell sme-business-pack hover dialog-shell action housing-comparison graph-gantt-timeline', 'css'), 'favicon.svg',
   ]),
 ]
 const ASSET_PATHS = new Map<string,string>([['/', '/index.html'], [packDirectory, '/workspace-pack.html']])

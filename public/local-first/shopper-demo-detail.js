@@ -30,10 +30,10 @@ function namespaceArtworkIds(root) {
 
 function bind({ dialog, onError }) {
   const shelf = document.querySelector('#shop-demo-shelf')
-  if (!(shelf instanceof HTMLElement) || !(dialog instanceof HTMLDialogElement) || typeof onError !== 'function') {
+  if (!(shelf instanceof HTMLElement) || !(dialog?.element instanceof HTMLDialogElement) || typeof onError !== 'function') {
     throw Error('shopper_demo_detail_binding_invalid')
   }
-  let opener = null, viewer = null
+  let viewer = null
   const open = card => {
     const art = card.querySelector('.demo-product-art')?.cloneNode(true)
     const name = card.querySelector('h3')?.textContent.trim()
@@ -48,7 +48,7 @@ function bind({ dialog, onError }) {
     heading.tabIndex = -1
     const action = element('a', 'Start a private offer →', 'button detail-demo-action')
     action.href = '#vendor-editor'
-    const body = dialog.querySelector('#detail-content')
+    const body = dialog.element.querySelector('#detail-content')
     if (!(body instanceof HTMLElement)) throw Error('shopper_demo_detail_content_missing')
     viewer?.destroy()
     body.replaceChildren(
@@ -62,10 +62,8 @@ function bind({ dialog, onError }) {
       action,
     )
     viewer = attachViewerSurface(body, {editable:false})
-    dialog.classList.add('detail-split')
-    opener = card
-    dialog.showModal()
-    heading.focus({ preventScroll: true })
+    dialog.element.classList.add('detail-split')
+    dialog.open({ opener: card, focus: heading })
   }
   const activate = event => {
     const target = event.target instanceof Element ? event.target.closest('a[data-demo-detail]') : null
@@ -73,16 +71,8 @@ function bind({ dialog, onError }) {
     event.preventDefault()
     try { open(target) } catch (error) { onError(error) }
   }
-  const restoreFocus = () => {
-    if (opener?.isConnected && !opener.closest('[hidden]')) opener.focus({ preventScroll: true })
-    opener = null
-  }
   shelf.addEventListener('click', activate)
-  dialog.addEventListener('close', restoreFocus)
-  return () => {
-    shelf.removeEventListener('click', activate)
-    dialog.removeEventListener('close', restoreFocus)
-  }
+  return () => shelf.removeEventListener('click', activate)
 }
 
 export function bindDemoOfferDetails(options) {

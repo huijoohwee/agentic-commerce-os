@@ -155,7 +155,7 @@ function syncSource(sourceRoot, expectedRevision) {
   }
   const localFirst = join(ROOT, 'public/local-first');
   for (const [from, to] of localControls) writeFileSync(join(localFirst, to), sourceBytes(from));
-  for (const file of ['floating-panel.js', 'collection-layout.css', 'skills-commands.css', 'floating-panel.css', 'icons.json', 'toolbar-icons.js', 'toolbar.css', 'key-type-value.js', 'markdown.js', 'markdown-parser.js', 'color.js', 'rich-text.css', 'viewer-surface.js', 'viewer-surface.css', 'panel-section.js', 'panel-section.css', 'hover.js', 'hover-text.js', 'hover.css']) {
+  for (const file of ['dialog-shell.js', 'dialog-shell.css', 'action.css', 'floating-panel.js', 'collection-layout.css', 'skills-commands.css', 'floating-panel.css', 'icons.json', 'toolbar-icons.js', 'toolbar.css', 'key-type-value.js', 'markdown.js', 'markdown-parser.js', 'color.js', 'rich-text.css', 'viewer-surface.js', 'viewer-surface.css', 'panel-section.js', 'panel-section.css', 'hover.js', 'hover-text.js', 'hover.css']) {
     writeFileSync(join(localFirst, file), sourceBytes('site/' + file));
   }
   for (const name of ['commerce-theme.css', 'shared-ui-profile.css']) {
