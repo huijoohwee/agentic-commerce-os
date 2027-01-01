@@ -67,11 +67,6 @@ export function createHoverPanel(anchor, initial = {}) {
     scrollDelay = scrollTimer = null; scrollAllowed = delayElapsed = false
     element.scrollTop = 0
   }
-  const px = (style, name) => {
-    const value = style.getPropertyValue(name).trim()
-    if (!/^[0-9]+(?:\.[0-9]+)?px$/.test(value)) throw new Error('Missing shared hover CSS token: ' + name)
-    return Number.parseFloat(value)
-  }
   const positionInHeader = offsetPx => {
     const actions = options.widthRole === 'label' && anchor.closest(HEADER_ACTIONS)
     const first = actions && [...actions.children].find(node => node.getClientRects().length)
@@ -85,8 +80,7 @@ export function createHoverPanel(anchor, initial = {}) {
     if (destroyed || !visible || !anchor.isConnected) return
     const style = win.getComputedStyle(element)
     if (style.position !== 'fixed') throw new Error('Missing shared hover stylesheet')
-    const gap = px(style, '--agentic-hover-anchor-gap'), edge = px(style, '--agentic-hover-edge-gap')
-    const defaultWidth = px(style, options.widthRole === 'label' ? '--agentic-hover-width-label' : '--agentic-hover-width-default')
+    const gap = 4, edge = 8, defaultWidth = options.widthRole === 'label' ? 360 : 250
     const width = options.contentSize?.width || computeTooltipMaxWidthPx(anchor, {
       maxWidthPx: options.maxWidthPx, maxWidthFromPrevSibling: options.maxWidthFromPrevSibling, defaultMaxWidthPx: defaultWidth,
     })

@@ -2,14 +2,14 @@
   "schema": "agentic-commerce-design-system-static-release/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-design-system",
-    "revision": "4ec051a0260422c341a89b9c2ee312309357c695"
+    "revision": "ad5cbc2314a287edb757c98c577785e1328e7c48"
   },
   "route": "https://airvio.co/agentic-design-system/",
   "files": [
     {
       "path": "action.css",
-      "bytes": 3017,
-      "sha256": "e94eff85b5a99471b5cea1875b1ae7f65093d2c8914319eb8c9352554d680892"
+      "bytes": 3023,
+      "sha256": "424c249f83a222dab3b963f2e1bcdd7e23209ac5164c343766f09a81c10be739"
     },
     {
       "path": "action.js",
@@ -39,7 +39,7 @@
     {
       "path": "catalog.json",
       "bytes": 15251,
-      "sha256": "78fe63eb64b39de8cb0ee4344a341d18549022752b292d90b506d4d64f131513"
+      "sha256": "83e782d7daa7e7173bb51c3a8b8b4d18eaa078f5e4634bb23d0cd74042f90681"
     },
     {
       "path": "catalog.schema.json",
@@ -78,8 +78,8 @@
     },
     {
       "path": "component-catalog.js",
-      "bytes": 37148,
-      "sha256": "0004d7f2a58d1d813fb1f898ed8fda49a3fee2be529d43e92a75da71313dcf49"
+      "bytes": 38026,
+      "sha256": "a6084824c7079793e2f275eef179b8a7279bd833e2bd27ff02543d32ab83bfe8"
     },
     {
       "path": "dashboard-columns.js",
@@ -117,6 +117,16 @@
       "sha256": "695ad886287e82d4eed1a1354a5dfbcb4d1c53bdc959cac5479d729c70d0b9a2"
     },
     {
+      "path": "document-review.css",
+      "bytes": 3283,
+      "sha256": "6a83e69ef222a3d0f1bd8225884a960ea44edbff9dc43c2a2bb4f1238a3d874a"
+    },
+    {
+      "path": "document-review.js",
+      "bytes": 3721,
+      "sha256": "561645a6c8296a14f10d701cfc69f732193dbe50dcb7ae57a7c332e9df95e4ed"
+    },
+    {
       "path": "dropdown-menu.js",
       "bytes": 14873,
       "sha256": "4ef47f7b9fb3f1f4c7b6ed3eb01c86e04a78231ab6478d0d9fbeb368c2109132"
@@ -128,8 +138,8 @@
     },
     {
       "path": "feedback.css",
-      "bytes": 6566,
-      "sha256": "e3e412c1d3d1e0b352eaacbd5b235b9ce963264be93d8edb3477d5c78dded378"
+      "bytes": 6572,
+      "sha256": "675bea711a344a20160d92db519f26e3a3418e9bb6d32aef05b9490ba464e4b9"
     },
     {
       "path": "feedback.js",
@@ -138,8 +148,8 @@
     },
     {
       "path": "field.css",
-      "bytes": 4025,
-      "sha256": "7f04ee7f60892dd44ca8a607f2d0178cddf425a141391e2f5022481ef7a030c6"
+      "bytes": 4031,
+      "sha256": "44d1a01a9dd5771138b6c7d295869cfa0a19c204d27c21d97bd49372cc044e3b"
     },
     {
       "path": "field.js",
@@ -168,13 +178,13 @@
     },
     {
       "path": "hover.css",
-      "bytes": 1958,
-      "sha256": "7293388a1834d819bedca41a3b21d477efc404c2e7fb252ce00a9cb32e52b45a"
+      "bytes": 1867,
+      "sha256": "ee286f0977027970b6edf38d4fb477da19f1497fa463b2c7267b117a14676aaf"
     },
     {
       "path": "hover.js",
-      "bytes": 18474,
-      "sha256": "36f3af87cfe8ad8704a07534b40aacba49a86626ade59879af1a0f755cb60cd7"
+      "bytes": 18093,
+      "sha256": "9a244e7fc966c6033669e6b625f07f36e2cd6d1057d27b255d78d8f69d120d01"
     },
     {
       "path": "icons.json",
@@ -183,8 +193,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 14152,
-      "sha256": "21619058ea7a8b47c11b09509e32183e20cf1a69c4cc8acba50c5cd982219781"
+      "bytes": 14213,
+      "sha256": "add6d1beade4e5e4d57fc502f0c14220fe4ae3b333f3c641039fe32aaaf80639"
     },
     {
       "path": "inline-chip.css",
@@ -253,8 +263,8 @@
     },
     {
       "path": "registry-previews.js",
-      "bytes": 33505,
-      "sha256": "0c2b6a70d1ae9f197ba830939464f455f2e3319340aa2de389fe5fdd05273c72"
+      "bytes": 34825,
+      "sha256": "dc506faf7bba1ddfc32a1202965531de7252fad1e76e9cc0af0e39a87b3cb475"
     },
     {
       "path": "registry-query.js",
@@ -273,8 +283,8 @@
     },
     {
       "path": "skills-commands.css",
-      "bytes": 3757,
-      "sha256": "d503bedbfc7faa4905cc617aee45e53cd28e07d1676afc6e2996d27e1d6f6900"
+      "bytes": 3793,
+      "sha256": "a72cc7325508937dc0c806d319a6f2fc02cb70c42ea6e54db5b22a84a1c3b6ce"
     },
     {
       "path": "skills-commands.js",
@@ -283,8 +293,8 @@
     },
     {
       "path": "source-explorer.css",
-      "bytes": 8088,
-      "sha256": "161ac61e9dfd8533c5d0d49014867fc8a025daf7b48898c4eef28c308427d013"
+      "bytes": 8106,
+      "sha256": "e4684f5169f24840528fda79c6d5e050a38933ef9b8de7ae7d8f90351d5d99b9"
     },
     {
       "path": "source-explorer.js",
@@ -293,8 +303,8 @@
     },
     {
       "path": "sw.js",
-      "bytes": 3114,
-      "sha256": "06fadbabe222cad19a90f48dd8503fe23616fd2500ec41f36edab321d24c1b6c"
+      "bytes": 3163,
+      "sha256": "cfa6096b76c3f3dc4a62640d2e8a5dccda9fa2b6992056ae80b078302ccabdbc"
     },
     {
       "path": "theme.js",
@@ -328,8 +338,8 @@
     },
     {
       "path": "tokens/shared-ui-profile.json",
-      "bytes": 18271,
-      "sha256": "742877b9fc946f52b36c1ca7a6863c9cd1fb6552c23293c383954bc0771bdb7c"
+      "bytes": 14672,
+      "sha256": "0ca28394cdbfa3da0df88a452b7104b84ced767f0fac12d79625940e8c9d4af9"
     },
     {
       "path": "toolbar-icons.js",
@@ -378,8 +388,8 @@
     },
     {
       "path": "vendor/shared-ui-profile.css",
-      "bytes": 35562,
-      "sha256": "7d67b770194f41cec6aa4084de16c9b8681bf77facb70355d906f3097a5be037"
+      "bytes": 33933,
+      "sha256": "6ef1828150bb934c54a56cf63bb03573af9ebbd9133022b86e476a45eeb7e352"
     },
     {
       "path": "vendor/typography.css",
@@ -426,12 +436,12 @@
     "sharedUi": {
       "id": "shared-ui",
       "owner": "github.com/huijoohwee/agentic-design-system",
-      "sourceRevision": "03e73d0edc2bb2cdd054fbe8113645a39357a89a",
-      "registryRevision": "4ec051a0260422c341a89b9c2ee312309357c695",
+      "sourceRevision": "2ce014cca226ea88855aa01e455957dfb52aa1d6",
+      "registryRevision": "1e10095073a33bd3869a0a5082144177209200bf",
       "sourcePath": "site/tokens/shared-ui-profile.json",
-      "sourceSha256": "sha256:742877b9fc946f52b36c1ca7a6863c9cd1fb6552c23293c383954bc0771bdb7c",
+      "sourceSha256": "sha256:0ca28394cdbfa3da0df88a452b7104b84ced767f0fac12d79625940e8c9d4af9",
       "projectionPath": "site/vendor/shared-ui-profile.css",
-      "projectionSha256": "sha256:7d67b770194f41cec6aa4084de16c9b8681bf77facb70355d906f3097a5be037"
+      "projectionSha256": "sha256:6ef1828150bb934c54a56cf63bb03573af9ebbd9133022b86e476a45eeb7e352"
     }
   },
   "localControls": [
@@ -456,8 +466,8 @@
       "sha256": "17a749f7c055a10d1794ec1035d5d9a2d3d50bc8c312bbe5fc1eea8426b6bef1"
     }
   ],
-  "totalBytes": 742771,
-  "payloadDigest": "99051936b1fafacd20de78ac899b1cccf9bc61025ed2c3a5b229284d07b7ee93",
+  "totalBytes": 746455,
+  "payloadDigest": "693324bd57bdad94787f2182f6cbcb43774ec3e7de2cdc9a1df69b238fa5e35c",
   "excluded": [
     "registry/",
     "site/review-inventory.json",

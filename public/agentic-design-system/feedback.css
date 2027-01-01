@@ -44,7 +44,7 @@
 }
 .agentic-region-message > * { margin: 0; max-inline-size: min(100%, var(--agentic-panel-width)); }
 .agentic-region-message-title { font-weight: var(--agentic-heading-weight); color: var(--agentic-panel-foreground); }
-.agentic-region-message[data-state="error"] > :is(.agentic-icon, .agentic-dialog-icon) { color: var(--agentic-theme-danger); }
+.agentic-region-message[data-state="error"] > :is(.agentic-icon, .agentic-dialog-icon) { color: var(--agentic-intent-danger-text); }
 .agentic-placeholder { display: grid; gap: var(--agentic-control-padding-inline); inline-size: 100%; }
 .agentic-placeholder > span {
   block-size: var(--agentic-icon-size-compact); border-radius: var(--agentic-control-radius); background: var(--agentic-control-track);
