@@ -227,15 +227,16 @@ const TEXT_STYLES = Object.freeze([
   { name: "body", use: 'data-dashboard-primitive="text"', note: "Default copy, rows, controls and menus.", apply: node => { node.dataset.dashboardPrimitive = "text"; } },
   { name: "section-title", use: "agentic-panel-title", note: "Panel and section titles.", apply: node => { node.className = "agentic-panel-title"; } },
   { name: "page-heading", use: 'data-dashboard-primitive="heading"', note: "Dashboard heading.", apply: node => { node.dataset.dashboardPrimitive = "heading"; } },
+  ...[1, 2, 3, 4, 5, 6].map(level => ({ name: `h${level}`, tag: `h${level}`, scale: "document", use: 'data-agentic-heading-scale="document"', note: `Markdown heading ${"#".repeat(level)} in a document region.`, apply: node => node.setAttribute("role", "presentation") })),
   { name: "mono-detail", use: "agentic-mono-detail", note: "Values, code, keys and timestamps.", apply: node => { node.className = "agentic-mono-detail"; } },
 ]);
 
 function renderTextStyles() {
-  const rows = TEXT_STYLES.map(({ name, use, note: text, apply }) => {
-    const specimen = el("div", {}, "The quick brown fox jumps over the lazy dog");
+  const rows = TEXT_STYLES.map(({ name, use, note: text, apply, tag = "div", scale }) => {
+    const specimen = el(tag, {}, "The quick brown fox jumps over the lazy dog");
     apply(specimen);
     const icon = createUsageNotes({ name, content: [text, " Apply ", { code: use }] });
-    const node = row([target(copyButton(name, use), "text-style", name)], [[el("div", { className: "registry-specimen" }, specimen)], icon], `${name} ${use} ${text}`);
+    const node = row([target(copyButton(name, use), "text-style", name)], [[el("div", { className: "registry-specimen", ...(scale ? { "data-agentic-heading-scale": scale } : {}) }, specimen)], icon], `${name} ${use} ${text}`);
     node.specimen = specimen;
     return node;
   });
@@ -477,7 +478,7 @@ async function loadRegistry() {
   goToHash();
   const toolStatus = $("#agent-tool-status");
   try {
-    const tools = await registerWebMcpTools(document.modelContext, context);
+    const tools = await registerWebMcpTools(document.modelContext, { ...context, bindings: themeBindings() });
     toolStatus.textContent = tools.supported
       ? "Read-only browser tools are available to compatible agents."
       : "Compatible browser tools are unavailable here; local search remains available.";

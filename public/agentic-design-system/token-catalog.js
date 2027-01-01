@@ -5,19 +5,22 @@ export const TOKEN_THEMES = Object.freeze([
   Object.freeze({ id: "black", label: "Black" }),
 ]);
 
-/** Section IDs match SECTION_ROUTES in registry-query.js. */
+/** Section IDs match SECTION_ROUTES in registry-query.js. `names` are other words people search for. */
 export const TOKEN_CATEGORIES = Object.freeze([
-  { id: "colors", note: "Each product keeps its own palette. Shared roles use the agentic- prefix." },
-  { id: "typography", note: "System font stacks only. Body text is 14px on a 20px line." },
-  { id: "spacing", note: "Gaps, padding, margins and insets." },
-  { id: "corner-radius", note: "Panels and controls each have one radius. Commerce uses larger ones." },
-  { id: "shadows", note: "Faint on toolbars, stronger only on overlays." },
-  { id: "sizing", note: "Control, row, icon and panel dimensions." },
-  { id: "layout", note: "Column tracks, breakpoints and safe-area insets." },
-  { id: "layering", note: "Stacking order and surface opacity." },
-  { id: "motion", note: "Durations, easing and transitions. Respect reduced motion." },
-  { id: "borders", note: "Border and outline widths, and the composite borders built from them." },
+  { id: "colors", names: "color palette", note: "Each product keeps its own palette. Shared roles use the agentic- prefix." },
+  { id: "typography", names: "font type text", note: "System font stacks only. Body text is 14px on a 20px line." },
+  { id: "spacing", names: "space padding", note: "Gaps, padding, margins and insets." },
+  { id: "corner-radius", names: "border radius rounded", note: "Panels and controls each have one radius. Commerce uses larger ones." },
+  { id: "shadows", names: "shadow elevation", note: "Faint on toolbars, stronger only on overlays." },
+  { id: "sizing", names: "size height width", note: "Control, row, icon and panel dimensions." },
+  { id: "layout", names: "grid breakpoint", note: "Column tracks, breakpoints and safe-area insets." },
+  { id: "layering", names: "z-index opacity", note: "Stacking order and surface opacity." },
+  { id: "motion", names: "animation duration easing transition", note: "Durations, easing and transitions. Respect reduced motion." },
+  { id: "borders", names: "border outline stroke width", note: "Border and outline widths, and the composite borders built from them." },
 ].map(Object.freeze));
+
+/** The inputs a host theme supplies, read from the first rule of its stylesheet. */
+export const readThemeBindings = css => new Map([...css.split("}")[0].matchAll(/(--[\w-]+):\s*([^;]+);/gu)].map(([, name, value]) => [name, value]));
 
 const COLOR = /^(?:#[0-9a-f]{3,8}$|(?:rgba?|hsla?|oklch|color-mix)\(|transparent$|\d+,\s*\d+,\s*\d+$)/iu;
 const NAME_RULES = Object.freeze([

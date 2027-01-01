@@ -2,7 +2,7 @@
   "schema": "agentic-commerce-design-system-static-release/v1",
   "source": {
     "repository": "github.com/huijoohwee/agentic-design-system",
-    "revision": "a9a812507f1e4ab6ed6668071f869a60a069d6c4"
+    "revision": "5629ae1fa35774ee9b795378a8c9a7308b2107c9"
   },
   "route": "https://airvio.co/agentic-design-system/",
   "files": [
@@ -18,8 +18,8 @@
     },
     {
       "path": "app.js",
-      "bytes": 29044,
-      "sha256": "06c9ed3771682106d1501862c0170380f5800194f6615a3527cd54d9ac206da4"
+      "bytes": 29428,
+      "sha256": "075c75b0bb7da22338b993a6c18ce50cfdf2026d3cf9668f4d68aad7d44053f0"
     },
     {
       "path": "bottom-sheet.js",
@@ -39,7 +39,7 @@
     {
       "path": "catalog.json",
       "bytes": 15251,
-      "sha256": "83e782d7daa7e7173bb51c3a8b8b4d18eaa078f5e4634bb23d0cd74042f90681"
+      "sha256": "7c8b3084f9d293582be7a7423c3cb35842f87b1df14c271b4aeedfb344522401"
     },
     {
       "path": "catalog.schema.json",
@@ -243,13 +243,13 @@
     },
     {
       "path": "panel-section.css",
-      "bytes": 8302,
-      "sha256": "4b7893bbd2589545632cb73569e0275733a4b04310300fb28ca912d2f15d1c81"
+      "bytes": 8562,
+      "sha256": "1b7bb625ad271199466dd416d7edc32ee6bbdfc190f960a0a8a9419ac63076f7"
     },
     {
       "path": "panel-section.js",
-      "bytes": 6690,
-      "sha256": "286d1edeaec9b757f433298e5192491df0f7b88fef016eb64b3aa91f499cbdd7"
+      "bytes": 6639,
+      "sha256": "17c0e1c65c0ec5713606f83a20b7e808e85c69e4ab62ea39f275bf5c1bb42cec"
     },
     {
       "path": "panels.css",
@@ -268,8 +268,8 @@
     },
     {
       "path": "registry-query.js",
-      "bytes": 13787,
-      "sha256": "44d690b6ced8b920524a5c0be2aba8eb4e0f3d1e36e63c9a8f7a41dfce10982a"
+      "bytes": 16227,
+      "sha256": "010409e037b563e52ace9e942eecac6055e639cbf722ea658981e5bb449371b1"
     },
     {
       "path": "registry.css",
@@ -314,7 +314,7 @@
     {
       "path": "sw.js",
       "bytes": 3202,
-      "sha256": "558a35c7e5acd1283bc4d24121b65cc9af95b271c8c35580aa8c193f9d365375"
+      "sha256": "13f7f5e15f13baaa3fd92e3fb8e147f69bf9a3577d69a734a9f877f7f4edf15a"
     },
     {
       "path": "theme.js",
@@ -328,8 +328,8 @@
     },
     {
       "path": "token-catalog.js",
-      "bytes": 6480,
-      "sha256": "650a250e80379909654f3d3c3ef4791a918dc603f0f19809562c31b59006655f"
+      "bytes": 7056,
+      "sha256": "b068c4d6f4a11e36e3ba69b013b9d48799f7900eac49acf854c01d452d3cf230"
     },
     {
       "path": "tokens/base-profile.json",
@@ -343,8 +343,8 @@
     },
     {
       "path": "tokens/graph-profile.json",
-      "bytes": 26594,
-      "sha256": "6ee8a528c69d1f299a5b1a6dc5695bb81efa7770dd96c58dab4ace8de14daca6"
+      "bytes": 25332,
+      "sha256": "ba47de812c28ac16ef21e85ac2ea775f64811775db4bee4d4cff9a307aa05c46"
     },
     {
       "path": "tokens/shared-ui-profile.json",
@@ -393,8 +393,8 @@
     },
     {
       "path": "vendor/graph-profile.css",
-      "bytes": 9300,
-      "sha256": "aae109309fecc28767e845bad7ad22638c88de39fc324a9ff5d01ccfa3c633bf"
+      "bytes": 8959,
+      "sha256": "2f100b62410ceb747466b8ba21e8b8f8ca2a538b871b670a4b9cb32f8026e03e"
     },
     {
       "path": "vendor/shared-ui-profile.css",
@@ -447,7 +447,7 @@
       "id": "shared-ui",
       "owner": "github.com/huijoohwee/agentic-design-system",
       "sourceRevision": "2ce014cca226ea88855aa01e455957dfb52aa1d6",
-      "registryRevision": "1e10095073a33bd3869a0a5082144177209200bf",
+      "registryRevision": "5a64a4e5ce9c053b72ab1b96b4862f7ec86f83c8",
       "sourcePath": "site/tokens/shared-ui-profile.json",
       "sourceSha256": "sha256:0ca28394cdbfa3da0df88a452b7104b84ced767f0fac12d79625940e8c9d4af9",
       "projectionPath": "site/vendor/shared-ui-profile.css",
@@ -476,8 +476,8 @@
       "sha256": "17a749f7c055a10d1794ec1035d5d9a2d3d50bc8c312bbe5fc1eea8426b6bef1"
     }
   ],
-  "totalBytes": 765147,
-  "payloadDigest": "78f05a76fe13d69a193ce653ab516d6fa4a2bf20227015e2b59907d1ae008508",
+  "totalBytes": 767153,
+  "payloadDigest": "62fbdf25b11c8b720abbc896b9e2ad0dc9e3780f9499cfe0a8a71f6bc19e04d2",
   "excluded": [
     "registry/",
     "site/review-inventory.json",
