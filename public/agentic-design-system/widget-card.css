@@ -1,0 +1,188 @@
+/*
+ * One card for canvas widgets, probe questions and media panels.
+ * The root leaves position, size and overflow to its host, because a canvas moves and scales it.
+ * It adds no specificity, so the shared selection outline can still color the leading edge.
+ */
+:where(.agentic-widget-card) {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  border: var(--agentic-panel-border);
+  border-radius: var(--agentic-control-radius);
+  background: var(--kg-media-panel-bg, var(--agentic-panel-background));
+  color: var(--agentic-panel-foreground);
+}
+/* A group holds other cards, so the canvas shows through it. */
+:where(.agentic-widget-card[data-surface="group"]) { background: color-mix(in srgb, var(--kg-media-panel-bg, var(--agentic-panel-background)) 42%, transparent); }
+.agentic-widget-card-header {
+  position: relative;
+  z-index: 10;
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--agentic-control-padding-inline);
+  min-inline-size: 0;
+  block-size: var(--agentic-row-height);
+  padding-inline: var(--agentic-widget-card-padding, var(--agentic-control-padding-inline));
+  border-block-end: var(--agentic-panel-border);
+  border-radius: calc(var(--agentic-control-radius) - var(--agentic-control-border-width)) calc(var(--agentic-control-radius) - var(--agentic-control-border-width)) 0 0;
+  background: var(--kg-media-panel-header-bg, var(--agentic-panel-background));
+  overflow: hidden;
+  user-select: none;
+}
+.agentic-widget-card-header[data-drag-handle="true"] { cursor: move; }
+.agentic-widget-card-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--agentic-panel-foreground);
+  font: var(--agentic-heading-weight) var(--agentic-theme-text-xs, .75rem)/var(--agentic-theme-text-xs-line, 1rem) var(--agentic-font-sans);
+}
+.agentic-widget-card-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--agentic-control-padding-block);
+}
+
+/* The body holds one slot that fills it, or a wide slot beside a narrow one. A narrow card keeps the same proportions. */
+.agentic-widget-card-body {
+  box-sizing: border-box;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  flex: 1 1 0%;
+  gap: var(--agentic-widget-card-padding, var(--agentic-control-padding-inline));
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: var(--agentic-widget-card-padding, var(--agentic-control-padding-inline));
+}
+.agentic-widget-card-body[data-columns="split"] { grid-template-columns: minmax(0, 1fr) minmax(min(6.25rem, 40%), 36%); }
+.agentic-widget-card-body[data-columns="timeline"] { grid-template-rows: minmax(0, 1fr) auto; }
+.agentic-widget-card-body[data-columns="flow"] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
+.agentic-widget-card-slot {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--agentic-control-padding-block);
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: calc(var(--agentic-control-padding-inline) * .75);
+  overflow: hidden;
+  border: var(--agentic-panel-border);
+  border-radius: var(--agentic-control-radius);
+  background: var(--agentic-panel-background);
+  color: var(--agentic-theme-text-secondary, var(--agentic-panel-foreground));
+  font: 500 var(--agentic-theme-text-xs, .75rem)/var(--agentic-theme-text-xs-line, 1rem) var(--agentic-font-sans);
+}
+/* Media brings its own text style, so this slot only frames it. */
+.agentic-widget-card-slot[data-slot="media"] {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+}
+.agentic-widget-card-placeholder {
+  margin: auto;
+  color: var(--agentic-text-subtle);
+  font-style: italic;
+  text-align: center;
+}
+.agentic-widget-card-slot[data-slot="media"] > .agentic-widget-card-placeholder {
+  font: 600 1.125rem/1.5rem var(--agentic-font-sans);
+}
+
+/* Numbered answers reuse the shared checkbox. They wrap, because an answer is a sentence and a card is narrow. */
+.agentic-checkbox-group.agentic-widget-card-choices {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--agentic-control-padding-block);
+  overflow: visible;
+  color: var(--agentic-panel-foreground);
+  font: inherit;
+}
+.agentic-widget-card-choices > legend {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.agentic-checkbox-group.agentic-widget-card-choices > label {
+  grid-column: 1 / -1;
+  align-items: start;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding-inline: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.agentic-checkbox-group.agentic-widget-card-choices > label[data-other="true"] { grid-column: 1; }
+.agentic-widget-card-choices > .agentic-form-control { inline-size: 100%; font: inherit; text-overflow: ellipsis; }
+@media (pointer: coarse) {
+  .agentic-checkbox-group.agentic-widget-card-choices:not([inert] *) > label { min-block-size: var(--agentic-control-height); }
+}
+
+/* A drawing shows one layout in a list or a palette. It uses the parts above and adds only stand-ins for content. */
+.agentic-widget-card-drawing {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  text-align: start;
+}
+/* Nobody can press a drawing, so its field stays small where real fields grow to finger size. */
+@media (pointer: coarse), (max-width: 768px) {
+  .agentic-widget-card-drawing .agentic-form-control { block-size: auto; min-block-size: 0; }
+}
+.agentic-widget-card-lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--agentic-control-padding-block);
+}
+.agentic-widget-card-lead > .agentic-inline-chip[data-intent="success"] { color: var(--agentic-intent-success-text); }
+.agentic-widget-card-lead > .agentic-inline-chip[data-intent="info"] { color: var(--agentic-intent-info-text); }
+.agentic-widget-card-lead > .agentic-inline-chip[data-intent="warning"] { color: var(--agentic-intent-warning-text); }
+.agentic-widget-card-lines { display: grid; gap: var(--agentic-control-padding-block); }
+.agentic-widget-card-lines > span {
+  block-size: calc(var(--agentic-control-padding-block) * 1.5);
+  inline-size: 88%;
+  border-radius: var(--agentic-control-radius);
+  background: currentColor;
+  opacity: .45;
+}
+.agentic-widget-card-lines > span:nth-child(2) { inline-size: 72%; opacity: .3; }
+.agentic-widget-card-lines > span:nth-child(3) { inline-size: 55%; opacity: .2; }
+.agentic-widget-card-title > .agentic-widget-card-lines > span { inline-size: 40%; }
+.agentic-widget-card-play {
+  inline-size: .8125rem;
+  block-size: 1rem;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.agentic-widget-card-track { display: grid; grid-template-columns: 1fr 1.6fr .65fr; gap: var(--agentic-control-padding-block); }
+.agentic-widget-card-track > span {
+  block-size: var(--agentic-control-padding-inline);
+  border-radius: var(--agentic-control-radius);
+  opacity: .5;
+}
+.agentic-widget-card-track > [data-intent="info"] { background: var(--agentic-intent-info-border); }
+.agentic-widget-card-track > [data-intent="example"] { background: var(--agentic-intent-example-border); }
+.agentic-widget-card-track > [data-intent="warning"] { background: var(--agentic-intent-warning-border); }
+.agentic-widget-card-link { inline-size: 1.25rem; border-block-start: var(--agentic-control-border-width) dashed var(--agentic-intent-info-border); }
+/* Forced colors paint backgrounds in the page color, so the stand-ins take the text color to stay visible. */
+@media (forced-colors: active) {
+  .agentic-widget-card-lines > span, .agentic-widget-card-play, .agentic-widget-card-track > span[data-intent] { forced-color-adjust: none; background: CanvasText; }
+}

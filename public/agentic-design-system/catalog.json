@@ -330,7 +330,7 @@
   "iconLibrary": {
     "schema": "agentic-design-system/icon-library/v1",
     "path": "icons.json",
-    "version": "1.8.0",
-    "digest": "sha256:a4c50a681d6b40dbe2e109efad7941f70253c3ca3399a574c21d96997e1011a3"
+    "version": "1.9.0",
+    "digest": "sha256:577f7146a4d720517ffa6d202b720a01785b43dcb898e408666c8ae265dbfac9"
   }
 }

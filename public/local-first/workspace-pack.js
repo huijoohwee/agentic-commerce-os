@@ -1,5 +1,5 @@
 import { mountCommerceDashboards } from './commerce-dashboard.js';
-import { installPanelSections } from './panel-section.js'; import { enhanceSelects } from './dropdown-menus.js';
+import { installPanelSections } from './panel-section.js'; import { enhanceSelects } from './dropdown-menus.js'; import { bindDialog } from './dialog-shell.js';
 import { mountCommerceChrome, observePackService, selectToolbarItem, PACK_TOOL, openCommercePanel, closeCommercePanel, getCommercePanelView, isCommercePanelOpen } from './commerce-toolbar.js';
 export function mountWorkspacePack({ root, toolbar, service, active, readiness }) {
   mountCommerceDashboards(root);
@@ -23,8 +23,7 @@ export function mountWorkspacePack({ root, toolbar, service, active, readiness }
   const endpoint = new URL('api', service), toolName = PACK_TOOL
   const sha = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(x => x.toString(16).padStart(2, '0')).join('')
   let generation = 0, controller = null, pack = null, urls = [], reviewEnabled = false, review = null
-  const reviewDialog = $('request-review')
-  let reviewTrigger = $('create')
+  const reviewDialog = bindDialog($('request-review'), { framed: false, closeOnBackdrop: true, wrapTab: true, onClose: dropReview })
   let consoleEventCount = 0, browserRegistered = false, toolCalls = 0, consoleApi = null, consoleLoad = null, consoleIntent = 0
   let extensionStats = { registered: 0, available: 0, stage: 'Idle', events: 0 }
   const modelContext = document.modelContext?.registerTool ? document.modelContext : navigator.modelContext
@@ -67,7 +66,7 @@ export function mountWorkspacePack({ root, toolbar, service, active, readiness }
     }
     const target = id === 'prepare' ? $('source')
       : id === 'review' ? ($('create')?.disabled ? $('source') : $('create'))
-        : reviewDialog?.open ? $('confirm-request') : ($('create')?.disabled ? $('source') : $('create'))
+        : $('request-review')?.open ? $('confirm-request') : ($('create')?.disabled ? $('source') : $('create'))
     target?.scrollIntoView?.({ block: 'center' })
     target?.focus?.({ preventScroll: true })
   }
@@ -216,11 +215,11 @@ export function mountWorkspacePack({ root, toolbar, service, active, readiness }
   }
   $('console-review').addEventListener('click', () => $('pack-form').requestSubmit())
   recordConsole('info', 'Console ready. Events are limited to this tab.')
-  function closeReview() {
+  function dropReview() {
     if (review) setFormStage('prepare', 'Ready to review')
     review = null
-    if (reviewDialog.open) { reviewDialog.close(); reviewTrigger.focus() }
   }
+  function closeReview() { dropReview(); reviewDialog.close() }
   function invalidate() {
     closeReview()
     generation++; controller?.abort(); controller = null; pack = null
@@ -253,20 +252,7 @@ export function mountWorkspacePack({ root, toolbar, service, active, readiness }
   $('sample').addEventListener('click', () => { $('source').value = sample; $('title').value = 'Order total example'; invalidate() })
   for (const id of ['source', 'title']) $(id).addEventListener('input', invalidate)
   $('cancel').addEventListener('click', () => { invalidate(); $('status').textContent = 'Conversion cancelled. Your source is unchanged.'; recordConsole('info', 'Form conversion cancelled.') })
-  $('close-review').addEventListener('click', closeReview)
   $('edit-request').addEventListener('click', () => { closeReview(); $('source').focus() })
-  reviewDialog.addEventListener('cancel', event => { event.preventDefault(); closeReview() })
-  reviewDialog.addEventListener('keydown', event => {
-    if (event.key !== 'Tab') return
-    const first = $('close-review'), last = $('edit-request')
-    if (event.shiftKey && root.activeElement === first) { event.preventDefault(); last.focus() }
-    else if (!event.shiftKey && root.activeElement === last) { event.preventDefault(); first.focus() }
-  })
-  reviewDialog.addEventListener('click', event => {
-    if (event.target !== reviewDialog) return
-    const rect = reviewDialog.getBoundingClientRect()
-    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeReview()
-  })
   $('pack-form').addEventListener('submit', async event => {
     event.preventDefault()
     if (!reviewEnabled || controller) return
@@ -280,10 +266,9 @@ export function mountWorkspacePack({ root, toolbar, service, active, readiness }
       const input = { title, source, sourceDigest: await sha(source) }
       if (current !== generation || !reviewEnabled) return
       review = { generation: current, input }
-      reviewTrigger = trigger
       $('review-title').textContent = title
       $('review-size').textContent = `${bytes.toLocaleString()} bytes of Python · 4 files included`
-      reviewDialog.showModal()
+      reviewDialog.open({ opener: trigger })
       $('status').textContent = 'Review your request. Your source has not been sent.'
       setFormStage('review', 'Waiting for your review')
       recordConsole('info', 'Form review opened. Source not sent.')

@@ -11,12 +11,8 @@
 .housing-table-actions{border-top:1px solid var(--commerce-border);padding-top:var(--commerce-space-md)}
 .housing-table-actions h3{margin:0;font-size:1rem}
 .housing-table-actions>p{margin:.25rem 0 var(--commerce-space-sm);color:var(--commerce-text-muted);font-size:.86rem}
-.housing-photo-dialog,.housing-plan-dialog{box-sizing:border-box;max-width:calc(100vw - 32px);max-height:90vh;overflow:auto;border:1px solid var(--commerce-border);border-radius:var(--commerce-radius-control);padding:0;background:var(--commerce-surface);color:var(--commerce-ink)}
-.housing-photo-dialog{width:min(720px,calc(100vw - 32px))}
-.housing-plan-dialog{width:min(760px,calc(100vw - 32px))}
-.housing-photo-dialog::backdrop,.housing-plan-dialog::backdrop{background:color-mix(in srgb,var(--commerce-ink) 50%,transparent)}
 .housing-photo-dialog canvas{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain}
-.housing-plan-content{display:grid;gap:var(--commerce-space-md);padding:var(--commerce-space-lg)}
+.housing-plan-content{display:grid;gap:var(--commerce-space-md)}
 .housing-plan-content>header{display:flex;justify-content:space-between;align-items:start;gap:var(--commerce-space-md)}
 .housing-plan-content h2,.housing-plan-content h3{margin-top:0}
 .housing-plan-content>header p:last-child{margin-bottom:0}

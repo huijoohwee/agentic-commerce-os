@@ -1,3 +1,4 @@
+import { bindDialog } from './dialog-shell.js';
 import { prepareViewStylesheet } from './workspace-view-styles.js';
 import { CURRENCY_SCALE, JOURNAL_LIMITS, JOURNAL_SUMMARY_TOOL, amountToMinor, cancelDraft, commitReversal, confirmDraft, createDraft,
   exportJournal, getTodaySnapshot, prepareConfirmation, prepareReversal, readJournalSummary, saveDailyClose, saveSettings, updateDraft } from './merchant-journal-core.mjs';
@@ -362,7 +363,7 @@ export async function openMerchantJournal(host) {
 
   function openReversal(entry) {
     const dialog = element('dialog', '', 'merchant-journal-dialog'), form = element('form'), reason = element('textarea'), detail = element('p');
-    const close = action('Cancel', () => dialog.close(), true), submit = element('button', 'Review reversal'); submit.type = 'submit';
+    const shared = bindDialog(dialog, { onClose: () => dialog.remove() }), close = action('Cancel', shared.close, true), submit = element('button', 'Review reversal'); submit.type = 'submit';
     reason.rows = 3; reason.maxLength = JOURNAL_LIMITS.description; reason.required = true;
     form.append(element('h2', 'Reverse confirmed entry'), field('Reason', reason),
       element('p', 'This appends a reversal and revises the close for ' + entry.businessDate + '.', 'merchant-journal-footnote'), detail, close, submit);
@@ -375,13 +376,11 @@ export async function openMerchantJournal(host) {
           reason.disabled = true; detail.textContent = 'Review ' + (entry.kind === 'sale' ? 'sale' : 'expense') + ' of ' + moneyText(entry.amountMinor, entry.currency) + ' for ' + entry.businessDate + '. Confirm to append one reversal.';
           submit.textContent = 'Confirm reversal'; submit.disabled = false; return;
         }
-        const receipt = await commitReversal(approval); dialog.close(); statusText = 'Reversal recorded. Receipt ' + receipt.id.slice(0, 8) + '.'; statusError = false; await render();
+        const receipt = await commitReversal(approval); shared.close(); statusText = 'Reversal recorded. Receipt ' + receipt.id.slice(0, 8) + '.'; statusError = false; await render();
       } catch (error) { statusText = error.message; statusError = true; submit.disabled = false; }
     });
     dialog.append(form); host.append(dialog);
-    dialog.addEventListener('close', () => dialog.remove(), { once: true });
-    if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
-    reason.focus();
+    shared.open({ focus: reason });
   }
 
   try { await render(); }

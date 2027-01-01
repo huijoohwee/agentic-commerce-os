@@ -102,7 +102,7 @@
     "@cloudflare/workers-types": "5.20260907.1",
     "@playwright/test": "1.62.1",
     "@types/node": "26.3.0",
-    "agentic-design-system": "github:huijoohwee/agentic-design-system#215f188dd9ddebad433fa2dc91914f7ef84d044e",
+    "agentic-design-system": "github:huijoohwee/agentic-design-system#4ec051a0260422c341a89b9c2ee312309357c695",
     "agentic-os": "https://codeload.github.com/huijoohwee/agentic-os/tar.gz/bbbbe07837cb1e05d43e44499b05375e843a7b22",
     "fast-check": "4.9.0",
     "rolldown": "1.2.5",

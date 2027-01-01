@@ -1,9 +1,10 @@
+import { bindDialog } from './dialog-shell.js';
 import { saveDraft, validWorkflow } from './drafts.js';
 
 const base = '/agentic-commerce-os';
 const liveCheckout = ['live', 'live-reader'].includes(document.querySelector('meta[name="commerce-checkout-mode"]')?.content);
 const node = (tag, text) => { const value = document.createElement(tag); if (text) value.textContent = text; return value; };
-let dialog, current, saved, busy = false;
+let dialog, shared, current, saved, busy = false;
 const elements = {};
 function message(text) { elements.message.textContent = text; }
 function matches() { return current?.workflow?.title === current?.title && current?.workflow?.description === current?.description; }
@@ -81,7 +82,7 @@ async function prepare() {
   await refresh('status', session);
 }
 function createDialog() {
-  dialog = node('dialog'); dialog.id = 'listing-dialog'; dialog.className = 'panel';
+  dialog = node('dialog'); dialog.id = 'listing-dialog'; shared = bindDialog(dialog, { size: 'medium' });
   dialog.setAttribute('aria-labelledby', 'listing-heading');
   const heading = node('h2', 'Prepare and review your listing'); heading.id = 'listing-heading';
   elements.title = node('h3'); elements.message = node('p'); elements.message.id = 'listing-status'; elements.message.setAttribute('role', 'status');
@@ -108,14 +109,14 @@ function createDialog() {
       if (!matches() || current.workflow.reviewedDigest !== current.workflow.outputDigest) throw Error('Review the listing first.');
       const { selectFulfillment } = await import('./checkout.js');
       selectFulfillment({ runId: current.workflow.runId, outputDigest: current.workflow.outputDigest }, current.title);
-      dialog.close(); location.hash = 'checkout';
+      shared.close(); location.hash = 'checkout';
     }],
   ]) {
     const button = node('button', label); button.id = 'listing-' + key; button.type = 'button';
     button.addEventListener('click', () => void run(action)); elements[key] = button; buttons.append(button);
   }
   if (liveCheckout) elements.checkout.title = 'Generated listings are sandbox-only; live checkout sells education materials only.';
-  const close = node('button', 'Close'); close.type = 'button'; close.addEventListener('click', () => dialog.close());
+  const close = node('button', 'Close'); close.type = 'button'; close.dataset.agenticDialogClose = '';
   dialog.append(heading, elements.title, elements.message, elements.inspection, elements.output, elements.reviewLabel, buttons,
     node('p', 'Drafts and job handles stay on this device. Execution needs the operator’s host. No publishing or real payment occurs here.'), close);
   document.body.append(dialog);
@@ -126,6 +127,6 @@ function createDialog() {
 export async function openWorkflow({ draft, onSaved }) {
   if (busy) throw Error('Wait for the current job request to finish.');
   if (!dialog) createDialog(); current = draft; saved = onSaved;
-  elements.message.textContent = ''; dialog.showModal(); render();
+  elements.message.textContent = ''; shared.open(); render();
   await run(() => current.workflow ? refresh() : prepare());
 }

@@ -1,7 +1,7 @@
 import { mountCommerceDashboards } from './commerce-dashboard.js'
 import { installPanelSections } from './panel-section.js'; import { installHoverLabels } from './hover.js';
 import { createPackRoute, isPackRoute } from './workspace-pack.route.js';
-import { enhanceSelects } from './dropdown-menus.js';
+import { enhanceSelects } from './dropdown-menus.js'; import { bindDialog } from './dialog-shell.js';
 import { isArchived, listDrafts, groupProjects } from './drafts.js'; import { getOrCreateSingleton } from './workspace-singleton.js'; import { bindDemoOfferDetails, bindExampleFilters, offerDetailsButton } from './shopper-demo-detail.js';
 import { createElement as node, openCommercePanel, getCommercePanelView, isCommercePanelOpen, closeCommercePanel } from './commerce-toolbar.js';
 import { WORKSPACE_ROLES, bindWorkspaceNavigation, selectWorkspaceDestination, mountWorkspaceShell, mountWorkspaceSidebar } from './workspace-navigation.js?v=workspace-navigation-mobile-51';
@@ -61,8 +61,10 @@ function art(draft) {
 }
 function price(draft) { return draft.launch ? launch.formatMoney(draft.launch.priceMinor, draft.launch.currency) : 'Not set'; }
 function matches(draft, query, management = false) { return [draft.title, draft.listing?.category, draft.listing?.country, draft.listing?.region, management ? draft.listing?.sourceUrl : '', draft.launch?.merchantId, merchantName(draft.launch?.merchantId), draft.launch?.outcome, draft.launch?.audience].join(' ').toLowerCase().includes(query); }
-function openDetail(dialog, heading) { heading.tabIndex = -1; dialog.showModal(); heading.focus({ preventScroll: true }); }
-function showDetail(draft) { if (draft === 'sandbox') { detailId = null; const dialog = $('#offer-detail'), header = $('#shop-sandbox header'), illustration = $('#shop-sandbox .live-offer-art svg').cloneNode(true), artwork = node('figure', undefined, 'product-art'), heading = node('h2', $('#shop-sandbox header h3').textContent), action = node('a', $('#shop-checkout-action').textContent, 'button'); illustration.setAttribute('class', 'detail-sandbox-art'); artwork.append(illustration); heading.id = 'detail-heading'; action.href = $('#shop-checkout-action').getAttribute('href'); $('#detail-content').replaceChildren(artwork, node('small', 'Airvio · Sandbox'), heading, node('p', header.querySelector('p:not(.footnote)').textContent), node('p', $('#shop-offer-note').textContent, 'muted'), node('p', $('#shop-checkout-price').textContent, 'preview-price'), node('p', `${$('#shop-checkout-badge').textContent} · ${$('#shop-checkout-note').textContent}`, 'muted'), action); dialog.classList.add('detail-split'); openDetail(dialog, heading); return; }
+const offerDialog = bindDialog($('#offer-detail'), { framed: false, onClose() { detailId = null; $('#offer-detail').classList.remove('detail-split'); } });
+const environmentDialog = bindDialog($('#environment-check-detail'), { size: 'medium', onClose() { if (!environmentDetailTrigger?.isConnected && !document.querySelector('dialog[open]')) $('#environment-history-query').focus({ preventScroll: true }); } });
+function openDetail(heading) { heading.tabIndex = -1; offerDialog.open({ focus: heading }); }
+function showDetail(draft) { if (draft === 'sandbox') { detailId = null; const dialog = $('#offer-detail'), header = $('#shop-sandbox header'), illustration = $('#shop-sandbox .live-offer-art svg').cloneNode(true), artwork = node('figure', undefined, 'product-art'), heading = node('h2', $('#shop-sandbox header h3').textContent), action = node('a', $('#shop-checkout-action').textContent, 'button'); illustration.setAttribute('class', 'detail-sandbox-art'); artwork.append(illustration); heading.id = 'detail-heading'; action.href = $('#shop-checkout-action').getAttribute('href'); $('#detail-content').replaceChildren(artwork, node('small', 'Airvio · Sandbox'), heading, node('p', header.querySelector('p:not(.footnote)').textContent), node('p', $('#shop-offer-note').textContent, 'muted'), node('p', $('#shop-checkout-price').textContent, 'preview-price'), node('p', `${$('#shop-checkout-badge').textContent} · ${$('#shop-checkout-note').textContent}`, 'muted'), action); dialog.classList.add('detail-split'); openDetail(heading); return; }
   const current = drafts.find(item => item.id === draft.id && item.revision === draft.revision); if (!current?.launch) return;
   $('#offer-detail').classList.add('detail-split'); detailId = current.id; const heading = node('h2', current.title); heading.id = 'detail-heading';
   const body = $('#detail-content');
@@ -70,10 +72,9 @@ function showDetail(draft) { if (draft === 'sandbox') { detailId = null; const d
     node('p', current.launch.outcome, 'detail-outcome'), node('p', current.launch.audience, 'detail-audience muted'),
     node('p', price(current), 'preview-price'), node('p', 'Planned price · Preview only', 'footnote'),
     node('p', 'This offer is a private draft. Orders and payments are not available in this preview.', 'muted'));
-  openDetail($('#offer-detail'), heading);
+  openDetail(heading);
 }
-$('#shop-offer-details').addEventListener('click', () => showDetail('sandbox')); $('#close-detail').addEventListener('click', () => $('#offer-detail').close()); bindDemoOfferDetails({ dialog: $('#offer-detail'), onError: message });
-$('#offer-detail').addEventListener('close', () => { detailId = null; $('#offer-detail').classList.remove('detail-split'); });
+$('#shop-offer-details').addEventListener('click', () => showDetail('sandbox')); bindDemoOfferDetails({ dialog: offerDialog, onError: message });
 const exampleFilters = bindExampleFilters($('#shop-demo-filters'), () => { shopPage = 0; renderShop(); });
 function renderShop() {
   if (unavailableDrafts($('#shop-grid'))) { $('#shop-demo-filters').hidden = true; $('#collection').hidden = false; $('#shop-demo-shelf').hidden = true; $('#shop-grid').hidden = false; $('#shop-empty').hidden = true; $('#collection-heading').textContent = 'Your offers'; $('#shop-pagination').hidden = true; $('#shop-count-value').textContent = '?'; $('#shop-count-label').textContent = 'saved offers unknown'; $('#shop-search').hidden = true; $('#shop-navigation [data-workspace-search]').hidden = true; return; }
@@ -169,7 +170,7 @@ async function refresh() {
   catch (error) { if (revision === generation) { draftLoading = false; draftError = error.message; renderCurrent(); } return; }
   if (revision !== generation) return;
   drafts = next; draftsLoaded = true; draftLoading = false;
-  if (detailId) $('#offer-detail').close();
+  if (detailId) offerDialog.close();
   const selectedStore = $('#shop-store').value;
   $('#shop-store').replaceChildren(new Option('All stores', ''), ...[...new Set(drafts.filter(d => d.launch).map(d => d.launch.merchantId))].sort().map(store => new Option(merchantName(store), store)));
   if ([...$('#shop-store').options].some(option => option.value === selectedStore)) $('#shop-store').value = selectedStore;
@@ -236,7 +237,7 @@ for (const role of ['vendor', 'admin']) for (const field of ['query', 'state']) 
 for (const link of document.querySelectorAll('#create-offer, [data-create-offer]')) link.addEventListener('click', event => {
   event.preventDefault(); void loadEditor().then(app => { if (app.newDraft()) location.hash = 'vendor-editor'; }).catch(message);
 });
-window.addEventListener('hashchange', () => { closeCommercePanel(false); if ($('#environment-check-detail').open) $('#environment-check-detail').close(); if ($('#offer-detail').open) $('#offer-detail').close(); void route().catch(message); });
+window.addEventListener('hashchange', () => { closeCommercePanel(false); environmentDialog.close(); offerDialog.close(); void route().catch(message); });
 document.addEventListener('commerce:drafts-updated', () => { channel?.postMessage('changed'); void refresh().catch(message); });
 $('#draft-storage-retry').addEventListener('click', async () => {
   const previousError = draftError;
@@ -500,14 +501,8 @@ function inspectEnvironmentCheck(item) {
   for (const [label, value] of Object.entries(entries)) facts.append(node('dt', label), node('dd', String(value)));
   $('#environment-check-message').textContent = item.message;
   $('#environment-check-evidence').textContent = item.evidence ? JSON.stringify(item.evidence, null, 2) : 'No verified response was retained.';
-  $('#environment-check-detail details').open = false; $('#environment-check-detail').showModal();
+  $('#environment-check-detail details').open = false; environmentDialog.open({ opener: environmentDetailTrigger });
 }
-$('#environment-check-close').addEventListener('click', () => $('#environment-check-detail').close());
-$('#environment-check-detail').addEventListener('close', () => {
-  if (document.querySelector('dialog[open]')) return;
-  if (environmentDetailTrigger?.isConnected) environmentDetailTrigger.focus({ preventScroll: true });
-  else $('#environment-history-query').focus({ preventScroll: true });
-});
 function renderEnvironmentHistory() {
   const query = $('#environment-history-query').value.trim().toLowerCase(), result = $('#environment-history-result').value;
   const filtered = environmentHistory.filter(item => (!result || item.result === result)

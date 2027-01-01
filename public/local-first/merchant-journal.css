@@ -51,8 +51,6 @@
 .merchant-journal-title-block { display: grid; gap: 4px; min-width: 0; }
 .merchant-journal-title-block strong { overflow-wrap: anywhere; }
 .merchant-journal-receipt { margin-top: 8px; }
-.merchant-journal-dialog { width: min(100% - 24px, 480px); padding: 18px; border: 1px solid var(--commerce-border, #cbd3dd); border-radius: 12px; color: inherit; }
-.merchant-journal-dialog::backdrop { background: #10182099; }
 .merchant-journal-dialog form { display: grid; gap: 12px; }
 .merchant-journal-dialog form > :is(button, h2) { justify-self: start; }
 .merchant-journal-empty { padding: 10px 0; color: var(--commerce-text-muted, #586777); line-height: 1.5; }

@@ -5,6 +5,7 @@
   color: var(--agentic-panel-foreground);
   font: var(--agentic-font-size-body)/var(--agentic-line-height-body) var(--agentic-font-sans);
 }
+.agentic-field[hidden] { display: none; }
 .agentic-field > * { grid-column: 1 / -1; min-inline-size: 0; margin: 0; }
 .agentic-field > :is(input, select, textarea, .agentic-select-trigger):not([type="checkbox"], [type="radio"], [type="color"]) { inline-size: 100%; }
 .agentic-field-label { font-weight: 500; overflow-wrap: anywhere; }

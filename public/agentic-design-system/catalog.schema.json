@@ -281,7 +281,7 @@
           "const": "icons.json"
         },
         "version": {
-          "const": "1.8.0"
+          "const": "1.9.0"
         },
         "digest": {
           "type": "string",

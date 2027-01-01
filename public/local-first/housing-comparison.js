@@ -1,3 +1,4 @@
+import { bindDialog } from './dialog-shell.js'
 import { mountCommerceDashboards } from './commerce-dashboard.js'
 import { createKeyTypeValueRow } from './key-type-value.js'
 import { createDesignIcon } from './toolbar-icons.js'
@@ -271,7 +272,7 @@ function photoSummary(id) {
 function photoGallery(id) {
   const photos = photoAssets.get(id) || [], label = escapeHtml(currentListing(id)?.label)
   if (!photos.length) return ''
-  return `<button type="button" class="secondary" data-action="photo-open" data-id="${id}">View ${photos.length} local photo${photos.length === 1 ? '' : 's'}</button><dialog class="housing-photo-dialog" data-photo-dialog="${id}" aria-label="Photos for ${label}"><canvas width="720" height="480" data-photo="${id}" role="img"></canvas><p data-photo-count="${id}" aria-live="polite"></p><div class="housing-actions"><button type="button" class="secondary" data-action="photo-close">Close photos</button><button type="button" class="secondary" data-action="photo-prev" data-id="${id}">Previous</button><button type="button" class="secondary" data-action="photo-next" data-id="${id}">Next</button></div></dialog>`
+  return `<button type="button" class="secondary" data-action="photo-open" data-id="${id}">View ${photos.length} local photo${photos.length === 1 ? '' : 's'}</button><dialog class="housing-photo-dialog" data-photo-dialog="${id}" aria-label="Photos for ${label}"><canvas width="720" height="480" data-photo="${id}" role="img"></canvas><p data-photo-count="${id}" aria-live="polite"></p><div class="housing-actions"><button type="button" class="secondary" data-agentic-dialog-close>Close photos</button><button type="button" class="secondary" data-action="photo-prev" data-id="${id}">Previous</button><button type="button" class="secondary" data-action="photo-next" data-id="${id}">Next</button></div></dialog>`
 }
 function paintPhotos() {
   for (const canvas of root.querySelectorAll('canvas[data-photo]')) {
@@ -311,7 +312,7 @@ function planDialog(report) {
   ]
   const draft = `Hello, I am comparing housing for a study period from ${state.profile.start} to ${state.profile.end}. Could you confirm the recurring charges, move-in amount, and written lease dates for ${listing.label}? Thank you.`
   const status = report.mismatch.length ? report.mismatch.join(' ') : report.unknowns.length ? report.unknowns.join(' ') : 'No explicit mismatch found from the entered details. Confirm with the source.'
-  return `<dialog class="housing-plan-dialog" data-plan-dialog="${id}" aria-labelledby="housing-plan-title-${id}"><article class="housing-plan-content"><header><div><p class="eyebrow">Listing workflow · local draft</p><h2 id="housing-plan-title-${id}">${escapeHtml(listing.label)}</h2><p>${escapeHtml(report.status)} ${escapeHtml(status)}</p></div><button type="button" class="secondary" data-action="plan-close">Close</button></header><section><h3>Next steps</h3><ol><li>Confirm the source date and that the listing is still available.</li><li>Ask for written lease dates and a complete fee schedule.</li><li>Compare confirmed terms with your budget and stay dates.</li></ol><h3>Questions to ask</h3><ul>${questions.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul><p>Do not upload identity or financial documents here.</p></section><section class="housing-form"><label for="housing-message-${id}">Editable message draft</label><textarea id="housing-message-${id}" data-plan-message="${id}" rows="6" maxlength="1200">${escapeHtml(draft)}</textarea><div class="housing-actions"><button type="button" data-action="copy-message" data-id="${id}">Copy message</button></div></section><p class="housing-status" data-plan-status role="status" aria-live="polite">This is a preparation aid, not a suitability or approval decision. Nothing is sent.</p></article></dialog>`
+  return `<dialog class="housing-plan-dialog" data-plan-dialog="${id}" aria-labelledby="housing-plan-title-${id}"><article class="housing-plan-content"><header><div><p class="eyebrow">Listing workflow · local draft</p><h2 id="housing-plan-title-${id}">${escapeHtml(listing.label)}</h2><p>${escapeHtml(report.status)} ${escapeHtml(status)}</p></div><button type="button" class="secondary" data-agentic-dialog-close>Close</button></header><section><h3>Next steps</h3><ol><li>Confirm the source date and that the listing is still available.</li><li>Ask for written lease dates and a complete fee schedule.</li><li>Compare confirmed terms with your budget and stay dates.</li></ol><h3>Questions to ask</h3><ul>${questions.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul><p>Do not upload identity or financial documents here.</p></section><section class="housing-form"><label for="housing-message-${id}">Editable message draft</label><textarea id="housing-message-${id}" data-plan-message="${id}" rows="6" maxlength="1200">${escapeHtml(draft)}</textarea><div class="housing-actions"><button type="button" data-action="copy-message" data-id="${id}">Copy message</button></div></section><p class="housing-status" data-plan-status role="status" aria-live="polite">This is a preparation aid, not a suitability or approval decision. Nothing is sent.</p></article></dialog>`
 }
 function listingActions(reports) {
   if (!reports.length) return ''
@@ -499,10 +500,11 @@ export function mountHousingWorkspace(target = root) {
     const button = event.target.closest('[data-action]'); if (!button) return
     const action = button.dataset.action
     if (action === 'clear-dimension-query') { state.dimensionQuery = ''; const input = root.querySelector('[name="dimension-query"]'); if (input) { input.value = ''; input.focus() }; updateComparisonDimensions(); return }
-    if (action === 'photo-open') { root.querySelector(`dialog[data-photo-dialog="${button.dataset.id}"]`).showModal(); return }
-    if (action === 'photo-close') { button.closest('dialog').close(); return }
-    if (action === 'plan-open') { root.querySelector(`dialog[data-plan-dialog="${button.dataset.id}"]`)?.showModal(); return }
-    if (action === 'plan-close') { button.closest('dialog').close(); return }
+    if (action === 'photo-open' || action === 'plan-open') {
+      const element = root.querySelector(`dialog[data-${action.split('-')[0]}-dialog="${button.dataset.id}"]`); if (!element) return
+      // Each comparison render replaces these dialogs, so a binding lasts for one opening.
+      const dialog = bindDialog(element, { size: 'medium', onClose: () => dialog.destroy() }); dialog.open({ opener: button }); return
+    }
     if (action === 'show-inputs') { const inputs = root.querySelector('[data-housing-workflow]'); if (inputs) { inputs.open = true; state.inputsOpen = true; inputs.scrollIntoView({ block: 'start' }) }; return }
     if (action === 'photo-next' || action === 'photo-prev') { stepPhoto(button.dataset.id, action === 'photo-next' ? 1 : -1); return }
     if (action === 'export') { try { exportComparison() } catch (error) { showError(error) }; return }

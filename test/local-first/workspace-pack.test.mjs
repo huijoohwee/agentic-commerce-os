@@ -2,9 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
+import fs from 'node:fs';
 import worker from '../../src/local-first/worker.ts';
 import { verifyGraphBundle } from '../../scripts/workspace-pack/build-graph.mjs';
 import { authoredAssets } from '../../scripts/local-first-release/availability.mjs';
+import { FILES } from '../../scripts/local-first-release/artifact.mjs';
+import { packAssets, packEntries } from '../../src/local-first/pack-assets.ts';
 
 const base = 'https://airvio.co/agentic-commerce-os/services/workspace-pack';
 const revision = 'a'.repeat(40), source = 'total = 0\nfor value in range(1, 4):\n    total = total + value\nprint(total)\n';
@@ -97,4 +100,17 @@ test('actual workerd supports SDK initialize, list and call with REST-equivalent
   assert.deepEqual(await rest.json(), pack);
   const refused = await client.callTool({ name: tools.tools[0].name, arguments: { ...input, sourceDigest: '0'.repeat(64) } });
   assert.equal(refused.isError, true);
+});
+
+test('the site and the pack page serve and cache every file that their shared files import', () => {
+  const dir = 'public/local-first/', worker = fs.readFileSync(dir + 'sw.js', 'utf8');
+  const cached = name => [...new RegExp(`const ${name} = (\\[[\\s\\S]*?\\]);?\\n`, 'u').exec(worker)[1].matchAll(/'([^']*)'/gu)].map(match => match[1]);
+  const imports = file => !/\.(?:m?js|css)$/u.test(file) || !fs.existsSync(dir + file) ? []
+    : [...fs.readFileSync(dir + file, 'utf8').matchAll(/(?:^import[^'"\n]*?|from\s*|@import\s+)['"]\.\/([^'"?]+)/gmu)].map(match => match[1]);
+  const lists = { published: FILES, 'offline site': [...cached('FILES'), ...cached('LAZY_FILES')], 'offline pack': cached('PACK_FILES'),
+    'served pack': [...packAssets, ...packEntries, 'viewer-surface.js', 'viewer-surface.css'] };
+  for (const [name, files] of Object.entries(lists)) {
+    const known = new Set(files), missing = files.flatMap(file => imports(file).filter(item => !known.has(item)).map(item => `${file} -> ${item}`));
+    assert.ok(files.length > 10); assert.deepEqual(missing, [], name);
+  }
 });
