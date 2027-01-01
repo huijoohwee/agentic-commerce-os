@@ -54,12 +54,17 @@ export {
   type ClientTransportChallengeOrResult,
 }
 
-export type ReserveEffectFn = (input: Readonly<{
+type ReservationRequest = Readonly<{
   mode?: 'facilitator' | 'json-rpc' | 'xrpl-rpc'
   operation?: string
   effectKind?: 'x402-verify' | 'x402-settle' | 'x402-finality'
   endpoint: string
-}>) => Promise<Readonly<{
+}>
+
+export type ReserveEffectFn = (input: ReservationRequest) => Promise<Readonly<{
+  effect: ReservationRequest
+  quotaDenied: boolean
+  remainingAfterReservation: number
   freeTier: boolean
   providerHardCapUsd: number
   reservedCalls: number
@@ -108,9 +113,27 @@ export async function qualifyPaymentSubmission(input: Readonly<{
   })
 }
 
+export type VerifierHost = Readonly<{
+  X402_FACILITATOR_URL?: string
+  X402_VERIFIER_MODE?: 'facilitator' | 'json-rpc' | 'xrpl-rpc'
+  X402_VERIFIER_FETCH?: typeof fetch
+  X402_VERIFIER_RESERVE?: ReserveEffectFn
+}>
+
+export function configuredVerifier(env: VerifierHost) {
+  if (!env.X402_FACILITATOR_URL || typeof env.X402_VERIFIER_RESERVE !== 'function') return null
+  return createX402VerifierGateway({
+    ...(env.X402_VERIFIER_MODE ? { mode: env.X402_VERIFIER_MODE } : {}),
+    endpoint: env.X402_FACILITATOR_URL,
+    reserve: env.X402_VERIFIER_RESERVE,
+  }, env.X402_VERIFIER_FETCH ? { fetchImpl: env.X402_VERIFIER_FETCH } : undefined)
+}
+
 // Workers before compatibility date 2026-12-22 reject `redirect: 'error'`, so redirects are refused here.
 function refuseRedirects(send?: typeof fetch): typeof fetch {
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    // Only the older Gateway pin needs this adapter. Hand manual requests back unchanged.
+    if (init?.redirect === 'manual') return (send ?? globalThis.fetch)(input, init)
     const response = await (send ?? globalThis.fetch)(input, { ...init, redirect: 'manual' })
     if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
       response.body?.cancel().catch(() => {})
@@ -136,12 +159,20 @@ export function createX402VerifierGateway(
       : req.operation === 'settle' || req.operation === 'server_info' || req.operation === 'tx'
         ? 'x402-settle'
         : 'x402-finality'
-    const lease = await binding.reserve({ mode: req.mode, operation: req.operation, effectKind, endpoint: req.endpoint })
+    const effect = Object.freeze({ mode: req.mode, operation: req.operation, effectKind, endpoint: req.endpoint })
+    const lease = await binding.reserve(effect)
+    const expiresAt = lease?.expiresAt ?? lease?.expiresAtMs
+    if (lease?.effect !== effect || lease.quotaDenied !== true ||
+        !Number.isSafeInteger(lease.remainingAfterReservation) || lease.remainingAfterReservation < 0 ||
+        expiresAt === undefined || !Number.isSafeInteger(expiresAt) ||
+        (lease.expiresAtMs !== undefined && expiresAt !== lease.expiresAtMs)) {
+      throw Error('X402_ZERO_COST_RESERVATION_REQUIRED')
+    }
     return {
       freeTier: lease.freeTier,
       providerHardCapUsd: lease.providerHardCapUsd,
       reservedCalls: lease.reservedCalls,
-      expiresAt: lease.expiresAt ?? lease.expiresAtMs ?? (Date.now() + 30_000),
+      expiresAt,
     }
   }
   const gatewayBinding = mode === 'facilitator'

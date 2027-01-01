@@ -1,3 +1,4 @@
+import type { ReserveEffectFn } from '../domain/x402-qualification-and-gateway.ts'
 import { generateKeyPairSync, sign } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createDemandEvidenceVerifier, paymentAttestationMessage } from '../../scripts/demand-evidence-verifier.mjs'
@@ -36,6 +37,11 @@ import {
   type SpendMandateGrantV1,
 } from '../domain/x402-protocol-contract.ts'
 import { handleLocalFirstX402 } from '../local-first/x402-gate.ts'
+
+const reserveFixture: ReserveEffectFn = async effect => ({
+  effect, quotaDenied: true, remainingAfterReservation: 0, freeTier: true, providerHardCapUsd: 0,
+  reservedCalls: 1, expiresAt: Date.now() + 10000,
+})
 
 const QUOTE_KEY_HEX = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f'
 const EXPECTED_INPUT_DIGEST = 'bf40745fc3c0d6031f7e98063d4d5783aec10a93fe25a2a141e2ac365b102703'
@@ -378,6 +384,7 @@ describe('a2a-x402 gateway connector convergence, outbound mandates, and SQLite 
       {
         X402_SKU_CATALOG_JSON: catalogJson,
         X402_FACILITATOR_URL: 'https://facilitator.example',
+        X402_VERIFIER_RESERVE: reserveFixture,
         X402_VERIFIER_FETCH: async (url) => new URL(String(url)).pathname === '/verify'
           ? Response.json({ isValid: true, payer: '0x857b06519E91e3A54538791bDbb0E22373e36b66' })
           : Response.json({ success: true, transaction: '0xtx_settled_1', network: 'eip155:8453', payer: '0x857b06519E91e3A54538791bDbb0E22373e36b66' }),
@@ -396,7 +403,7 @@ describe('a2a-x402 gateway connector convergence, outbound mandates, and SQLite 
       nowMs: 1_765_000_000_000,
     })
     const pendingVerifier = createX402VerifierGateway(
-      { endpoint: 'https://facilitator.example', reserve: async () => ({ freeTier: true, providerHardCapUsd: 0, reservedCalls: 1 }) },
+      { endpoint: 'https://facilitator.example', reserve: reserveFixture },
       {
         fetchImpl: async (url) => new URL(String(url)).pathname === '/verify'
           ? Response.json({ isValid: true })
@@ -455,6 +462,7 @@ describe('a2a-x402 gateway connector convergence, outbound mandates, and SQLite 
       X402_SKU_CATALOG_JSON: multiCatalogJson,
       X402_FACILITATOR_URL: 'https://facilitator.example',
       X402_QUOTE_HMAC_KEY: QUOTE_KEY_HEX,
+      X402_VERIFIER_RESERVE: reserveFixture,
       X402_VERIFIER_FETCH: async (url: RequestInfo | URL) => new URL(String(url)).pathname === '/verify'
         ? Response.json({ isValid: true, payer: 'SolPayer111' })
         : Response.json({ success: true, transaction: '5xSolMultiOpt', network: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp', payer: 'SolPayer111' }),
