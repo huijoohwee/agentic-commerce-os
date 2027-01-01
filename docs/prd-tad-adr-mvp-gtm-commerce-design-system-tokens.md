@@ -395,3 +395,7 @@ Design System `fd9884ce292e0e08997063b27762173a64d0122c` owns the native and Rea
 The current shared row/profile pin is `eab0dcaad86c3d2cfd0c6eebf60070998fdb3b1e`; the Base artifact pin is `ff889d87a380f1e6f46575eb977448390f5c51d0`. Definition-list margins come from the central generator. The legacy generic form-label rule excludes the SME owner so its keys inherit shared typography without a consumer row override.
 
 The portable Graph projection binds protected source `e64cf69dc1196fc6f50806784fe21013e7dc6801` (PR 1979). Its 119 inputs and three outputs are verified against the clean native producer; the locally tested preview bytes are identical. The shared typed row remains the Design System owner, with no new consumer row implementation.
+
+## Headings and text sizes (2027-01-02)
+
+Every Commerce page, shopper pages included, sets `data-agentic-heading-scale="interface"`: each heading is 14/20px semibold. Commerce keeps no size, weight or tracking rules for headings; one rule in `commerce-shell.css` makes the shared dashboard title follow the same scale. Other text uses body (14px) or detail (12px); former 9–13px values are gone. Decorative artwork and print styles keep their own sizes.

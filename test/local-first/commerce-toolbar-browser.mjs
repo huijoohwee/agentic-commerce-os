@@ -25,7 +25,7 @@ export async function checkCommerceToolbar(browser, url, width) {
       await expect(heading).toBeVisible();
       expect(await heading.evaluate(h => {
         const css = getComputedStyle(h), reference = document.createElement('span');
-        reference.style.fontSize = 'var(--kg-text-3xl)'; h.after(reference);
+        reference.style.fontSize = 'var(--agentic-font-size-body)'; h.after(reference);
         const matches = css.fontSize === getComputedStyle(reference).fontSize; reference.remove();
         return matches && !!h.closest('.agentic-dashboard-layout') && css.fontWeight === '600';
       })).toBe(true);
