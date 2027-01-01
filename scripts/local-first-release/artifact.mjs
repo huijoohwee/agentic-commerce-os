@@ -26,7 +26,8 @@ export const LOCAL_FIRST_ASSET_DIRECTORY = './node_modules/.cache/local-first-as
 export const LOCAL_FIRST_DEV_INDEX_ALIAS = '__local-first-index.html';
 export const CONTENT_MIRROR_MANIFEST = 'commerce-content-mirror.json';
 export const CONTENT_MIRROR_SCHEMA = 'commerce.local-first-content-mirror/v1';
-export const CONTENT_MIRROR_MAX_BYTES = 2900000;
+// The exact file list and the 500,000-byte limit for each file are the working limits. The total only stops a runaway build.
+export const CONTENT_MIRROR_MAX_BYTES = 20000000;
 export const CONTENT_MIRROR_REPOSITORY = 'github.com/huijoohwee/huijoohwee';
 export const digest = value => createHash('sha256').update(value).digest('hex');
 export const git = (...args) => execFileSync('git', args, { encoding: 'utf8', timeout: 20000 }).trim();

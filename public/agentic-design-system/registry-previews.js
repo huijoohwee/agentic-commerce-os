@@ -29,6 +29,7 @@ import { createUsageNotes } from "./usage-notes.js";
 import { attachViewerSurface } from "./viewer-surface.js";
 import { createFillHandle, createFilterButton } from "./worksheet.js";
 import { createReviewBar, describeChange, showReviewChange } from "./document-review.js";
+import { createSlideBar, createSlideShow } from "./slide-deck.js";
 import { createZoomControl } from "./zoom-control.js";
 import { createNativeWidgetCard, WIDGET_CARD_CLASSES, WIDGET_CARD_LAYOUTS } from "./widget-card.js";
 
@@ -142,6 +143,40 @@ function worksheetMarks() {
   grid.rows[0].cells[2].append(createFilterButton(document, { label: "Filter Amount" }));
   last.append(createFillHandle(document, { label: "Drag to fill", onMove() { out.textContent = "Filling…"; }, onCommit() { out.textContent = "Filled."; }, onCancel() { out.textContent = "Nothing filled."; } }));
   return [el("div", { className: "agentic-table-frame" }, grid), out];
+}
+
+function slideDeck() {
+  let slides = [{ title: "Board update", notes: "Open with cash." }, { title: "Revenue grew 64%" }, { title: "Next steps", hidden: true }], current = 0;
+  const stage = el("figure", { className: "agentic-slide-stage", ariaLabel: "Example slide" });
+  const draw = () => {
+    const page = el("p", {}, slides[current].title);
+    page.dataset.agenticSlideTransition = slides[current].settings?.transition || "none";
+    stage.toggleAttribute("data-agentic-slide-hidden", Boolean(slides[current].hidden));
+    stage.replaceChildren(page);
+    bar.update({ slides, current });
+  };
+  const change = values => { slides = slides.map((slide, index) => index === current ? { ...slide, ...values } : slide); draw(); };
+  const bar = createSlideBar(document, {
+    settings: [{ key: "transition", label: "Transition", options: [["", "None"], ["fade", "Fade"], ["slide-left", "Slide left"], ["wipe", "Wipe"]].map(([value, label]) => ({ value, label })) }],
+    onSelect(index) { current = index; draw(); }, onNotes: notes => change({ notes }), onSetting: (key, value) => change({ settings: { [key]: value } }),
+    onAction(action, index) {
+      if (action === "hide") return change({ hidden: !slides[index].hidden });
+      const next = [...slides];
+      if (action === "remove") next.splice(index, 1);
+      else if (action === "add") next.splice(index + 1, 0, { title: "New slide" });
+      else if (action === "duplicate") next.splice(index + 1, 0, { ...slides[index] });
+      else next.splice(index + (action === "later" ? 1 : -1), 0, ...next.splice(index, 1));
+      current = { remove: Math.min(index, next.length - 1), earlier: index - 1 }[action] ?? index + 1;
+      slides = next;
+      draw();
+    },
+  });
+  draw();
+  const present = createActionButton({ label: "Present", onAction() {
+    const shown = slides.filter(slide => !slide.hidden), from = Math.max(0, shown.indexOf(slides[current]));
+    if (shown.length) createSlideShow(document, { count: shown.length, render: at => ({ element: el("p", { className: "agentic-document-page" }, shown[at].title), transition: shown[at].settings?.transition }) }).open(from);
+  } });
+  return [bar.element, stage, present];
 }
 
 function documentReview() {
@@ -520,7 +555,7 @@ export const PREVIEWS = Object.freeze({
     { id: "two", accent: "secondary", eyebrow: "Secondary", title: "Consumers", description: "Read-only projections." },
     { id: "three", accent: "success", eyebrow: "Success", title: "Checks", description: "One owner for each key." }] }),
   "Primitives": dashboardPrimitives, "Evidence": dashboardEvidence, "Range": range,
-  "Tree": tree, "Collection": collection, "Media grid": mediaGrid, "Widget card": widgetCard, "Data table": dataTable, "Worksheet marks": worksheetMarks, "Document review": documentReview, "Command menu": commandMenu, "Command ribbon": commandRibbon, "Zoom control": zoomControl, "Web app actions": webAppToolbar, "Viewer": viewer,
+  "Tree": tree, "Collection": collection, "Media grid": mediaGrid, "Widget card": widgetCard, "Data table": dataTable, "Worksheet marks": worksheetMarks, "Document review": documentReview, "Slide deck": slideDeck, "Command menu": commandMenu, "Command ribbon": commandRibbon, "Zoom control": zoomControl, "Web app actions": webAppToolbar, "Viewer": viewer,
   "Code block": codeBlock, "Map panel": mapPanel, "Skills and commands": skills,
   "Status tag": statusTags, "Selection marks": selectionMarks, "Inline chip": inlineChip,
 });
