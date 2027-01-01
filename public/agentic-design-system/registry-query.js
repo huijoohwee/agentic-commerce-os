@@ -1,4 +1,5 @@
 import { COMPONENT_RECORDS } from "./component-catalog.js";
+import { buildTokenCatalog, createTokenReader, TOKEN_CATEGORIES, TOKEN_THEMES } from "./token-catalog.js";
 
 // One owner for section identity and order. The page navigation, search and agent tools all read this list.
 export const SECTION_ROUTES = Object.freeze([
@@ -23,7 +24,7 @@ export const REGISTRY_TOOL_DEFINITIONS = Object.freeze([
   Object.freeze({
     name: "design_registry_search",
     title: "Search the design registry",
-    description: "Search the local design registry by text, /section, @owner, or #scope. Text also finds a shared component by a common name, such as toast or accordion, and returns how to use it. Search before building one. This tool only reads the checked-in registry.",
+    description: "Search the local design registry by text, /section, @owner, or #scope. Text also finds a shared component by a common name, such as toast or accordion, and returns how to use it. When no record holds the exact phrase, it matches every word, so “focus ring” finds tokens. Search before building one. This tool only reads the checked-in registry.",
     inputSchema: Object.freeze({
       type: "object",
       properties: { query: { type: "string", maxLength: 160, description: "Text, /section, @owner, or #scope." } },
@@ -35,7 +36,7 @@ export const REGISTRY_TOOL_DEFINITIONS = Object.freeze([
   Object.freeze({
     name: "design_registry_get",
     title: "Get a design registry record",
-    description: "Read one exact owner, profile, token, component, catalog record, or section by its stable registry ID.",
+    description: "Read one exact owner, profile, token, component, catalog record, or section by its stable registry ID. A token section, such as section:/colors, lists each token with the value every theme uses; section:/components lists every component.",
     inputSchema: Object.freeze({
       type: "object",
       properties: {
@@ -53,7 +54,10 @@ const SEARCH_TOOL = REGISTRY_TOOL_DEFINITIONS[0].name;
 const GET_TOOL = REGISTRY_TOOL_DEFINITIONS[1].name;
 const MAX_QUERY_CODE_POINTS = 160;
 const lower = value => String(value ?? "").toLocaleLowerCase();
-const includesTerm = (values, term) => values.some(value => lower(value).includes(term));
+/** A phrase must appear as written. A list of words must all appear somewhere in the same record. */
+const includesTerm = (values, term) => Array.isArray(term)
+  ? term.every(word => includesTerm(values, word))
+  : values.some(value => lower(value).includes(term));
 
 function object(value, label) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(`${label} must be an object`);
@@ -167,13 +171,16 @@ function profileMatches(profile, manifest, { mode, term }) {
   if (mode === "owner") return includesTerm([manifest.owner, manifest.repository, profile.scope?.repository ?? "",
     ...(manifest.consumerPins ?? []).map(pin => pin.repository)], term);
   if (mode === "scope") return includesTerm(manifest.scope, term);
+  if (Array.isArray(term)) return false; // Words spread over different tokens describe no profile; its tokens match on their own.
   return includesTerm([profile.id, manifest.name, manifest.owner, manifest.repository, profile.status,
     ...manifest.scope, ...profile.tokens.flatMap(token => [token.key, token.cssVar, token.type])], term);
 }
 
-function tokenMatches(token, query) {
+function tokenMatches(token, query, reader) {
   if (!query.term || query.mode === "owner" || query.mode === "scope") return true;
-  return query.mode === "text" && includesTerm([token.key, token.cssVar, token.type], query.term);
+  const category = reader && TOKEN_CATEGORIES.find(({ id }) => id === reader.category(token));
+  return query.mode === "text" && includesTerm([token.key, token.cssVar, token.type,
+    ...(category ? [category.id, category.names] : [])], query.term);
 }
 
 /** Components belong to this system alone, so an owner or scope query leaves them out. */
@@ -203,17 +210,16 @@ function profileRow(manifest, profile, tokens) {
   };
 }
 
-export function searchRegistry(catalog, profiles, query) {
-  const context = validateRegistryContext(catalog, profiles);
-  const parsed = parseQuery(query);
+function findRecords(catalog, context, parsed) {
   const { registry } = context;
+  const reader = Array.isArray(parsed.term) && createTokenReader([...context.profiles.values()]);
   const owners = registry.owners.filter(owner => ownerMatches(owner, parsed)).map(owner => ({
     ...owner, kind: "owner", id: `owner:${owner.id}`, ownerId: owner.id,
   }));
   const profileRows = [];
   for (const manifest of registry.profiles) {
     const profile = context.profiles.get(manifest.id);
-    const tokens = profile.tokens.filter(token => tokenMatches(token, parsed));
+    const tokens = profile.tokens.filter(token => tokenMatches(token, parsed, reader));
     if (profileMatches(profile, manifest, parsed) || (parsed.mode === "text" && tokens.length > 0)) {
       profileRows.push(profileRow(manifest, profile, tokens));
     }
@@ -227,8 +233,16 @@ export function searchRegistry(catalog, profiles, query) {
   const sections = SECTION_ROUTES.filter(route => sectionMatches(route, parsed)).map(route => ({
     ...route, kind: "section", href: `#${route.id}`, id: `section:${route.path}`,
   }));
-  return { registryId: registry.registryId, registryRevision: registry.revision, query, mode: parsed.mode,
-    results: [...owners, ...profileRows, ...components, ...records, ...sections] };
+  return [...owners, ...profileRows, ...components, ...records, ...sections];
+}
+
+export function searchRegistry(catalog, profiles, query) {
+  const context = validateRegistryContext(catalog, profiles);
+  const parsed = parseQuery(query);
+  let results = findRecords(catalog, context, parsed);
+  const words = parsed.mode === "text" ? parsed.term.split(/[^\p{L}\p{N}]+/u).filter(Boolean) : [];
+  if (!results.length && words.length > 1) results = findRecords(catalog, context, { ...parsed, term: words });
+  return { registryId: context.registry.registryId, registryRevision: context.registry.revision, query, mode: parsed.mode, results };
 }
 
 function allRecords(catalog, profiles) {
@@ -247,7 +261,18 @@ function allRecords(catalog, profiles) {
   return rows;
 }
 
-export function getRegistryRecord(catalog, profiles, id, kind) {
+/** What a section holds, so one read answers which tokens exist and what each theme uses. */
+function sectionContents(id, profiles, bindings) {
+  if (id === "components") return { components: COMPONENT_RECORDS.map(({ id: component, name, group, entry, react }) => ({ id: component, name, group, entry, react })) };
+  const { reader, sections } = buildTokenCatalog(profiles, bindings);
+  const section = sections.find(item => item.id === id);
+  return section && { note: section.note, tokens: section.groups.flatMap(group => group.tokens.map(token => {
+    const values = TOKEN_THEMES.map(theme => [theme.id, reader.resolve(token, theme.id)]);
+    return { id: token.id, cssVar: token.cssVar, ...(new Set(values.map(([, value]) => value)).size > 1 ? Object.fromEntries(values) : { value: values[0][1] }) };
+  })) };
+}
+
+export function getRegistryRecord(catalog, profiles, id, kind, bindings) {
   if (typeof id !== "string" || !id.length || [...id].length > 320) {
     throw new TypeError("Record ID must be a non-empty string of at most 320 characters");
   }
@@ -256,20 +281,22 @@ export function getRegistryRecord(catalog, profiles, id, kind) {
   }
   const found = allRecords(catalog, profiles).find(row => row.id === id && (!kind || row.kind === kind));
   if (!found) throw new RangeError(`No ${kind ?? "registry"} record matches ${id}`);
-  return found;
+  return found.kind === "section" ? { ...found, ...sectionContents(found.path.slice(1), profiles, bindings) } : found;
 }
 
 export function invokeRegistryTool(name, args, context) {
   object(context, "Registry context");
-  const { catalog, profiles } = context;
+  const { catalog, profiles, bindings } = context;
   const loadedProfiles = profiles instanceof Map ? [...profiles.values()] : profiles;
   if (name === SEARCH_TOOL) {
     exactArgs(args, ["query"]);
-    return searchRegistry(catalog, loadedProfiles, args.query);
+    const found = searchRegistry(catalog, loadedProfiles, args.query);
+    // Rights evidence is long and rarely needed to choose a part. Reading the exact profile returns it.
+    return { ...found, results: found.results.map(({ permissionEvidence, licenseEvidence, consumerPins, ...row }) => row) };
   }
   if (name === GET_TOOL) {
     exactArgs(args, ["id"], ["kind"]);
-    return getRegistryRecord(catalog, loadedProfiles, args.id, args.kind);
+    return getRegistryRecord(catalog, loadedProfiles, args.id, args.kind, bindings);
   }
   throw new RangeError(`Unknown design registry tool: ${String(name)}`);
 }
