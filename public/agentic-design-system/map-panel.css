@@ -4,7 +4,7 @@
 .agentic-map-panel {
   display: grid; overflow: hidden; padding: 0;
   --agentic-map-water: var(--kg-accent-soft-bg);
-  --agentic-map-land: var(--island-bg);
+  --agentic-map-land: var(--kg-surface-bg);
   --agentic-map-area: var(--kg-surface-bg);
   --agentic-map-area-muted: var(--kg-app-bg);
   --agentic-map-boundary: var(--kg-text-tertiary);

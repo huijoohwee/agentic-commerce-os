@@ -1,7 +1,7 @@
 {
   "schema": "agentic-design-system/base-profile/v2",
   "id": "base",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "status": "candidate",
   "scope": {
     "repository": "github.com/huijoohwee/agentic-base",
@@ -22,7 +22,6 @@
     {"key": "data-view.border", "cssVar": "--agentic-base-border", "type": "color", "values": {"light": "#e5e7eb", "dark": "#4b5563", "black": "#404040"}},
     {"key": "data-view.row-hover", "cssVar": "--agentic-base-row-hover", "type": "color", "values": {"light": "#fffbeb", "dark": "rgb(251 191 36 / 0.16)", "black": "rgb(251 191 36 / 0.16)"}},
     {"key": "data-view.table-header-bg", "cssVar": "--agentic-base-table-header-bg", "type": "color", "values": {"light": "#f9fafb", "dark": "rgba(11, 18, 32, 0.75)", "black": "rgba(23, 23, 23, 0.85)"}},
-    {"key": "data-view.table-sticky-header-bg", "cssVar": "--agentic-base-data-table-sticky-header-bg", "type": "alias", "targetKey": "data-view.table-header-bg"},
     {"key": "data-view.text-primary", "cssVar": "--agentic-base-text-primary", "type": "color", "values": {"light": "#111827", "dark": "#f3f4f6", "black": "#f3f4f6"}},
     {"key": "data-view.text-secondary", "cssVar": "--agentic-base-text-secondary", "type": "color", "values": {"light": "#4b5563", "dark": "#9ca3af", "black": "#9ca3af"}},
     {"key": "data-view.text-tertiary", "cssVar": "--agentic-base-text-tertiary", "type": "color", "values": {"light": "#6b7280", "dark": "#6b7280", "black": "#8a8a8a"}},
