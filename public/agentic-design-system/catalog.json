@@ -239,9 +239,9 @@
         "name": "Base shared data-view profile",
         "owner": "github.com/huijoohwee/agentic-design-system",
         "repository": "github.com/huijoohwee/agentic-design-system",
-        "revision": "5319c839789787b74ad3e02196688ba12b251c99",
+        "revision": "0957a983dcbe91b061ee11efda9276abe7b9e568",
         "source": "./tokens/base-profile.json",
-        "digest": "sha256:b2d1f2a115373c0471c1309f1f371434033791be96b3ad5069a6304a80d2ac7c",
+        "digest": "sha256:e355bb96079ec76c6070549ba0cf596633a2dd2de664f14467be3e773fb52d52",
         "scope": [
           "shared-data-view"
         ],
@@ -265,7 +265,7 @@
         "consumerPins": [],
         "projection": {
           "path": "./vendor/base-profile.css",
-          "digest": "sha256:f5c2dbe5cced6f288bfa56b466edc83f8e21111c7b3a23692906bbb95153ce45"
+          "digest": "sha256:5db1bead673ba8d6feffd789a617dbf416aece2ea4d221e346e27da24fd7fd39"
         }
       },
       {
@@ -273,9 +273,9 @@
         "name": "Graph token and typography profile",
         "owner": "github.com/huijoohwee/agentic-design-system",
         "repository": "github.com/huijoohwee/agentic-design-system",
-        "revision": "0d44d269fb3364ea15b321a8c67c68b7810d0f0f",
+        "revision": "0957a983dcbe91b061ee11efda9276abe7b9e568",
         "source": "./tokens/graph-profile.json",
-        "digest": "sha256:ba47de812c28ac16ef21e85ac2ea775f64811775db4bee4d4cff9a307aa05c46",
+        "digest": "sha256:e4775c1b22746862d15219b5a4e6031deec54b46f89860f3882ae6fab42b1157",
         "scope": [
           "graph-ui",
           "application-typography"
@@ -294,7 +294,7 @@
         "consumerPins": [],
         "projection": {
           "path": "./vendor/graph-profile.css",
-          "digest": "sha256:2f100b62410ceb747466b8ba21e8b8f8ca2a538b871b670a4b9cb32f8026e03e"
+          "digest": "sha256:de4239581782ca9c6f4a529d7ac650add6f3f13fe79927a91c82cf4b3975eafd"
         }
       },
       {
