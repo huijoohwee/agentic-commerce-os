@@ -398,4 +398,4 @@ The portable Graph projection binds protected source `e64cf69dc1196fc6f50806784f
 
 ## Headings and text sizes (2027-01-02)
 
-Every Commerce page, shopper pages included, sets `data-agentic-heading-scale="interface"`: each heading is 14/20px semibold. Commerce keeps no size, weight or tracking rules for headings; one rule in `commerce-shell.css` makes the shared dashboard title follow the same scale. Other text uses body (14px) or detail (12px); former 9–13px values are gone. Decorative artwork and print styles keep their own sizes.
+Every Commerce page, shopper pages included, sets `data-agentic-heading-scale="interface"`: each heading is 14/20px semibold. Commerce keeps no size, weight or tracking rules for headings, and the shared dashboard title follows the same scale through `panel-section.css`. Other text uses body (14px) or detail (12px); former 9–13px values are gone. Decorative artwork and print styles keep their own sizes.
