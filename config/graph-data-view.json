@@ -1,6 +1,6 @@
 {
   "schema": "agentic-graph/data-view-artifact/v1",
-  "sourceRevision": "af4a410414fbfd22c1b94a224abc03086e9f81f2",
+  "sourceRevision": "6b08e3db6024fd6330e6c405da8aeb92c8f75131",
   "sourceDirty": false,
   "entry": "canvas/src/features/markdown/ui/dataViewBrowserAdapter.tsx",
   "browserExport": "mountDataView",
@@ -36,9 +36,9 @@
       "license": "MIT"
     }
   ],
-  "inputDigest": "524c4ae5645dcea5187de085b3178325668c1b6abb401e4b42bb1603a50f8171",
+  "inputDigest": "d5b68ca1cf66b7f035f1ed8dd3dffa99ad0ea0c46596828f786b201cc056713d",
   "inputs": [
-    {"path":"canvas/package.json","bytes":14602,"sha256":"1b8f63d837a4f36267d9b28cc42605f89303209459bf1e414f37dae71200aafd"},
+    {"path":"canvas/package.json","bytes":14602,"sha256":"70fe05a93e8c4159d2def8b44f7c57d2b94c9c6f5513e567aad2f36cfab7cabd"},
     {"path":"canvas/scripts/build-data-view-adapter.mjs","bytes":21460,"sha256":"09e61a7ef134579559c1a24e8c3812d6e674a1db7abff4ca413ab39d89c7aa08"},
     {"path":"canvas/src/features/markdown/ui/dataViewBrowserAdapter.tsx","bytes":391,"sha256":"c87b2af69b517ac3728c9a693e0f73942d5ad98a53696c1d9fbf079f4c940491"},
     {"path":"canvas/src/features/sequence/SequenceFlow.css","bytes":6865,"sha256":"599061cd76be964b1fd404572f132c95fa1af25aad810cbf26a388b681d5fe95"},
@@ -50,12 +50,12 @@
     {"path":"canvas/src/styles/responsive-toolbar.css","bytes":90649,"sha256":"35a835e6ce67fa9aedb2a434e2bb6dd29487f2b1bccb114e619ad7be1f7ad19d"},
     {"path":"canvas/src/styles/shared-borders.css","bytes":1979,"sha256":"6ed4dfd192fd65eca9f1e95e5b6dc0d2e38476c463ccee71e8b6e3b0a9d01d0c"},
     {"path":"canvas/src/styles/shared-ui-profile.css","bytes":33933,"sha256":"6ef1828150bb934c54a56cf63bb03573af9ebbd9133022b86e476a45eeb7e352"},
-    {"path":"canvas/src/styles/shared-ui-profile.pin.json","bytes":878,"sha256":"de8925dfec7bc54ae2ed51a93463d8dbf3b6941628ffedd869da37793767b315"},
+    {"path":"canvas/src/styles/shared-ui-profile.pin.json","bytes":878,"sha256":"18f68c71146a19f7d2cfcd1fc51e3feebe7d4bb0a1e6360deeb0cd529f4433b7"},
     {"path":"canvas/src/styles/tailwind-theme.css","bytes":1309,"sha256":"4f2984eb181ffd7c0600f3df41e46c2e6b28ad6d3fb8a536b8f7618e3f2667a7"},
     {"path":"grph-shared/package.json","bytes":23481,"sha256":"4fee26c60fa334ff8e3b52182658ba39c00dc3a9b64ca8f9b3f9e7e3687b4846"},
     {"path":"grph-shared/src/ui/design-runtime-profile.json","bytes":13640,"sha256":"4e1f013cdf440e67aa90ca443cfb8a4cc8c2a21fa78c35ed8cc3fd5f3cd986dd"},
     {"path":"grph-shared/src/ui/graph-profile.json","bytes":25332,"sha256":"ba47de812c28ac16ef21e85ac2ea775f64811775db4bee4d4cff9a307aa05c46"},
-    {"path":"grph-shared/src/ui/graph-profile.pin.json","bytes":820,"sha256":"9606984a126ebe7b4561098ca3eba126b86bf9020824aa1ef11bfed318abcdd9"},
+    {"path":"grph-shared/src/ui/graph-profile.pin.json","bytes":820,"sha256":"88c55ff27ea7fb3e3b31de438522ff214f6657d0d596e8ba29f6e2ee38e78100"},
     {"path":"grph-shared/src/ui/shared-ui-profile.json","bytes":14672,"sha256":"0ca28394cdbfa3da0df88a452b7104b84ced767f0fac12d79625940e8c9d4af9"},
     {"path":"node_modules/@agentic-base/views-react/package.json","bytes":4149,"sha256":"cf5ddd44139e221a0d055c6a2c4a27680ca814efee1291d7ce5f1e6e91f95575"},
     {"path":"node_modules/@agentic-base/views-react/packages/views-react/dist/browser-data-view.css","bytes":93285,"sha256":"c5fb543cbf2719cdea42bbcd43b162b6e07d494fe40c8df79c292490aafae202"},
@@ -79,7 +79,7 @@
     {"path":"node_modules/agentic-design-system/packages/react-panels/src/index.ts","bytes":3013,"sha256":"772a93915a1693d5f45bd561e93ef417f65453fb7e8f297dd29a021ef5f22193"},
     {"path":"node_modules/agentic-design-system/site/dialog-shell.js","bytes":3792,"sha256":"d3e18a9c58e93396546c61da12196f03d2b62f9ab717ce8aabb692d1e159c296"},
     {"path":"node_modules/agentic-design-system/site/dropdown-menu.js","bytes":14873,"sha256":"4ef47f7b9fb3f1f4c7b6ed3eb01c86e04a78231ab6478d0d9fbeb368c2109132"},
-    {"path":"node_modules/agentic-design-system/site/floating-panel.css","bytes":24204,"sha256":"0b13dd883db705bc4f2608c5179f439586fdf4616f1dbcd5b57d44cdef83769c"},
+    {"path":"node_modules/agentic-design-system/site/floating-panel.css","bytes":24300,"sha256":"efdcd5daf4b43c571411fc6592ec72b6dd0a35677bacc95af172ee292b0c5756"},
     {"path":"node_modules/agentic-design-system/site/hover.css","bytes":1867,"sha256":"ee286f0977027970b6edf38d4fb477da19f1497fa463b2c7267b117a14676aaf"},
     {"path":"node_modules/agentic-design-system/site/icons.json","bytes":26192,"sha256":"577f7146a4d720517ffa6d202b720a01785b43dcb898e408666c8ae265dbfac9"},
     {"path":"node_modules/agentic-design-system/site/panel-section.css","bytes":8976,"sha256":"149af81c8cf015a69188e8b8eee4c5cfd79e2740f3edc468ac10f378872b6e82"},
@@ -100,8 +100,8 @@
     {"path":"node_modules/tailwindcss/package.json","bytes":2493,"sha256":"3dc86b46c511947ca00838aa3f1776243abe923ac347c092e60a0cbc7ae68559"},
     {"path":"node_modules/tailwindcss/preflight.css","bytes":8489,"sha256":"ace8310eed6dc5568a56fc16e1d695cf58da7528d81d66d81649e93cce644df6"},
     {"path":"node_modules/tailwindcss/theme.css","bytes":19586,"sha256":"443d7af364200f8ec8352dc78e39485a118a1840d498c97967bf0ae402b39167"},
-    {"path":"package-lock.json","bytes":641318,"sha256":"4109e693fd390ed07fd22b9e761e1d114056b329f69505335998d8b8980aca63"},
-    {"path":"package.json","bytes":52314,"sha256":"d2967b87b38d120d161643ad36f1f09bcec99237d709cd201cd6992f98dc4573"}
+    {"path":"package-lock.json","bytes":641311,"sha256":"5b99049542818a1456a024f7cd75e75b7185a216c4826c55d9aa99ede2a0e885"},
+    {"path":"package.json","bytes":52314,"sha256":"ed7c00ce5ca6dc6edea1588fa42083bd46c45442ebbba37b6b3e19f77da2aa4c"}
   ],
   "outputs": [
     {
@@ -111,8 +111,8 @@
     },
     {
       "path": "graph-data-view.css",
-      "bytes": 143859,
-      "sha256": "1bacafdffaa59705fad6c86e8505e0e4e1bb9fc9848159f1fe0593aa61a9a648"
+      "bytes": 143951,
+      "sha256": "1e395f92ef6c980bfacebffcd228633976b8f85c4629aa159efe69fef6f2821b"
     },
     {
       "path": "graph-ui-tokens.css",
